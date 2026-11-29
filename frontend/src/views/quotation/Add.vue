@@ -280,8 +280,11 @@ const today = () => {
 const quotationForOptions = [
     { id: 1, name: 'Innovative Engineering' },
     { id: 2, name: 'Green Traders' },
-    { id: 3, name: 'Others' }, 
-];
+    { id: 3, name: 'SN Engineering works' }, 
+    { id: 4, name: 'Biswas Engineering' },
+    { id: 5, name: 'NN Engineering' },
+
+ ];
 
 const signatureByOptions = [
     { id: 1, name: 'MD. Ehsanul Haque Dewan' },
