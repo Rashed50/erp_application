@@ -37,10 +37,12 @@ class QuotationResource extends JsonResource
             'file_url' => $this->file_path ? Storage::disk('public')->url($this->file_path) : null,
             'items' => QuotationItemResource::collection($this->whenLoaded('items')),
             'created_by' => $this->created_by,
+            'created_by_name' => $this->whenLoaded('creator', fn () => $this->creator?->name),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
     }
+
     private function concernCompany(int $concernCompanyId): ?string
     {
         if($concernCompanyId == 1) {
@@ -48,11 +50,14 @@ class QuotationResource extends JsonResource
         }else if($concernCompanyId == 2) {
             return "Green Traders";
         }else if($concernCompanyId == 3) {
-            return "Others";
+            return "SN Engineering works";
         }else if($concernCompanyId == 4) {
-            return "Al Faisal Contracting Est.";
+            return "Biswas Engineering";
+        }else if($concernCompanyId == 5) {
+            return "NN Engineering";
         }else {
             return null;
         }
+
     }
 }

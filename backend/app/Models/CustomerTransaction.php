@@ -12,6 +12,8 @@ class CustomerTransaction extends Model
 
     public const TYPE_PAYMENT_RECEIVED = 'Payment Received';
 
+    public const TYPE_ADJUSTMENT = 'Adjustment';
+
     protected $guarded = [];
 
     /**
@@ -35,6 +37,14 @@ class CustomerTransaction extends Model
     public function workOrder(): BelongsTo
     {
         return $this->belongsTo(WorkOrder::class)->withTrashed();
+    }
+
+    /**
+     * The cash/bank account a payment received came into.
+     */
+    public function paymentAccount(): BelongsTo
+    {
+        return $this->belongsTo(ChartOfAccount::class, 'payment_account_id');
     }
 
     /**

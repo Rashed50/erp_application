@@ -278,6 +278,7 @@ const today = () => {
 };
 
 const quotationForOptions = [
+ 
     { id: 1, name: 'Innovative Engineering' },
     { id: 2, name: 'Green Traders' },
     { id: 3, name: 'SN Engineering works' }, 
@@ -285,6 +286,7 @@ const quotationForOptions = [
     { id: 5, name: 'NN Engineering' },
 
  ];
+ 
 
 const signatureByOptions = [
     { id: 1, name: 'MD. Ehsanul Haque Dewan' },
@@ -323,7 +325,7 @@ const file = ref(null);
 const errors = ref({});
 const isSubmitting = ref(false);
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100 });
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 });
 const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 });
 
 const units = ref([]);
