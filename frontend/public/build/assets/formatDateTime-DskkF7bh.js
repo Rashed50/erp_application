@@ -1,0 +1,1 @@
+import{T as r}from"./index.1795947016617.C1slTIxP.js";function o(t){if(!t)return"-";const e=new Date(t);return Number.isNaN(e.getTime())?"-":e.toLocaleString(r(),{dateStyle:"medium",timeStyle:"short"})}export{o as f};
