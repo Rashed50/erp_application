@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CashWithdrawResource;
 use App\Http\Resources\ChartOfAccountResource;
 use App\Http\Resources\CustomerResource;
 use App\Http\Resources\FundTransferResource;
@@ -13,6 +14,7 @@ use App\Http\Resources\SupplierPaymentResource;
 use App\Http\Resources\SupplierResource;
 use App\Http\Resources\WorkOrderResource;
 use App\Http\Responses\ApiResponse;
+use App\Models\CashWithdraw;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\FundTransfer;
@@ -23,6 +25,7 @@ use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\WorkOrder;
 use App\Services\ApprovalService;
+use App\Services\CashWithdrawService;
 use App\Services\ChartOfAccountService;
 use App\Services\CustomerService;
 use App\Services\FundTransferService;
@@ -83,6 +86,11 @@ class ApprovalController extends Controller
     public function fundTransfer(FundTransfer $fund_transfer, FundTransferService $service): JsonResponse
     {
         return $this->approve($fund_transfer, FundTransferResource::class, fn () => $service->approve($fund_transfer));
+    }
+
+    public function cashWithdraw(CashWithdraw $cash_withdraw, CashWithdrawService $service): JsonResponse
+    {
+        return $this->approve($cash_withdraw, CashWithdrawResource::class, fn () => $service->approve($cash_withdraw));
     }
 
     public function supplierPayment(SupplierPayment $supplier_payment, SupplierPaymentService $service): JsonResponse
