@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Attendance\AttendanceLogController;
 use App\Http\Controllers\Api\Attendance\AttendancePeriodController;
 use App\Http\Controllers\Api\Attendance\AttendanceReportController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CashWithdrawController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\CompanySettingController;
 use App\Http\Controllers\Api\CustomerController;
@@ -262,6 +263,27 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:fund-transfers.delete');
     });
 
+    // Cash an employee withdraws into a petty cash account; pending until approved.
+    Route::prefix('/accounting/cash-withdraws')->name('cash-withdraws.')->group(function () {
+        Route::get('/', [CashWithdrawController::class, 'index'])
+            ->name('index')
+            ->middleware('permission:cash-withdraws.view');
+        Route::get('/report', [CashWithdrawController::class, 'report'])
+            ->name('report')
+            ->middleware('permission:cash-withdraws.report');
+        Route::post('/', [CashWithdrawController::class, 'store'])
+            ->name('store')
+            ->middleware('permission:cash-withdraws.create');
+        Route::get('/{cash_withdraw}', [CashWithdrawController::class, 'show'])
+            ->whereNumber('cash_withdraw')
+            ->name('show')
+            ->middleware('permission:cash-withdraws.view');
+        Route::delete('/{cash_withdraw}', [CashWithdrawController::class, 'destroy'])
+            ->whereNumber('cash_withdraw')
+            ->name('destroy')
+            ->middleware('permission:cash-withdraws.delete');
+    });
+
     Route::post('/purchases/{purchase}/payments', [PurchasePaymentController::class, 'store'])
         ->name('purchases.payments.store')
         ->middleware('permission:purchase-payments.create');
@@ -353,6 +375,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/accounting/internal-fund-transfer/{fund_transfer}/approve', [ApprovalController::class, 'fundTransfer'])
         ->name('fund-transfers.approve')
         ->middleware('permission:fund-transfers.approve');
+
+    Route::post('/accounting/cash-withdraws/{cash_withdraw}/approve', [ApprovalController::class, 'cashWithdraw'])
+        ->whereNumber('cash_withdraw')
+        ->name('cash-withdraws.approve')
+        ->middleware('permission:cash-withdraws.approve');
 
     Route::post('/accounting/purchase/payment/{supplier_payment}/approve', [ApprovalController::class, 'supplierPayment'])
         ->name('supplier-payments.approve')

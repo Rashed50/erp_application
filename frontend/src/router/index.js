@@ -688,6 +688,38 @@ const routes = [
             },
             /* ====================== Internal Fund Transfer Route END ====================== */
 
+            /* ====================== Cash Withdraw Route START ====================== */
+            {
+                path: 'accounting/cash-withdraw',
+                name: 'admin_cash_withdraw_add',
+                component: () => import('@/views/cash-withdraws/Add.vue'),
+                meta: {
+                    title: 'Cash Withdraw',
+                    permissions: ['cash-withdraws.create']
+                }
+            },
+
+            {
+                path: 'accounting/cash-withdraw/list',
+                name: 'admin_cash_withdraws_list',
+                component: () => import('@/views/cash-withdraws/Index.vue'),
+                meta: {
+                    title: 'Cash Withdraws',
+                    permissions: ['cash-withdraws.view']
+                }
+            },
+
+            {
+                path: 'accounting/cash-withdraw/report',
+                name: 'admin_cash_withdraw_report',
+                component: () => import('@/views/cash-withdraws/Report.vue'),
+                meta: {
+                    title: 'Cash Withdraw Report',
+                    permissions: ['cash-withdraws.report']
+                }
+            },
+            /* ====================== Cash Withdraw Route END ====================== */
+
             /* ====================== Income/Expense Route START ====================== */
             {
                 path: 'income-expenses',
