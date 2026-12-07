@@ -42,11 +42,14 @@ class StoreQuotationRequest extends FormRequest
             'vat_amount' => ['nullable', 'numeric', 'min:0'],
             // Optional attachment, saved to quotations.file_path (max 5 MB).
             'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'max:5120'],
+            // Terms & conditions selected from quotation_terms.
+            'term_ids' => ['nullable', 'array'],
+            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')],
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],
-           // 'items.*.description' => ['nullable', 'text', 'max:1000'],
-            'items.*.unit_id' => [ 'integer', Rule::exists('inventory_units', 'id')->where('status', 1)],
+            // 'items.*.description' => ['nullable', 'text', 'max:1000'],
+            'items.*.unit_id' => ['integer', Rule::exists('inventory_units', 'id')->where('status', 1)],
             'items.*.count' => ['nullable', 'numeric', 'min:0'],
             'items.*.weight' => ['nullable', 'numeric', 'min:0'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],

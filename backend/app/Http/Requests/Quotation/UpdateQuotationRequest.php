@@ -39,6 +39,9 @@ class UpdateQuotationRequest extends FormRequest
             // A new attachment replaces the old one; remove_file deletes it.
             'file' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'max:5120'],
             'remove_file' => ['sometimes', 'boolean'],
+            // Terms & conditions selected from quotation_terms.
+            'term_ids' => ['sometimes', 'nullable', 'array'],
+            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')],
 
             'items' => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],

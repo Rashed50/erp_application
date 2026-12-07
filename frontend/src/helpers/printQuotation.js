@@ -57,6 +57,7 @@ const buildHtml = (quotation) => {
 
     const discount = Number(quotation.discount_amount) || 0;
     const vat = Number(quotation.vat_amount) || 0;
+    const terms = quotation.terms ?? [];
 
     // Discount / VAT rows appear only when they have a value
     const totalRows = [
@@ -108,6 +109,10 @@ const buildHtml = (quotation) => {
 
     .notes { margin-top: 12px; }
 
+    .terms { margin-top: 14px; page-break-inside: avoid; }
+    .terms h4 { margin: 0 0 4px; font-size: 13px; }
+    .terms p { margin: 1px 0; }
+
     .signs { display: flex; justify-content: space-between; margin-top: 70px; page-break-inside: avoid; }
     .sign { width: 190px; text-align: center; }
     .sign .signer { height: 18px; font-weight: bold; }
@@ -158,6 +163,13 @@ const buildHtml = (quotation) => {
         </table>
 
         <table class="totals"><tbody>${totalRows}</tbody></table>
+
+        ${terms.length
+            ? `<div class="terms">
+                   <h4>Terms and Conditions:</h4>
+                   ${terms.map((term) => `<p>${escapeHtml(term.text)}</p>`).join('')}
+               </div>`
+            : ''}
 
         ${quotation.notes ? `<div class="notes"><strong>Note:</strong> ${withBreaks(quotation.notes)}</div>` : ''}
 

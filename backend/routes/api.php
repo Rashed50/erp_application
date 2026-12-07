@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\PurchasePaymentController;
 use App\Http\Controllers\Api\QuotationController;
+use App\Http\Controllers\Api\QuotationTermController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SalePaymentController;
@@ -89,6 +90,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
     Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
     Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
+
+    // Terms & conditions offered on the quotation form (active catalog).
+    // Reference data like the /locations dropdowns: any signed-in user may read it.
+    Route::get('quotation-terms', [QuotationTermController::class, 'index']);
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');

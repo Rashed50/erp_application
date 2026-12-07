@@ -18,6 +18,9 @@ coverage
 .env
 !.env.example
 !frontend.zip
+phme.md
+
+samples/*
 
 # Editor directories and files
 .vscode/*
@@ -32,6 +35,8 @@ coverage
 *.tsbuildinfo
 
 .eslintcache
+
+.commandcode/*
 
 # Cypress
 /cypress/videos/
@@ -49,3 +54,6 @@ playwright-report/
 
 /backend/vendor/*
 /backend/node_modules
+
+# Local run script state (logs, pids)
+.run/

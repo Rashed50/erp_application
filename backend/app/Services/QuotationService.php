@@ -16,15 +16,15 @@ class QuotationService
     {
         return Quotation::query()
             ->with(['customer:id,name'])
-            ->when($search, fn($query) => $query->where('invoice_number', 'like', "%{$search}%"))
-            ->when($customerId, fn($query) => $query->where('customer_id', $customerId))
+            ->when($search, fn ($query) => $query->where('invoice_number', 'like', "%{$search}%"))
+            ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
             ->latest('issue_date')
             ->paginate($perPage);
     }
 
     public function find(Quotation $quotation): Quotation
     {
-        return $quotation->load(['items.unit', 'customer']);
+        return $quotation->load(['items.unit', 'customer', 'terms']);
     }
 
     /**
@@ -49,8 +49,6 @@ class QuotationService
                 $vat = round((float) ($data['vat_amount'] ?? 0), 2);
                 $this->assertDiscountWithinTotal($discount, (float) $totals['total_amount']);
 
-
-
                 $quotation = Quotation::create([
                     'customer_id' => $data['customer_id'],
                     'concern_company_id' => $data['concern_company_id'],
@@ -69,8 +67,9 @@ class QuotationService
                 ]);
 
                 $quotation->items()->createMany($this->lineItems($totals['items'], $data['items']));
+                $quotation->terms()->sync($data['term_ids'] ?? []);
 
-                return $quotation->load(['items.unit', 'customer']);
+                return $quotation->load(['items.unit', 'customer', 'terms']);
             });
         } catch (\Throwable $e) {
             // The record was not saved, so do not leave an orphan upload behind.
@@ -97,7 +96,7 @@ class QuotationService
                 $totals = isset($data['items']) ? LineItemTotalCalculator::calculate($data['items']) : null;
 
                 $quotation->fill([
-                    ...collect($data)->except(['items', 'file', 'remove_file'])->all(),
+                    ...collect($data)->except(['items', 'file', 'remove_file', 'term_ids'])->all(),
                     'updated_by' => Auth::id(),
                 ]);
 
@@ -128,7 +127,11 @@ class QuotationService
                     $quotation->items()->createMany($this->lineItems($totals['items'], $data['items']));
                 }
 
-                return $quotation->load(['items.unit', 'customer']);
+                if (array_key_exists('term_ids', $data)) {
+                    $quotation->terms()->sync($data['term_ids'] ?? []);
+                }
+
+                return $quotation->load(['items.unit', 'customer', 'terms']);
             });
         } catch (\Throwable $e) {
             $this->deleteFile($newPath);

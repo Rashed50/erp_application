@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DesignationsSeeder::class);
             $this->call(ItemUnitSeeder::class);
             $this->call(AttendanceSettingsSeeder::class);
+            $this->call(QuotationTermSeeder::class);
 
 
             ## for local machine development, not for production. Demo data is separate.
