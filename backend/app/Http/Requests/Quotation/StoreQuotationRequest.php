@@ -32,7 +32,7 @@ class StoreQuotationRequest extends FormRequest
     {
         return [
             'customer_id' => ['required', Rule::exists('customers', 'id')],
-            'concern_company_id' => ['required'],
+            'concern_company_id' => ['required', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'signature_by' => ['required', 'string', 'max:255'],
             'invoice_number' => ['required', 'string', 'max:255', Rule::unique('quotations', 'invoice_number')],
             'description' => ['nullable', 'string'],

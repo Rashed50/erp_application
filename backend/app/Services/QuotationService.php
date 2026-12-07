@@ -15,7 +15,7 @@ class QuotationService
     public function paginate(int $perPage = 15, ?string $search = null, ?int $customerId = null): LengthAwarePaginator
     {
         return Quotation::query()
-            ->with(['customer:id,name'])
+            ->with(['customer:id,name', 'concernCompany:id,name'])
             ->when($search, fn ($query) => $query->where('invoice_number', 'like', "%{$search}%"))
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
             ->latest('issue_date')
@@ -24,7 +24,7 @@ class QuotationService
 
     public function find(Quotation $quotation): Quotation
     {
-        return $quotation->load(['items.unit', 'customer', 'terms']);
+        return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany']);
     }
 
     /**
@@ -69,7 +69,7 @@ class QuotationService
                 $quotation->items()->createMany($this->lineItems($totals['items'], $data['items']));
                 $quotation->terms()->sync($data['term_ids'] ?? []);
 
-                return $quotation->load(['items.unit', 'customer', 'terms']);
+                return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany']);
             });
         } catch (\Throwable $e) {
             // The record was not saved, so do not leave an orphan upload behind.
@@ -131,7 +131,7 @@ class QuotationService
                     $quotation->terms()->sync($data['term_ids'] ?? []);
                 }
 
-                return $quotation->load(['items.unit', 'customer', 'terms']);
+                return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany']);
             });
         } catch (\Throwable $e) {
             $this->deleteFile($newPath);

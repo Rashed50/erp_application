@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Attendance\AttendanceReportController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\CompanySettingController;
+use App\Http\Controllers\Api\ConcernCompanyController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerTransactionController;
 use App\Http\Controllers\Api\FundTransferController;
@@ -129,6 +130,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/settings', [CompanySettingController::class, 'update'])
         ->name('settings.update')
         ->middleware('permission:settings.update');
+
+    // Sub-companies ("Quotation For" options). Reading is open to signed-in
+    // users because the quotation form needs the list; managing needs settings.update.
+    Route::get('/concern-companies', [ConcernCompanyController::class, 'index'])->name('concern-companies.index');
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::post('/concern-companies', [ConcernCompanyController::class, 'store'])->name('concern-companies.store');
+        Route::put('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'update'])->name('concern-companies.update');
+        Route::delete('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'destroy'])->name('concern-companies.destroy');
+    });
 
     Route::apiResource('users', UserController::class)
         ->middlewareFor(['index', 'show'], 'permission:users.view')

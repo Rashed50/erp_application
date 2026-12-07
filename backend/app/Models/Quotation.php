@@ -49,6 +49,14 @@ class Quotation extends Model
         return $this->belongsTo(Customer::class);
     }
 
+    /**
+     * The sub-company this quotation was issued for ("Quotation For").
+     */
+    public function concernCompany(): BelongsTo
+    {
+        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(QuotationItem::class);

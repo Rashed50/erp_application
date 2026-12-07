@@ -307,13 +307,9 @@ const today = () => {
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-const quotationForOptions = [
-    { id: 1, name: 'Al Noor Trading Co.' },
-    { id: 2, name: 'Saudi Build Solutions LLC' },
-    { id: 3, name: 'Gulf Engineering Works' },
-    { id: 4, name: 'Al Faisal Contracting Est.' },
-    // { id: 5, name: 'Najd Industrial Services' },
-];
+// Sub-companies ("Quotation For") come from the API so they can be managed
+// under Settings → Company Profile.
+const quotationForOptions = ref([]);
 
 const signatureByOptions = [
     { id: 1, name: 'MD. Ehsanul Haque Dewan' },
@@ -367,6 +363,16 @@ const loadUnits = async () => {
     } catch (error) {
         console.error('Unit load error:', error);
         setToast('error', t('Failed to load units.'));
+    }
+};
+
+const loadConcernCompanies = async () => {
+    try {
+        const { data } = await axios.get('/api/concern-companies', { params: { active: 1 } });
+        quotationForOptions.value = data.data?.concern_companies ?? [];
+    } catch (error) {
+        console.error('Concern companies load error:', error);
+        setToast('error', t('Failed to load companies.'));
     }
 };
 
@@ -533,6 +539,7 @@ onMounted(() => {
     loadProducts();
     loadUnits();
     loadTerms();
+    loadConcernCompanies();
 });
 
 
