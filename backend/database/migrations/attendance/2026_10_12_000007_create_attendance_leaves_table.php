@@ -19,7 +19,7 @@ return new class extends Migration {
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();
             $table->foreign('employee_auto_id', 'attendance_leaves_employee_fk')
-                ->references('id')->on('employee_info')->cascadeOnUpdate()->restrictOnDelete();
+                ->references('id')->on('employee_info')->cascadeOnUpdate()->nullOnDelete();
             $table->foreign('approved_by_employee_auto_id', 'attendance_leaves_approver_fk')
                 ->references('id')->on('employee_info')->cascadeOnUpdate()->nullOnDelete();
             $table->unique(['employee_auto_id', 'leave_date'], 'attendance_leaves_employee_date_unique');
