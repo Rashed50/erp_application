@@ -8,8 +8,9 @@
                     <v-card elevation="1" class="rounded-lg mb-4 px-3 py-2 settings-menu">
                         <div class="d-flex flex-wrap ga-2">
                             <v-btn v-for="section in sections" :key="section.key"
-                                :color="activeSection === section.key ? 'blue-darken-4' : 'grey-lighten-3'"
+                                :color="activeSection === section.key ? 'blue-darken-4' : 'blue-grey-darken-2'"
                                 :variant="activeSection === section.key ? 'flat' : 'tonal'" class="text-none"
+                                :class="{ 'font-weight-bold text-white': activeSection === section.key }"
                                 @click="selectSection(section.key)">
                                 <v-icon start>{{ section.icon }}</v-icon>
                                 {{ $t(section.label) }}

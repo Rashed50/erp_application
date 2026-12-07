@@ -18,6 +18,7 @@ class ConcernCompany extends Model
         'email',
         'phone',
         'address',
+        'logo',
         'sort_order',
         'is_active',
     ];

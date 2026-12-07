@@ -498,7 +498,7 @@ const resetForm = () => {
 };
 
 const generateQuotationNumber = () => {
-    const company = quotationForOptions.find(
+    const company = quotationForOptions.value.find(
         (c) => String(c.id) === String(form.quotation_for)
     );
     const customer = customers.value.find(

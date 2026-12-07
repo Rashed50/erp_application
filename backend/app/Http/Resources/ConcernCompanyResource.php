@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FileStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,8 @@ class ConcernCompanyResource extends JsonResource
             'email' => $this->email,
             'phone' => $this->phone,
             'address' => $this->address,
+            'logo_path' => $this->logo,
+            'logo_url' => resolve(FileStorageService::class)->url($this->logo),
             'sort_order' => (int) $this->sort_order,
             'is_active' => (bool) $this->is_active,
             'created_at' => $this->created_at,

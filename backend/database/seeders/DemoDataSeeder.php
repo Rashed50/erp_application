@@ -36,6 +36,10 @@ class DemoDataSeeder extends Seeder
         // that got the accounting demo before the HR module existed.
         $this->call(HrDemoDataSeeder::class);
 
+        // Sample quotations (items, sub-company, terms); idempotent, needs the
+        // demo customers and sub-companies to exist.
+        $this->call(QuotationSampleSeeder::class);
+
         if (Customer::query()->where('email', 'demo.customer1@example.com')->exists()) {
             $this->command?->warn('Demo data already exists, skipping.');
 

@@ -33,6 +33,7 @@
                     <thead>
                         <tr>
                             <th style="width: 60px;">#</th>
+                            <th style="width: 70px;">{{ $t('Logo') }}</th>
                             <th>{{ $t('Name') }}</th>
                             <th style="width: 90px;">{{ $t('Code') }}</th>
                             <th>{{ $t('Email') }}</th>
@@ -44,6 +45,11 @@
                     <tbody>
                         <tr v-for="(company, index) in companies" :key="company.id">
                             <td>{{ index + 1 }}</td>
+                            <td>
+                                <img v-if="company.logo_url" :src="company.logo_url" alt="logo"
+                                    style="max-height: 36px; max-width: 64px; object-fit: contain;" />
+                                <span v-else class="text-muted small">-</span>
+                            </td>
                             <td>
                                 <strong>{{ company.name }}</strong>
                                 <div v-if="company.address" class="text-muted small">{{ company.address }}</div>
@@ -116,6 +122,28 @@
                             <small v-if="errors.address" class="text-danger d-block">{{ errors.address }}</small>
                         </div>
                         <div class="col-12">
+                            <label class="form-label custom-label">{{ $t('Logo') }}</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="logo-preview border rounded bg-light d-flex align-items-center justify-content-center">
+                                    <img v-if="logoPreview" :src="logoPreview" alt="logo"
+                                        style="max-height: 46px; max-width: 110px; object-fit: contain;" />
+                                    <span v-else class="text-muted small">{{ $t('No logo') }}</span>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="file" ref="logoInput" class="form-control custom-input"
+                                        accept=".jpg,.jpeg,.png,.webp,.svg" @change="onLogoChange">
+                                    <small class="text-muted">{{ $t('JPG, PNG, WEBP or SVG, max 2MB.') }}</small>
+                                    <div>
+                                        <v-btn v-if="logoPreview" size="small" variant="text" color="error"
+                                            class="text-none px-0" @click="removeLogo">
+                                            {{ $t('Remove logo') }}
+                                        </v-btn>
+                                    </div>
+                                    <small v-if="errors.logo" class="text-danger d-block">{{ errors.logo }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="is_active" v-model="form.is_active">
                                 <label class="form-check-label" for="is_active">{{ $t('Active') }}</label>
@@ -142,6 +170,7 @@ import Swal from 'sweetalert2'
 import { toast } from 'vue3-toastify'
 import { t } from '@/i18n'
 import { usePermission } from '@/composables/usePermission'
+import { objectToFormData } from '@/helpers/objectToFormData'
 
 const { can } = usePermission()
 const canManage = computed(() => can(['settings.update']))
@@ -152,6 +181,11 @@ const saving = ref(false)
 const dialogOpen = ref(false)
 const editing = ref(null)
 const errors = reactive({})
+
+const logoInput = ref(null)
+const logoFile = ref(null)
+const logoPreview = ref('')
+const removeLogoFlag = ref(false)
 
 const emptyForm = () => ({
     name: '',
@@ -183,6 +217,7 @@ const loadCompanies = async () => {
 const openCreate = () => {
     editing.value = null
     Object.assign(form, emptyForm())
+    resetLogo()
     clearErrors()
     dialogOpen.value = true
 }
@@ -198,8 +233,31 @@ const openEdit = (company) => {
         sort_order: company.sort_order ?? 0,
         is_active: !!company.is_active,
     })
+    resetLogo()
+    logoPreview.value = company.logo_url ?? ''
     clearErrors()
     dialogOpen.value = true
+}
+
+const resetLogo = () => {
+    logoFile.value = null
+    logoPreview.value = ''
+    removeLogoFlag.value = false
+    if (logoInput.value) logoInput.value.value = ''
+}
+
+const onLogoChange = (event) => {
+    const file = event.target.files[0] ?? null
+    logoFile.value = file
+    removeLogoFlag.value = false
+    logoPreview.value = file ? URL.createObjectURL(file) : (editing.value?.logo_url ?? '')
+}
+
+const removeLogo = () => {
+    logoFile.value = null
+    logoPreview.value = ''
+    removeLogoFlag.value = true
+    if (logoInput.value) logoInput.value.value = ''
 }
 
 const closeDialog = () => {
@@ -217,10 +275,32 @@ const save = async () => {
     clearErrors()
 
     try {
-        const payload = { ...form, is_active: form.is_active ? 1 : 0 }
-        const { data } = editing.value
-            ? await axios.put(`/api/concern-companies/${editing.value.id}`, payload)
-            : await axios.post('/api/concern-companies', payload)
+        const payload = {
+            ...form,
+            is_active: form.is_active ? 1 : 0,
+            remove_logo: removeLogoFlag.value ? 1 : 0,
+        }
+        if (logoFile.value) payload.logo = logoFile.value
+
+        // A logo upload makes the request multipart; PUT is sent as POST with
+        // _method spoofing so PHP parses the multipart body.
+        const hasFile = !!logoFile.value
+        let data
+        if (editing.value) {
+            if (hasFile) {
+                const { data: resp } = await axios.post(
+                    `/api/concern-companies/${editing.value.id}`,
+                    objectToFormData({ ...payload, _method: 'PUT' }),
+                )
+                data = resp
+            } else {
+                data = (await axios.put(`/api/concern-companies/${editing.value.id}`, payload)).data
+            }
+        } else if (hasFile) {
+            data = (await axios.post('/api/concern-companies', objectToFormData(payload))).data
+        } else {
+            data = (await axios.post('/api/concern-companies', payload)).data
+        }
 
         if (data.success) {
             toast.success(data.message)
@@ -287,5 +367,11 @@ onMounted(loadCompanies)
 .custom-input:focus {
     border-color: #0d47a1;
     box-shadow: 0 0 0 0.2rem rgba(13, 71, 161, 0.1);
+}
+
+.logo-preview {
+    width: 130px;
+    height: 64px;
+    flex: 0 0 auto;
 }
 </style>
