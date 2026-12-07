@@ -27,6 +27,8 @@ const SAMPLE_COMPANY = {
     phone: '01717671536',
 }
 
+import { formatDateTime } from '@/helpers/formatDateTime';
+
 const escapeHtml = (value) =>
     String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -235,6 +237,7 @@ const buildHtml = (quotation, company = {}) => {
     table.items td.desc { vertical-align: top; }
     .c { text-align: center; }
     .r { text-align: right; }
+
     .strong { font-weight: bold; }
     tr.totals-row td { border-top: 1px solid #000; }
     tr.words-row td { font-weight: normal; }
@@ -256,6 +259,7 @@ const buildHtml = (quotation, company = {}) => {
     .page-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14mm 8mm; background: #fff; }
     .page-footer .bar { border-top: 4px solid ${BLUE}; padding-top: 6px; display: flex; justify-content: space-between;
         font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; color: ${BLUE}; }
+
 </style>
 </head>
 <body>
@@ -302,6 +306,8 @@ const buildHtml = (quotation, company = {}) => {
 
         ${termsHtml}
         ${notesHtml}
+
+        <div class="entry-note">Created By: ${escapeHtml(quotation.created_by_name || '-')} | Created At: ${escapeHtml(formatDateTime(quotation.created_at))}</div>
 
         <div class="signs">
             <div class="sign">

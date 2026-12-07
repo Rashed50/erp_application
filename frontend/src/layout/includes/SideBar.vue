@@ -40,6 +40,7 @@
                 'fund-transfers.view', 'fund-transfers.create', 'customers.view', 'work-orders.view', 'products.view', 'sales.view',
                 'sales.create', 'purchases.view', 'purchases.create', 'income-expenses.view',
                 'income-expenses.create', 'suppliers.view', 'suppliers.create', 'account-reports.view',
+                'cash-withdraws.view', 'cash-withdraws.create', 'cash-withdraws.report',
             ])">
                 <template v-slot:activator="{ props }">
                     <v-list-item v-bind="props">
@@ -116,6 +117,44 @@
                             <span class="ml-5">
                                 <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
                                 {{ $t('nav.internalTransferList') }}
+                            </span>
+                        </router-link>
+                    </div>
+                </v-list-group>
+
+                <!-- Cash Withdraw -->
+                <v-list-group value="accounts-cash-withdraw"
+                    v-if="canAny(['cash-withdraws.view', 'cash-withdraws.create', 'cash-withdraws.report'])">
+                    <template v-slot:activator="{ props }">
+                        <v-list-item v-bind="props">
+                            <div class="custom_dropdown_router_link custom_mb_10 ml-3">
+                                <span class="sidebar-menu-icon">
+                                    <i class="fa-solid fa-money-bill-wave"></i>
+                                </span>
+                                {{ $t('nav.cashWithdraw') }}
+                            </div>
+                        </v-list-item>
+                    </template>
+                    <div>
+                        <router-link :to="{ name: 'admin_cash_withdraw_add' }" class="custom_router_sub_link"
+                            v-if="can(['cash-withdraws.create'])">
+                            <span class="ml-5">
+                                <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                                {{ $t('nav.cashWithdraw') }}
+                            </span>
+                        </router-link>
+                        <router-link :to="{ name: 'admin_cash_withdraws_list' }" class="custom_router_sub_link"
+                            v-if="can(['cash-withdraws.view'])">
+                            <span class="ml-5">
+                                <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                                {{ $t('nav.cashWithdrawList') }}
+                            </span>
+                        </router-link>
+                        <router-link :to="{ name: 'admin_cash_withdraw_report' }" class="custom_router_sub_link"
+                            v-if="can(['cash-withdraws.report'])">
+                            <span class="ml-5">
+                                <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                                {{ $t('nav.cashWithdrawReport') }}
                             </span>
                         </router-link>
                     </div>
@@ -509,7 +548,7 @@
                     <span class="sidebar-menu-icon">
                         <i class="fa-solid fa-gear"></i>
                     </span>
-                    {{ $t('nav.settings') }}
+                    {{ $t('nav.settings') ?? 'Settings' }}
                 </router-link>
             </v-list-item>
 
@@ -621,7 +660,9 @@ const accountReportLinks = [
     { report: 'work_order_profitability', label: 'nav.workOrderProfitability' },
     { report: 'work_order_details', label: 'nav.workOrderDetails' },
     { report: 'customer_collections', label: 'nav.customerCollections' },
+    { report: 'customer_payments', label: 'nav.customerPaymentHistory' },
     { report: 'supplier_statement', label: 'nav.supplierTransactionHistory' },
+    { report: 'supplier_payments', label: 'nav.supplierPaymentHistory' },
     { report: 'supplier_balances', label: 'nav.supplierBalances' },
     { report: 'cash_transactions', label: 'nav.otherReports' },
 ]

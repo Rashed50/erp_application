@@ -57,10 +57,10 @@ class Quotation extends Model
         return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
     }
 
-    public function items(): HasMany
-    {
-        return $this->hasMany(QuotationItem::class);
-    }
+//     public function items(): HasMany
+//     {
+//         return $this->hasMany(QuotationItem::class);
+//     }
 
     /**
      * Terms & conditions selected for this quotation, printed under the items.
@@ -71,5 +71,9 @@ class Quotation extends Model
             ->withTimestamps()
             ->orderBy('sort_order')
             ->orderBy('quotation_terms.id');
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }

@@ -15,7 +15,8 @@ class QuotationService
     public function paginate(int $perPage = 15, ?string $search = null, ?int $customerId = null): LengthAwarePaginator
     {
         return Quotation::query()
-            ->with(['customer:id,name', 'concernCompany:id,name'])
+            ->with(['customer:id,name', 'concernCompany:id,name','creator:id,name'])
+            //->with(['customer:id,name', 'creator:id,name'])
             ->when($search, fn ($query) => $query->where('invoice_number', 'like', "%{$search}%"))
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
             ->latest('issue_date')
@@ -24,7 +25,8 @@ class QuotationService
 
     public function find(Quotation $quotation): Quotation
     {
-        return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany']);
+        return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany','creator:id,name']);
+
     }
 
     /**

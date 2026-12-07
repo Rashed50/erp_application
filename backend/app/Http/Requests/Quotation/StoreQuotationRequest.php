@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Quotation;
 
+use App\Models\Customer;
+use App\Rules\Approved;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -31,8 +33,8 @@ class StoreQuotationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'customer_id' => ['required', Rule::exists('customers', 'id')],
             'concern_company_id' => ['required', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
+            'customer_id' => ['required', Rule::exists('customers', 'id'), new Approved(Customer::class)],
             'signature_by' => ['required', 'string', 'max:255'],
             'invoice_number' => ['required', 'string', 'max:255', Rule::unique('quotations', 'invoice_number')],
             'description' => ['nullable', 'string'],
