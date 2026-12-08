@@ -191,9 +191,9 @@
                                 <!-- Discount -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="discount_amount">{{ $t('Discount:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="discount_amount"
-                                            class="form-control" v-model.number="form.discount_amount" />
+                                        <label for="discount_percent">{{ $t('Discount (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="discount_percent"
+                                            class="form-control" v-model.number="discountPercent" />
                                         <div v-if="errors.discount_amount" class="error-msg">{{ errors.discount_amount
                                             }}</div>
                                     </div>
@@ -202,9 +202,9 @@
                                 <!-- VAT -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="vat_amount">{{ $t('VAT:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="vat_amount" class="form-control"
-                                            v-model.number="form.vat_amount" />
+                                        <label for="vat_percent">{{ $t('VAT (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="vat_percent" class="form-control"
+                                            v-model.number="vatPercent" />
                                         <div v-if="errors.vat_amount" class="error-msg">{{ errors.vat_amount }}</div>
                                     </div>
                                 </div>
@@ -252,7 +252,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Discount') }}</td>
-                                        <td class="text-end">{{ totals.discountAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.discount_amount" />
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Subtotal') }}</td>
@@ -260,7 +263,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('VAT') }}</td>
-                                        <td class="text-end">{{ totals.vatAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.vat_amount" />
+                                        </td>
                                     </tr>
                                     <tr class="fw-bold border-top">
                                         <td>{{ $t('Net Total') }}</td>
@@ -415,6 +421,22 @@ const totals = computed(() => {
         vatAmount,
         netTotal: subtotalAfterDiscount + vatAmount,
     };
+});
+
+const discountPercent = computed({
+    get: () => (totals.value.totalAmount > 0 ? (totals.value.discountAmount / totals.value.totalAmount) * 100 : 0),
+    set: (value) => {
+        const percent = Number(value) || 0;
+        form.discount_amount = Number((totals.value.totalAmount * percent / 100).toFixed(2));
+    },
+});
+
+const vatPercent = computed({
+    get: () => (totals.value.subtotalAfterDiscount > 0 ? (totals.value.vatAmount / totals.value.subtotalAfterDiscount) * 100 : 0),
+    set: (value) => {
+        const percent = Number(value) || 0;
+        form.vat_amount = Number((totals.value.subtotalAfterDiscount * percent / 100).toFixed(2));
+    },
 });
 
 const buildFormData = () => {
