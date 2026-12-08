@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FileStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,12 @@ class QuotationResource extends JsonResource
             'invoice_number' => $this->invoice_number,
             'signature_by' => $this->signature_by,
             'concern_company_id' => $this->concern_company_id,
-            'concern_company_name' => $this->concernCompany($this->concern_company_id),
+            'concern_company_name' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->name),
+            // The sub-company ("Quotation For") branding used on the printed letterhead.
+            'concern_company_address' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->address),
+            'concern_company_email' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->email),
+            'concern_company_phone' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->phone),
+            'concern_company_logo_url' => $this->whenLoaded('concernCompany', fn () => resolve(FileStorageService::class)->url($this->concernCompany?->logo)),
             'description' => $this->description,
             'issue_date' => $this->issue_date?->toDateString(),
             'total_amount' => (float) $this->total_amount,
@@ -35,6 +41,10 @@ class QuotationResource extends JsonResource
             'notes' => $this->notes,
             'file_path' => $this->file_path,
             'file_url' => $this->file_path ? Storage::disk('public')->url($this->file_path) : null,
+            'terms' => $this->whenLoaded('terms', fn () => $this->terms->map(fn ($term) => [
+                'id' => $term->id,
+                'text' => $term->text,
+            ])),
             'items' => QuotationItemResource::collection($this->whenLoaded('items')),
             'created_by' => $this->created_by,
             'created_by_name' => $this->whenLoaded('creator', fn () => $this->creator?->name),
@@ -42,6 +52,7 @@ class QuotationResource extends JsonResource
             'updated_at' => $this->updated_at,
         ];
     }
+
 
     private function concernCompany(int $concernCompanyId): ?string
     {

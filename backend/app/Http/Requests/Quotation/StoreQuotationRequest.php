@@ -33,8 +33,8 @@ class StoreQuotationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'concern_company_id' => ['required', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'customer_id' => ['required', Rule::exists('customers', 'id'), new Approved(Customer::class)],
-            'concern_company_id' => ['required'],
             'signature_by' => ['required', 'string', 'max:255'],
             'invoice_number' => ['required', 'string', 'max:255', Rule::unique('quotations', 'invoice_number')],
             'description' => ['nullable', 'string'],
@@ -44,6 +44,9 @@ class StoreQuotationRequest extends FormRequest
             'vat_amount' => ['nullable', 'numeric', 'min:0'],
             // Optional attachment, saved to quotations.file_path (max 5 MB).
             'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'max:5120'],
+            // Terms & conditions selected from quotation_terms.
+            'term_ids' => ['nullable', 'array'],
+            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')],
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],

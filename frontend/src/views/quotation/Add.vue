@@ -82,6 +82,16 @@
                             </div>
                         </div>
 
+                        <!-- Subject (stored in the quotations.description column, printed as "Sub:") -->
+                        <div class="col-md-12">
+                            <div class="form-group mb-3">
+                                <label for="description">{{ $t('Subject:') }}</label>
+                                <textarea id="description" class="form-control" rows="2"
+                                    v-model="form.description"></textarea>
+                                <div v-if="errors.description" class="error-msg">{{ errors.description }}</div>
+                            </div>
+                        </div>
+
                         <!-- Notes -->
                         <div class="col-md-12">
                             <div class="form-group mb-3">
@@ -209,6 +219,26 @@
                                         <div v-if="errors.file" class="error-msg">{{ errors.file }}</div>
                                     </div>
                                 </div>
+
+                                <!-- Terms & Conditions (selected from the quotation_terms catalog) -->
+                                <div class="col-md-12">
+                                    <div class="form-group mb-3">
+                                        <label>{{ $t('Terms and Conditions:') }}</label>
+                                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                                            <div v-if="!termOptions.length" class="text-muted small">
+                                                {{ $t('No terms available.') }}
+                                            </div>
+                                            <div class="form-check" v-for="term in termOptions" :key="term.id">
+                                                <input class="form-check-input" type="checkbox" :id="`term-${term.id}`"
+                                                    :value="term.id" v-model="form.term_ids" />
+                                                <label class="form-check-label" :for="`term-${term.id}`">
+                                                    {{ term.text }}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div v-if="errors.term_ids" class="error-msg">{{ errors.term_ids }}</div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -277,16 +307,10 @@ const today = () => {
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-const quotationForOptions = [
-    { id: 1, name: 'Al Noor Trading Co.' },
-    { id: 2, name: 'Saudi Build Solutions LLC' },
-    { id: 3, name: 'Gulf Engineering Works' },
-    { id: 4, name: 'Al Faisal Contracting Est.' },
-    // { id: 5, name: 'Najd Industrial Services' },
-
-    
-];
-
+// Sub-companies ("Quotation For") come from the API so they can be managed
+// under Settings → Company Profile.
+const quotationForOptions = ref([]);
+ 
 const signatureByOptions = [
     { id: 1, name: 'MD. Ehsanul Haque Dewan' },
     { id: 2, name: 'MD. Sohel Rana' },
@@ -314,9 +338,11 @@ const form = reactive({
     signature_by: '',       // 👈 new
     invoice_number: '',
     issue_date: today(),
+    description: '',
     discount_amount: 0,
     vat_amount: 0,
     notes: '',
+    term_ids: [],
     items: [emptyItem()],
 });
 
@@ -328,6 +354,7 @@ const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers'
 const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 });
 
 const units = ref([]);
+const termOptions = ref([]);
 
 const loadUnits = async () => {
     try {
@@ -336,6 +363,26 @@ const loadUnits = async () => {
     } catch (error) {
         console.error('Unit load error:', error);
         setToast('error', t('Failed to load units.'));
+    }
+};
+
+const loadConcernCompanies = async () => {
+    try {
+        const { data } = await axios.get('/api/concern-companies', { params: { active: 1 } });
+        quotationForOptions.value = data.data?.concern_companies ?? [];
+    } catch (error) {
+        console.error('Concern companies load error:', error);
+        setToast('error', t('Failed to load companies.'));
+    }
+};
+
+const loadTerms = async () => {
+    try {
+        const { data } = await axios.get('/api/quotation-terms');
+        termOptions.value = data.data?.terms ?? [];
+    } catch (error) {
+        console.error('Terms load error:', error);
+        setToast('error', t('Failed to load terms and conditions.'));
     }
 };
 
@@ -380,9 +427,14 @@ const buildFormData = () => {
 
     fd.append('invoice_number', form.invoice_number);
     fd.append('issue_date', form.issue_date);
+    fd.append('description', form.description ?? '');
     fd.append('discount_amount', form.discount_amount ?? 0);
     fd.append('vat_amount', form.vat_amount ?? 0);
     fd.append('notes', form.notes ?? '');
+
+    form.term_ids.forEach((id, index) => {
+        fd.append(`term_ids[${index}]`, id);
+    });
 
     form.items.forEach((item, index) => {
         ['item_name', 'description', 'unit_id', 'qty', 'unit_price', 'discount', 'vat'].forEach((key) => {
@@ -438,12 +490,15 @@ const resetForm = () => {
     form.quotation_for = '';
     form.signature_by = '';
     form.invoice_number = '';
+    form.description = '';
+    form.notes = '';
+    form.term_ids = [];
     // ... reset other fields
     autoGenerateQuotationNumber.value = true;
 };
 
 const generateQuotationNumber = () => {
-    const company = quotationForOptions.find(
+    const company = quotationForOptions.value.find(
         (c) => String(c.id) === String(form.quotation_for)
     );
     const customer = customers.value.find(
@@ -483,6 +538,8 @@ onMounted(() => {
     loadCustomers();
     loadProducts();
     loadUnits();
+    loadTerms();
+    loadConcernCompanies();
 });
 
 

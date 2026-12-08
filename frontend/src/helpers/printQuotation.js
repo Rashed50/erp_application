@@ -1,15 +1,31 @@
 // src/helpers/printQuotation.js
 //
-// Prints a quotation on an A4 sheet in the company format:
-// title, number/date row, "To" block, items table, totals, signatures, contact footer.
-// In the print dialog choose "Save as PDF" to get a PDF.
+// Prints a quotation on an A4 sheet reproducing the company's sample design
+// (samples/quotation pdf.pdf): letterhead (logo + wordmark + address) with a
+// blue rule, underlined blue "QUOTATION" title, bold meta line, To / Sub block,
+// bordered items table with the totals continued as rows (Total / VAT % /
+// Grand total / In Word), Terms and Conditions, two signatures and the blue
+// contact footer bar.
+//
+// Branding (name, address, email, phone, logo) comes from Settings; the logo
+// and, when Settings has no company name, the whole letterhead fall back to the
+// art extracted from the sample.
 
-// ── Fixed company details (edit here) ─────────────────────────────
-const COMPANY = {
-    authorizedBy: 'Md. Sohel Rana',          // printed above "Authorized Signature"
-    email: 'SNENGINEERINGW@GMAIL.COM',       // check the spelling against your letterhead
-    phone: '01721393543',
-};
+import quotationLogo from '@/assets/quotation-logo.png'
+import quotationLetterhead from '@/assets/quotation-letterhead.png'
+import { amountInWords } from '@/helpers/amountInWords'
+
+// Colours sampled from the sample PDF.
+const BLUE = '#0070c0'
+const TITLE_BLUE = '#0563c1'
+const COMPANY_BLUE = '#1f6fb2'
+
+const SAMPLE_COMPANY = {
+    company_name: 'SN ENGINEERING WORKS',
+    address: 'BLUE SEA MARKET, NAUJOR, GAZIPUR',
+    email: 'SNENGINEERINGW@GMAIL.COM',
+    phone: '01717671536',
+}
 
 import { formatDateTime } from '@/helpers/formatDateTime';
 
@@ -18,59 +34,157 @@ const escapeHtml = (value) =>
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
 
-// Escapes, then keeps the line breaks the user typed
-const withBreaks = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>');
+const withBreaks = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>')
 
 const money = (value) =>
-    Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const qtyFormat = (value) =>
-    Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+    Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
 
 // "2026-09-22" -> "22.09.2026"
 const formatDate = (value) => {
-    if (!value) return '';
-    const [year, month, day] = String(value).slice(0, 10).split('-');
-    return `${day}.${month}.${year}`;
-};
+    if (!value) return ''
+    const [year, month, day] = String(value).slice(0, 10).split('-')
+    return `${day}.${month}.${year}`
+}
 
-const buildHtml = (quotation) => {
-    const items = quotation.items ?? [];
+// Lakh/crore wording as on the sample sheet ("Lac"), without the "Taka" suffix.
+const inWords = (value) =>
+    amountInWords(value)
+        .replace(/\bLakh\b/g, 'Lac')
+        .replace(/\s*Taka\b/, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+
+// Branding for the sheet: the quotation's "Quotation For" sub-company wins, then
+// the main company from Settings, then the sample letterhead.
+const resolveBranding = (quotation, company) => {
+    const sub = {
+        name: quotation.concern_company_name,
+        address: quotation.concern_company_address,
+        email: quotation.concern_company_email,
+        phone: quotation.concern_company_phone,
+        logo: quotation.concern_company_logo_url,
+    }
+    const main = {
+        name: company.company_name,
+        address: company.address,
+        email: company.email,
+        phone: company.phone,
+        logo: company.logo_url,
+    }
+    const pick = (key) => sub[key] || main[key] || ''
+
+    return {
+        name: pick('name'),
+        address: pick('address'),
+        email: pick('email'),
+        phone: pick('phone'),
+        logo: pick('logo'),
+        // Only use the sample letterhead art when nothing at all is configured.
+        useSampleLetterhead: !sub.name && !main.name && !sub.logo && !main.logo,
+    }
+}
+
+const buildHeader = (branding) => {
+    const name = branding.name || SAMPLE_COMPANY.company_name
+    const address = branding.address || SAMPLE_COMPANY.address
+    const logo = branding.logo || quotationLogo
+
+    // No company configured at all: use the sample letterhead art so the sheet
+    // still looks exactly like the reference.
+    if (branding.useSampleLetterhead) {
+        return `<div class="letterhead"><img src="${quotationLetterhead}" alt="Letterhead"></div>`
+    }
+
+    return `
+        <div class="letterhead">
+            <img class="logo" src="${escapeHtml(logo)}" alt="Logo">
+            <div class="identity">
+                <div class="wordmark">${escapeHtml(name)}</div>
+                <div class="address">${escapeHtml(address)}</div>
+            </div>
+        </div>`
+}
+
+const buildHtml = (quotation, company = {}) => {
+    const items = quotation.items ?? []
+    const terms = quotation.terms ?? []
+    const branding = resolveBranding(quotation, company || {})
 
     const rows = items.map((item, index) => {
-        const lineTotal = (Number(item.qty) || 0) * (Number(item.unit_price) || 0);
-        const unit = (item.unit_short_name || item.unit_name || '').toUpperCase();
+        const lineTotal = (Number(item.qty) || 0) * (Number(item.unit_price) || 0)
+        const unit = (item.unit_short_name || item.unit_name || '').toString()
 
         return `
             <tr>
                 <td class="c">${index + 1}</td>
-                <td>
-                    ${escapeHtml(item.item_name)}
-                    ${item.description ? `<br>${escapeHtml(item.description)}` : ''}
+                <td class="desc">
+                    <strong>${escapeHtml(item.item_name)}</strong>
+                    ${item.description ? `<br>${withBreaks(item.description)}` : ''}
                 </td>
                 <td class="c">${escapeHtml(unit)}</td>
                 <td class="c">${qtyFormat(item.qty)}</td>
                 <td class="r">${money(item.unit_price)}</td>
                 <td class="r">${money(lineTotal)}</td>
-            </tr>`;
-    }).join('');
+            </tr>`
+    }).join('')
 
-    const discount = Number(quotation.discount_amount) || 0;
-    const vat = Number(quotation.vat_amount) || 0;
+    const gross = Number(quotation.total_amount) || 0
+    const discount = Number(quotation.discount_amount) || 0
+    const vat = Number(quotation.vat_amount) || 0
+    const netTotal = Number(quotation.net_total) || 0
+    const taxable = gross - discount
+    const vatPercent = taxable > 0 ? Number(((vat / taxable) * 100).toFixed(2)) : 0
+    const sl = items.length
 
-    // Discount / VAT rows appear only when they have a value
-    const totalRows = [
-        `<tr><td>Total Amount</td><td class="r">${money(quotation.total_amount)}</td></tr>`,
-        discount > 0 ? `<tr><td>Discount</td><td class="r">- ${money(discount)}</td></tr>` : '',
-        vat > 0 ? `<tr><td>VAT</td><td class="r">${money(vat)}</td></tr>` : '',
-        (discount > 0 || vat > 0)
-            ? `<tr class="net"><td>Net Total</td><td class="r">${money(quotation.net_total)}</td></tr>`
-            : '',
-    ].join('');
+    // Totals continue the items table as rows 6,7,8,9 — exactly as in the sample.
+    const totalRows = `
+        ${discount > 0 ? `
+        <tr class="totals-row">
+            <td class="c">${sl + 1}</td>
+            <td colspan="4" class="r strong">Discount</td>
+            <td class="r strong">${money(discount)}</td>
+        </tr>` : ''}
+        <tr class="totals-row">
+            <td class="c">${sl + 1 + (discount > 0 ? 1 : 0)}</td>
+            <td colspan="4" class="r strong">Total</td>
+            <td class="r strong">${money(gross - discount)}</td>
+        </tr>
+        <tr class="totals-row">
+            <td class="c">${sl + 2 + (discount > 0 ? 1 : 0)}</td>
+            <td colspan="4" class="r strong">VAT ${vatPercent}%</td>
+            <td class="r strong">${money(vat)}</td>
+        </tr>
+        <tr class="totals-row">
+            <td class="c">${sl + 3 + (discount > 0 ? 1 : 0)}</td>
+            <td colspan="4" class="r strong">Grand total</td>
+            <td class="r strong">${money(netTotal)}</td>
+        </tr>
+        <tr class="totals-row words-row">
+            <td class="c">${sl + 4 + (discount > 0 ? 1 : 0)}</td>
+            <td colspan="5"><strong>In Word:</strong> ${escapeHtml(inWords(netTotal))}</td>
+        </tr>
+    `
 
-    const title = `Quotation ${quotation.invoice_number ?? ''}`.trim();
+    const title = `Quotation ${quotation.invoice_number ?? ''}`.trim()
+
+    const termsHtml = terms.length
+        ? `<div class="terms">
+               <h4>Terms and Conditions:</h4>
+               ${terms.map((term) => `<p>${escapeHtml(term.text)}</p>`).join('')}
+           </div>`
+        : ''
+
+    const notesHtml = quotation.notes
+        ? `<div class="notes"><strong>Note:</strong> ${withBreaks(quotation.notes)}</div>`
+        : ''
+
+    const footerEmail = branding.email || SAMPLE_COMPANY.email
+    const footerPhone = branding.phone || SAMPLE_COMPANY.phone
 
     return `<!DOCTYPE html>
 <html>
@@ -81,56 +195,86 @@ const buildHtml = (quotation) => {
     @page { size: A4; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body { margin: 0; padding: 0; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 13px; color: #000; }
+    body { font-family: 'Times New Roman', Times, serif; font-size: 13px; color: #000; line-height: 1.35; }
 
-    /* The header/footer rows of this wrapper table repeat on every printed page
-       and keep the content clear of the fixed footer. */
+    /* Repeating header/footer on every page, content kept clear of both. */
     table.layout { width: 100%; border-collapse: collapse; }
     table.layout > thead > tr > td,
     table.layout > tbody > tr > td,
-    table.layout > tfoot > tr > td { padding: 0 16mm; }
-    .header-space { height: 22mm; }   /* empty on purpose: room for the printed letterhead */
-    .footer-space { height: 36mm; }
+    table.layout > tfoot > tr > td { padding: 0 14mm; }
+    .header-space { height: 42mm; }
+    .footer-space { height: 26mm; }
 
-    .title { text-align: center; color: #0563c1; text-decoration: underline; font-size: 15px; margin: 0 0 16px; }
-    .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 14px; }
-    .to p { margin: 2px 0; }
-    .sub { margin: 12px 0 8px; }
+    /* ---------- Letterhead ---------- */
+    .page-header { position: fixed; top: 0; left: 0; right: 0; padding: 8mm 14mm 0; background: #fff; }
+    .letterhead { display: flex; align-items: center; gap: 10px; }
+    .letterhead img.logo { height: 18mm; width: auto; object-fit: contain; }
+    .letterhead img { max-width: 100%; }
+    .letterhead .identity { flex: 1; text-align: center; }
+    .wordmark {
+        font-size: 30px; font-style: italic; font-weight: bold; letter-spacing: 2px;
+        color: ${COMPANY_BLUE}; text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.15); white-space: nowrap;
+    }
+    .address { font-size: 11px; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-top: 2mm; text-transform: uppercase; }
+    .rule { height: 4px; background: ${BLUE}; margin-top: 4mm; }
+    .rule-thin { border-bottom: 1px solid #000; }
 
-    table.items { width: 100%; border-collapse: collapse; margin-top: 6px; }
-    table.items th, table.items td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+    /* Content fills the sheet so the signatures sit near the bottom. */
+    .content { min-height: 214mm; display: flex; flex-direction: column; }
+
+    /* ---------- Title & meta ---------- */
+    .title { text-align: center; color: ${TITLE_BLUE}; text-decoration: underline; font-size: 15px; font-weight: bold; letter-spacing: 1px; margin: 8mm 0 6mm; }
+    .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5mm; }
+    .to p { margin: 1px 0; }
+    .to .name { font-weight: normal; }
+    .sub { margin: 2mm 0 4mm; }
+
+    /* ---------- Items table ---------- */
+    table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+    table.items th, table.items td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; overflow-wrap: anywhere; }
     table.items th { text-align: center; font-weight: bold; }
     table.items tr { page-break-inside: avoid; }
+    table.items td.desc { vertical-align: top; }
     .c { text-align: center; }
     .r { text-align: right; }
 
-    table.totals { margin: 8px 0 0 auto; border-collapse: collapse; min-width: 240px; }
-    table.totals td { padding: 3px 8px; }
-    table.totals tr.net td { font-weight: bold; border-top: 1px solid #000; }
+    .strong { font-weight: bold; }
+    tr.totals-row td { border-top: 1px solid #000; }
+    tr.words-row td { font-weight: normal; }
 
-    .notes { margin-top: 12px; }
-    .entry-note { margin-top: 8px; font-size: 11px; color: #555; }
+    /* ---------- Terms / notes ---------- */
+    .terms { margin-top: 10mm; page-break-inside: avoid; }
+    .terms h4 { margin: 0 0 4mm; font-size: 13px; font-weight: bold; }
+    .terms p { margin: 0 0 2.5mm; }
+    .notes { margin-top: 6mm; }
 
-    .signs { display: flex; justify-content: space-between; margin-top: 70px; page-break-inside: avoid; }
-    .sign { width: 190px; text-align: center; }
-    .sign .signer { height: 18px; font-weight: bold; }
-    .sign .line { border-top: 1px solid #1f3a8a; padding-top: 3px; font-style: italic; font-weight: bold; color: #1f3a8a; }
+    /* ---------- Signatures ---------- */
+    .signs { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; padding-top: 16mm; page-break-inside: avoid; }
+    .sign { width: 210px; text-align: center; }
+    .sign .signer { height: 20px; font-weight: bold; }
+    .sign .line { border-top: 1px solid ${BLUE}; }
+    .sign .label { padding-top: 3px; font-style: italic; font-weight: bold; color: ${BLUE}; font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
 
-    .footer { position: fixed; left: 0; right: 0; bottom: 10mm; padding: 0 16mm; }
-    .footer .bar {
-        border-top: 4px solid #1f5fc6; padding-top: 6px;
-        display: flex; justify-content: space-between;
-        font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 800;
-        letter-spacing: 1px; color: #1f5fc6;
-    }
+    /* ---------- Fixed blue footer ---------- */
+    .page-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14mm 8mm; background: #fff; }
+    .page-footer .bar { border-top: 4px solid ${BLUE}; padding-top: 6px; display: flex; justify-content: space-between;
+        font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; color: ${BLUE}; }
+
 </style>
 </head>
 <body>
+
+<div class="page-header">
+    ${buildHeader(branding)}
+    <div class="rule"></div>
+    <div class="rule-thin"></div>
+</div>
 
 <table class="layout">
     <thead><tr><td><div class="header-space"></div></td></tr></thead>
 
     <tbody><tr><td>
+        <div class="content">
         <h3 class="title">QUOTATION</h3>
 
         <div class="meta">
@@ -140,84 +284,83 @@ const buildHtml = (quotation) => {
 
         <div class="to">
             <p>To</p>
-            <p>${escapeHtml(quotation.customer_name)}</p>
-            ${quotation.customer_address ? `<p>${withBreaks(quotation.customer_address)}</p>` : ''}
+            <p class="name">${escapeHtml(quotation.customer_name)}</p>
+            ${quotation.customer_address ? `<p class="name">${withBreaks(quotation.customer_address)}</p>` : ''}
         </div>
 
-        ${quotation.description ? `<div class="sub">Sub: ${escapeHtml(quotation.description)}</div>` : ''}
+        ${quotation.description ? `<div class="sub"><strong>Sub:</strong> ${withBreaks(quotation.description)}</div>` : ''}
 
         <table class="items">
             <thead>
                 <tr>
-                    <th style="width: 40px;">SL</th>
-                    <th>Description of Item</th>
-                    <th style="width: 70px;">Unit</th>
-                    <th style="width: 60px;">Qty</th>
-                    <th style="width: 90px;">Unit Rate</th>
-                    <th style="width: 110px;">Total Amount</th>
+                    <th style="width: 6%;">SL</th>
+                    <th>Description</th>
+                    <th style="width: 9%;">Unit</th>
+                    <th style="width: 7%;">Qty</th>
+                    <th style="width: 14%;">Unit rate</th>
+                    <th style="width: 16%;">Total amount</th>
                 </tr>
             </thead>
-            <tbody>${rows}</tbody>
+            <tbody>${rows}${totalRows}</tbody>
         </table>
 
-        <table class="totals"><tbody>${totalRows}</tbody></table>
-
-        ${quotation.notes ? `<div class="notes"><strong>Note:</strong> ${withBreaks(quotation.notes)}</div>` : ''}
+        ${termsHtml}
+        ${notesHtml}
 
         <div class="entry-note">Created By: ${escapeHtml(quotation.created_by_name || '-')} | Created At: ${escapeHtml(formatDateTime(quotation.created_at))}</div>
 
         <div class="signs">
             <div class="sign">
                 <div class="signer"></div>
-                <div class="line">Receiver's Signature</div>
+                <div class="line"></div>
+                <div class="label">Receiver's Signature</div>
             </div>
             <div class="sign">
-                <div class="signer">${escapeHtml(COMPANY.authorizedBy)}</div>
-                <div class="line">Authorized Signature</div>
+                <div class="signer">${escapeHtml(quotation.signature_by)}</div>
+                <div class="line"></div>
+                <div class="label">Authorized Signature</div>
             </div>
+        </div>
         </div>
     </td></tr></tbody>
 
     <tfoot><tr><td><div class="footer-space"></div></td></tr></tfoot>
 </table>
 
-<div class="footer">
+<div class="page-footer">
     <div class="bar">
-        <span>EMAIL: ${escapeHtml(COMPANY.email)}</span>
-        <span>CELL PHN NO: ${escapeHtml(COMPANY.phone)}</span>
+        <span>EMAIL: ${escapeHtml(footerEmail)}</span>
+        <span>CELL PHN NO: ${escapeHtml(footerPhone)}</span>
     </div>
 </div>
 
 </body>
-</html>`;
-};
+</html>`
+}
 
 /**
- * Prints one quotation (the object returned by GET /api/quotations/{id}).
- * A hidden iframe is used instead of a new tab, so pop-up blockers never interfere,
- * even though the quotation is fetched asynchronously before printing.
+ * Prints one quotation (the object returned by GET /api/quotations/{id}) in the
+ * company's sample layout. Pass the Settings company object for branding; when
+ * omitted the sample letterhead/contacts are used.
  */
-export function printQuotation(quotation) {
-    const iframe = document.createElement('iframe');
-    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-    document.body.appendChild(iframe);
+export function printQuotation(quotation, company = {}) {
+    const iframe = document.createElement('iframe')
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'
+    document.body.appendChild(iframe)
 
-    const frameWindow = iframe.contentWindow;
-    const frameDocument = frameWindow.document;
+    const frameWindow = iframe.contentWindow
+    const frameDocument = frameWindow.document
 
-    frameDocument.open();
-    frameDocument.write(buildHtml(quotation));
-    frameDocument.close();
+    frameDocument.open()
+    frameDocument.write(buildHtml(quotation, company || {}))
+    frameDocument.close()
 
-    const cleanup = () => setTimeout(() => iframe.remove(), 500);
-    frameWindow.onafterprint = cleanup;
+    const cleanup = () => setTimeout(() => iframe.remove(), 500)
+    frameWindow.onafterprint = cleanup
 
-    // Small delay so the page is laid out before the print dialog opens
     setTimeout(() => {
-        frameWindow.focus();
-        frameWindow.print();
-
-        // Fallback for browsers that do not fire onafterprint
-        setTimeout(() => iframe.remove(), 60000);
-    }, 300);
+        frameWindow.focus()
+        frameWindow.print()
+        setTimeout(() => iframe.remove(), 60000)
+    }, 300)
 }

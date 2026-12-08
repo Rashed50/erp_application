@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+  <rect width="240" height="120" fill="#ffffff"/>
+  <path d="M24 78 L44 34 L64 78 Z" fill="#7a1f1f"/>
+  <path d="M58 78 L78 44 L98 78 Z" fill="#a83a3a"/>
+  <rect x="24" y="82" width="74" height="6" fill="#7a1f1f"/>
+  <text x="112" y="54" font-family="Georgia, serif" font-size="18" font-weight="bold" fill="#7a1f1f">AL FAISAL</text>
+  <text x="112" y="76" font-family="Georgia, serif" font-size="13" letter-spacing="1" fill="#333">CONTRACTING EST.</text>
+</svg>

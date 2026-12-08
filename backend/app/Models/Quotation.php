@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -48,10 +49,28 @@ class Quotation extends Model
         return $this->belongsTo(Customer::class);
     }
 
-    public function items(): HasMany
+    /**
+     * The sub-company this quotation was issued for ("Quotation For").
+     */
+    public function concernCompany(): BelongsTo
     {
-        return $this->hasMany(QuotationItem::class);
+        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
     }
+
+//     public function items(): HasMany
+//     {
+//         return $this->hasMany(QuotationItem::class);
+//     }
+
+    /**
+     * Terms & conditions selected for this quotation, printed under the items.
+     */
+    public function terms(): BelongsToMany
+    {
+        return $this->belongsToMany(QuotationTerm::class, 'quotation_term')
+            ->withTimestamps()
+            ->orderBy('sort_order')
+            ->orderBy('quotation_terms.id');
 
     public function creator(): BelongsTo
     {

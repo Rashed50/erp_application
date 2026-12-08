@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CashWithdrawController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\CompanySettingController;
+use App\Http\Controllers\Api\ConcernCompanyController;
 use App\Http\Controllers\Api\CustomerController;
 use App\Http\Controllers\Api\CustomerTransactionController;
 use App\Http\Controllers\Api\FundTransferController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\PurchasePaymentController;
 use App\Http\Controllers\Api\QuotationController;
+use App\Http\Controllers\Api\QuotationTermController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SaleController;
 use App\Http\Controllers\Api\SalePaymentController;
@@ -90,6 +92,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
     Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
     Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
+
+    // Terms & conditions offered on the quotation form (active catalog).
+    // Reference data like the /locations dropdowns: any signed-in user may read it.
+    Route::get('quotation-terms', [QuotationTermController::class, 'index']);
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
@@ -125,6 +131,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/settings', [CompanySettingController::class, 'update'])
         ->name('settings.update')
         ->middleware('permission:settings.update');
+
+    // Sub-companies ("Quotation For" options). Reading is open to signed-in
+    // users because the quotation form needs the list; managing needs settings.update.
+    Route::get('/concern-companies', [ConcernCompanyController::class, 'index'])->name('concern-companies.index');
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::post('/concern-companies', [ConcernCompanyController::class, 'store'])->name('concern-companies.store');
+        Route::put('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'update'])->name('concern-companies.update');
+        Route::delete('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'destroy'])->name('concern-companies.destroy');
+    });
 
     Route::apiResource('users', UserController::class)
         ->middlewareFor(['index', 'show'], 'permission:users.view')
