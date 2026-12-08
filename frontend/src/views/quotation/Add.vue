@@ -87,7 +87,7 @@
                             <div class="form-group mb-3">
                                 <label for="description">{{ $t('Subject:') }}</label>
                                 <textarea id="description" class="form-control" rows="2"
-                                    v-model="form.description"></textarea>
+                                    v-model="form.description" required></textarea>
                                 <div v-if="errors.description" class="error-msg">{{ errors.description }}</div>
                             </div>
                         </div>
@@ -112,27 +112,27 @@
                         <table class="table table-bordered align-middle">
                             <thead>
                                 <tr>
-                                    <th style="width: 180px;">{{ $t('Product') }}</th>
-                                    <th>{{ $t('Item Name') }}</th>
-                                    <th style="width: 80px;">{{ $t('Qty') }}</th>
-                                    <th style="width: 110px;">{{ $t('Unit') }}</th>
-                                    <th style="width: 110px;">{{ $t('Unit Price') }}</th>
-                                    <th style="width: 110px;" class="text-end">{{ $t('Total') }}</th>
+                                    <!-- <th style="width: 180px;" >{{ $t('Product') }}</th> -->
+                                    <th  >{{ $t('Item Name') }}</th>
+                                    <th style="width: 100px;">{{ $t('Qty') }}</th>
+                                    <th style="width: 180px;">{{ $t('Unit') }}</th>
+                                    <th style="width: 150px;">{{ $t('Unit Price') }}</th>
+                                    <th style="width: 150px;" class="text-end">{{ $t('Total') }}</th>
                                     <th style="width: 50px;"></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <template v-for="(item, index) in form.items" :key="index">
                                     <tr>
-                                        <td>
-                                            <select class="form-control" v-model="item.product_id"
+                                        <!-- <td>
+                                            <select class="form-control" hidden v-model="item.product_id"
                                                 @change="onProductChange(item)">
                                                 <option value="">{{ $t('Custom item') }}</option>
                                                 <option v-for="product in products" :key="product.id" :value="product.id">
                                                     {{ product.code }} - {{ product.name }}
                                                 </option>
                                             </select>
-                                        </td>
+                                        </td> -->
                                         <td>
                                             <input type="text" class="form-select" v-model="item.item_name" required />
                                             <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
@@ -176,7 +176,7 @@
                                     </tr>
                                     <tr>
                                         <td></td>
-                                        <td colspan="5">
+                                        <td colspan="4">
                                             <div class="d-flex align-items-center gap-2">
                                                 <label class="mb-0 small text-nowrap"
                                                     :for="`item-description-${index}`">
@@ -324,7 +324,8 @@ import { setToast } from '@/helpers/toast';
 import { t } from '@/i18n';
 
 const emit = defineEmits(['saved', 'cancel']);
-
+const discountPercent = ref(0);
+const vatPercent = ref(10);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const autoGenerateQuotationNumber = ref(true);
 const today = () => {
@@ -442,21 +443,57 @@ const totals = computed(() => {
     };
 });
 
-const discountPercent = computed({
-    get: () => (totals.value.totalAmount > 0 ? (totals.value.discountAmount / totals.value.totalAmount) * 100 : 0),
-    set: (value) => {
-        const percent = Number(value) || 0;
-        form.discount_amount = Number((totals.value.totalAmount * percent / 100).toFixed(2));
-    },
+// const discountPercent = computed({
+//     get: () => (totals.value.totalAmount > 0 ? (totals.value.discountAmount / totals.value.totalAmount) * 100 : 0),
+//     set: (value) => {
+        
+//         const percent = Number(value) || 0;
+//         form.discount_amount = Number((totals.value.totalAmount * percent / 100).toFixed(2));
+//     },
+// });
+
+// const vatPercent = computed({
+//     get: () => (totals.value.subtotalAfterDiscount > 0 ? (totals.value.vatAmount / totals.value.subtotalAfterDiscount) * 100 : 0),
+//     set: (value) => {
+//         const percent = Number(value) || 0;
+//         form.vat_amount = Number((totals.value.subtotalAfterDiscount * percent / 100).toFixed(2));
+//     },
+// });
+
+// Discount percentage → Discount amount
+watch(discountPercent, (value) => {
+    const percent = Number(value) || 0;
+
+    form.discount_amount = Number(
+        (totals.value.totalAmount * percent / 100).toFixed(2)
+    );
 });
 
-const vatPercent = computed({
-    get: () => (totals.value.subtotalAfterDiscount > 0 ? (totals.value.vatAmount / totals.value.subtotalAfterDiscount) * 100 : 0),
-    set: (value) => {
-        const percent = Number(value) || 0;
-        form.vat_amount = Number((totals.value.subtotalAfterDiscount * percent / 100).toFixed(2));
-    },
+// VAT percentage → VAT amount
+watch(vatPercent, (value) => {
+    const percent = Number(value) || 0;
+
+    form.vat_amount = Number(
+        (totals.value.subtotalAfterDiscount * percent / 100).toFixed(2)
+    );
 });
+
+// When discount changes, recalculate VAT amount
+// but keep the VAT percentage unchanged.
+watch(
+    () => form.discount_amount,
+    () => {
+        const subtotal = totals.value.subtotalAfterDiscount;
+
+        form.vat_amount = Number(
+            (subtotal * (Number(vatPercent.value) || 0) / 100).toFixed(2)
+        );
+    }
+);
+
+
+
+
 
 const buildFormData = () => {
     const fd = new FormData();

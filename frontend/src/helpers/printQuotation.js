@@ -179,9 +179,10 @@ const buildHtml = (quotation, company = {}) => {
            </div>`
         : ''
 
-    const notesHtml = quotation.notes
-        ? `<div class="notes"><strong>Note:</strong> ${withBreaks(quotation.notes)}</div>`
-        : ''
+    const notesHtml = ""; // don't use notes in quotation print
+    //  quotation.notes
+    //     ? `<div class="notes"><strong>Note:</strong> ${withBreaks(quotation.notes)}</div>`
+    //     : ''
 
     const footerEmail = branding.email || SAMPLE_COMPANY.email
     const footerPhone = branding.phone || SAMPLE_COMPANY.phone
@@ -307,7 +308,8 @@ const buildHtml = (quotation, company = {}) => {
         ${termsHtml}
         ${notesHtml}
 
-        <div class="entry-note">Created By: ${escapeHtml(quotation.created_by_name || '-')} | Created At: ${escapeHtml(formatDateTime(quotation.created_at))}</div>
+        <div class="entry-note">
+         </div>
 
         <div class="signs">
             <div class="sign">

@@ -104,7 +104,7 @@
                                                 <li class="menu-item">
                                                     <button type="button" class="menu-link"
                                                         @click="handlePrintInvoice(item)">
-                                                        {{ $t('Print Quotation') }}
+                                                        {{ $t('Print') }}
                                                     </button>
                                                 </li>
                                                 <li class="menu-item">
