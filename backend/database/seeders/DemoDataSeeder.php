@@ -117,16 +117,22 @@ class DemoDataSeeder extends Seeder
     {
         $names = ['Al Noor Contracting', 'Gulf Star Builders', 'Desert Rose Construction', 'Blue Line Developers', 'Crescent Engineering'];
 
-        return collect($names)->map(fn (string $name, int $index) => app(CustomerService::class)->create([
-            'name' => $name,
-            'email' => 'demo.customer'.($index + 1).'@example.com',
-            'phone' => '+96650000000'.($index + 1),
-            'address' => 'Riyadh, Saudi Arabia',
-            'vat_no' => 'VAT-10000'.($index + 1),
-            'payment_term' => 30,
-            'contact_person' => 'Contact '.($index + 1),
-            'country' => 'Saudi Arabia',
-        ]))->all();
+        $service = app(CustomerService::class);
+
+        return collect($names)->map(function (string $name, int $index) use ($service) {
+            $customer = $service->create([
+                'name' => $name,
+                'email' => 'demo.customer'.($index + 1).'@example.com',
+                'phone' => '+96650000000'.($index + 1),
+                'address' => 'Riyadh, Saudi Arabia',
+                'vat_no' => 'VAT-10000'.($index + 1),
+                'payment_term' => 30,
+                'contact_person' => 'Contact '.($index + 1),
+                'country' => 'Saudi Arabia',
+            ]);
+
+            return $service->approve($customer);
+        })->all();
     }
 
     /**
@@ -136,15 +142,21 @@ class DemoDataSeeder extends Seeder
     {
         $names = ['Saudi Cement Co.', 'Al Rajhi Steel', 'National Bricks Factory', 'Eastern Timber Supply', 'Modern Electric Trading'];
 
-        return collect($names)->map(fn (string $name, int $index) => app(SupplierService::class)->create([
-            'name' => $name,
-            'email' => 'demo.supplier'.($index + 1).'@example.com',
-            'phone' => '+96655000000'.($index + 1),
-            'address' => 'Dammam, Saudi Arabia',
-            'vat_no' => 'VAT-20000'.($index + 1),
-            'payment_term' => 30,
-            'contact_person' => 'Supplier Contact '.($index + 1),
-        ]))->all();
+        $service = app(SupplierService::class);
+
+        return collect($names)->map(function (string $name, int $index) use ($service) {
+            $supplier = $service->create([
+                'name' => $name,
+                'email' => 'demo.supplier'.($index + 1).'@example.com',
+                'phone' => '+96655000000'.($index + 1),
+                'address' => 'Dammam, Saudi Arabia',
+                'vat_no' => 'VAT-20000'.($index + 1),
+                'payment_term' => 30,
+                'contact_person' => 'Supplier Contact '.($index + 1),
+            ]);
+
+            return $service->approve($supplier);
+        })->all();
     }
 
     /**

@@ -114,7 +114,6 @@
                                 <tr>
                                     <th style="width: 180px;">{{ $t('Product') }}</th>
                                     <th>{{ $t('Item Name') }}</th>
-                                    <th>{{ $t('Description') }}</th>
                                     <th style="width: 80px;">{{ $t('Qty') }}</th>
                                     <th style="width: 110px;">{{ $t('Unit') }}</th>
                                     <th style="width: 110px;">{{ $t('Unit Price') }}</th>
@@ -123,55 +122,75 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="(item, index) in form.items" :key="index">
-                                    <td>
-                                        <select class="form-control" v-model="item.product_id"
-                                            @change="onProductChange(item)">
-                                            <option value="">{{ $t('Custom item') }}</option>
-                                            <option v-for="product in products" :key="product.id" :value="product.id">
-                                                {{ product.code }} - {{ product.name }}
-                                            </option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-select" v-model="item.item_name" required />
-                                        <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
-                                            {{ errors[`items.${index}.item_name`] }}
-                                        </div>
-                                    </td>
-                                    <td><input type="text" class="form-control" v-model="item.description" /></td>
-                                    <td>
-                                        <input type="number" min="0.01" step="0.01" class="form-control"
-                                            v-model.number="item.qty" required />
-                                        <div v-if="errors[`items.${index}.qty`]" class="error-msg">
-                                            {{ errors[`items.${index}.qty`] }}
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select class="form-select" v-model="item.unit_id">
-                                            <option value="">{{ $t('Select Unit') }}</option>
-                                            <option v-for="unit in units" :key="unit.id" :value="unit.id">
-                                                {{ unit.short_name }}
-                                            </option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="number" min="0" step="0.01" class="form-control"
-                                            v-model.number="item.unit_price" required />
-                                        <div v-if="errors[`items.${index}.unit_price`]" class="error-msg">
-                                            {{ errors[`items.${index}.unit_price`] }}
-                                        </div>
-                                    </td>
-                                    <td class="text-end fw-bold">
-                                        {{ lineTotal(item).toFixed(2) }}
-                                    </td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-outline-danger"
-                                            :disabled="form.items.length === 1" @click="removeItem(index)">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
+                                <template v-for="(item, index) in form.items" :key="index">
+                                    <tr>
+                                        <td>
+                                            <select class="form-control" v-model="item.product_id"
+                                                @change="onProductChange(item)">
+                                                <option value="">{{ $t('Custom item') }}</option>
+                                                <option v-for="product in products" :key="product.id" :value="product.id">
+                                                    {{ product.code }} - {{ product.name }}
+                                                </option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input type="text" class="form-select" v-model="item.item_name" required />
+                                            <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
+                                                {{ errors[`items.${index}.item_name`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input type="number" min="0.01" step="0.01" class="form-control"
+                                                v-model.number="item.qty" required />
+                                            <div v-if="errors[`items.${index}.qty`]" class="error-msg">
+                                                {{ errors[`items.${index}.qty`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <select class="form-select" v-model="item.unit_id">
+                                                <option value="">{{ $t('Select Unit') }}</option>
+                                                <option v-for="unit in units" :key="unit.id" :value="unit.id">
+                                                    {{ unit.short_name }}
+                                                </option>
+                                            </select>
+                                            <div v-if="errors[`items.${index}.unit_id`]" class="error-msg">
+                                                {{ errors[`items.${index}.unit_id`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input type="number" min="0" step="0.01" class="form-control"
+                                                v-model.number="item.unit_price" required />
+                                            <div v-if="errors[`items.${index}.unit_price`]" class="error-msg">
+                                                {{ errors[`items.${index}.unit_price`] }}
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold align-middle">
+                                            {{ lineTotal(item).toFixed(2) }}
+                                        </td>
+                                        <td class="text-center align-middle" rowspan="2">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                :disabled="form.items.length === 1" @click="removeItem(index)">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td colspan="5">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <label class="mb-0 small text-nowrap"
+                                                    :for="`item-description-${index}`">
+                                                    {{ $t('Description:') }}
+                                                </label>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    :id="`item-description-${index}`" v-model="item.description" />
+                                            </div>
+                                            <div v-if="errors[`items.${index}.description`]" class="error-msg">
+                                                {{ errors[`items.${index}.description`] }}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
                             </tbody>
                         </table>
                     </div>
@@ -191,9 +210,9 @@
                                 <!-- Discount -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="discount_amount">{{ $t('Discount:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="discount_amount"
-                                            class="form-control" v-model.number="form.discount_amount" />
+                                        <label for="discount_percent">{{ $t('Discount (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="discount_percent"
+                                            class="form-control" v-model.number="discountPercent" />
                                         <div v-if="errors.discount_amount" class="error-msg">{{ errors.discount_amount
                                             }}</div>
                                     </div>
@@ -202,9 +221,9 @@
                                 <!-- VAT -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="vat_amount">{{ $t('VAT:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="vat_amount" class="form-control"
-                                            v-model.number="form.vat_amount" />
+                                        <label for="vat_percent">{{ $t('VAT (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="vat_percent" class="form-control"
+                                            v-model.number="vatPercent" />
                                         <div v-if="errors.vat_amount" class="error-msg">{{ errors.vat_amount }}</div>
                                     </div>
                                 </div>
@@ -252,7 +271,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Discount') }}</td>
-                                        <td class="text-end">{{ totals.discountAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.discount_amount" />
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Subtotal') }}</td>
@@ -260,7 +282,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('VAT') }}</td>
-                                        <td class="text-end">{{ totals.vatAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.vat_amount" />
+                                        </td>
                                     </tr>
                                     <tr class="fw-bold border-top">
                                         <td>{{ $t('Net Total') }}</td>
@@ -415,6 +440,22 @@ const totals = computed(() => {
         vatAmount,
         netTotal: subtotalAfterDiscount + vatAmount,
     };
+});
+
+const discountPercent = computed({
+    get: () => (totals.value.totalAmount > 0 ? (totals.value.discountAmount / totals.value.totalAmount) * 100 : 0),
+    set: (value) => {
+        const percent = Number(value) || 0;
+        form.discount_amount = Number((totals.value.totalAmount * percent / 100).toFixed(2));
+    },
+});
+
+const vatPercent = computed({
+    get: () => (totals.value.subtotalAfterDiscount > 0 ? (totals.value.vatAmount / totals.value.subtotalAfterDiscount) * 100 : 0),
+    set: (value) => {
+        const percent = Number(value) || 0;
+        form.vat_amount = Number((totals.value.subtotalAfterDiscount * percent / 100).toFixed(2));
+    },
 });
 
 const buildFormData = () => {
