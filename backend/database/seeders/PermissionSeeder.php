@@ -95,6 +95,13 @@ class PermissionSeeder extends Seeder
             'fund-transfers.delete',
             'fund-transfers.approve',
         ],
+        'Cash Withdraws' => [
+            'cash-withdraws.view',
+            'cash-withdraws.create',
+            'cash-withdraws.delete',
+            'cash-withdraws.approve',
+            'cash-withdraws.report',
+        ],
         'Ledger Accounts' => [
             'ledger-accounts.view',
             'ledger-accounts.create',
@@ -199,7 +206,7 @@ class PermissionSeeder extends Seeder
             'inventory-disposals.approve',
             'inventory-disposals.dispose',
         ],
-         'Quotation' => [
+        'Quotation' => [
             'quotation.view',
             'quotation.create',
             'quotation.update',
@@ -214,7 +221,7 @@ class PermissionSeeder extends Seeder
             'attendance.check_in',
             'attendance.check_out',
         ],
-         
+
     ];
 
     /**

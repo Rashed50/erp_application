@@ -35,7 +35,7 @@ class CustomerSeeder extends Seeder
             ],
             [
                 'name'                 => 'XYZ Enterprise',
-                'email'                => 'contact2@xyze.com',
+                'email'                => 'contact3@xyze.com',
                 'phone'                => '+8801900000002',
                 'address'              => 'Chittagong, Bangladesh',
                 'vat_no'               => 'VAT987654321',

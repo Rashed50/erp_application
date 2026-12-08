@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AccountTransactionDetail;
+use App\Models\CashWithdraw;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\FundTransfer;
@@ -12,6 +13,7 @@ use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Services\ApprovalService;
+use App\Services\CashWithdrawService;
 use App\Services\ChartOfAccountService;
 use App\Services\CustomerService;
 use App\Services\FundTransferService;
@@ -126,6 +128,7 @@ function approvePending(string ...$modelClasses): void
         IncomeExpenseTransaction::class => fn (IncomeExpenseTransaction $record) => app(IncomeExpenseTransactionService::class)->approve($record),
         FundTransfer::class => fn (FundTransfer $record) => app(FundTransferService::class)->approve($record),
         SupplierPayment::class => fn (SupplierPayment $record) => app(SupplierPaymentService::class)->approve($record),
+        CashWithdraw::class => fn (CashWithdraw $record) => app(CashWithdrawService::class)->approve($record),
     ];
 
     foreach ($modelClasses ?: array_keys($approvers) as $modelClass) {

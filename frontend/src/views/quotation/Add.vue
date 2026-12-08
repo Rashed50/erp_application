@@ -82,6 +82,16 @@
                             </div>
                         </div>
 
+                        <!-- Subject (stored in the quotations.description column, printed as "Sub:") -->
+                        <div class="col-md-12">
+                            <div class="form-group mb-3">
+                                <label for="description">{{ $t('Subject:') }}</label>
+                                <textarea id="description" class="form-control" rows="2"
+                                    v-model="form.description" required></textarea>
+                                <div v-if="errors.description" class="error-msg">{{ errors.description }}</div>
+                            </div>
+                        </div>
+
                         <!-- Notes -->
                         <div class="col-md-12">
                             <div class="form-group mb-3">
@@ -102,66 +112,85 @@
                         <table class="table table-bordered align-middle">
                             <thead>
                                 <tr>
-                                    <th style="width: 180px;">{{ $t('Product') }}</th>
-                                    <th>{{ $t('Item Name') }}</th>
-                                    <th>{{ $t('Description') }}</th>
-                                    <th style="width: 80px;">{{ $t('Qty') }}</th>
-                                    <th style="width: 110px;">{{ $t('Unit') }}</th>
-                                    <th style="width: 110px;">{{ $t('Unit Price') }}</th>
-                                    <th style="width: 110px;" class="text-end">{{ $t('Total') }}</th>
+                                    <!-- <th style="width: 180px;" >{{ $t('Product') }}</th> -->
+                                    <th  >{{ $t('Item Name') }}</th>
+                                    <th style="width: 100px;">{{ $t('Qty') }}</th>
+                                    <th style="width: 180px;">{{ $t('Unit') }}</th>
+                                    <th style="width: 150px;">{{ $t('Unit Price') }}</th>
+                                    <th style="width: 150px;" class="text-end">{{ $t('Total') }}</th>
                                     <th style="width: 50px;"></th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="(item, index) in form.items" :key="index">
-                                    <td>
-                                        <select class="form-control" v-model="item.product_id"
-                                            @change="onProductChange(item)">
-                                            <option value="">{{ $t('Custom item') }}</option>
-                                            <option v-for="product in products" :key="product.id" :value="product.id">
-                                                {{ product.code }} - {{ product.name }}
-                                            </option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="text" class="form-select" v-model="item.item_name" required />
-                                        <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
-                                            {{ errors[`items.${index}.item_name`] }}
-                                        </div>
-                                    </td>
-                                    <td><input type="text" class="form-control" v-model="item.description" /></td>
-                                    <td>
-                                        <input type="number" min="0.01" step="0.01" class="form-control"
-                                            v-model.number="item.qty" required />
-                                        <div v-if="errors[`items.${index}.qty`]" class="error-msg">
-                                            {{ errors[`items.${index}.qty`] }}
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <select class="form-select" v-model="item.unit_id">
-                                            <option value="">{{ $t('Select Unit') }}</option>
-                                            <option v-for="unit in units" :key="unit.id" :value="unit.id">
-                                                {{ unit.short_name }}
-                                            </option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <input type="number" min="0" step="0.01" class="form-control"
-                                            v-model.number="item.unit_price" required />
-                                        <div v-if="errors[`items.${index}.unit_price`]" class="error-msg">
-                                            {{ errors[`items.${index}.unit_price`] }}
-                                        </div>
-                                    </td>
-                                    <td class="text-end fw-bold">
-                                        {{ lineTotal(item).toFixed(2) }}
-                                    </td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-sm btn-outline-danger"
-                                            :disabled="form.items.length === 1" @click="removeItem(index)">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </td>
-                                </tr>
+                                <template v-for="(item, index) in form.items" :key="index">
+                                    <tr>
+                                        <!-- <td>
+                                            <select class="form-control" hidden v-model="item.product_id"
+                                                @change="onProductChange(item)">
+                                                <option value="">{{ $t('Custom item') }}</option>
+                                                <option v-for="product in products" :key="product.id" :value="product.id">
+                                                    {{ product.code }} - {{ product.name }}
+                                                </option>
+                                            </select>
+                                        </td> -->
+                                        <td>
+                                            <input type="text" class="form-select" v-model="item.item_name" required />
+                                            <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
+                                                {{ errors[`items.${index}.item_name`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input type="number" min="0.01" step="0.01" class="form-control"
+                                                v-model.number="item.qty" required />
+                                            <div v-if="errors[`items.${index}.qty`]" class="error-msg">
+                                                {{ errors[`items.${index}.qty`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <select class="form-select" v-model="item.unit_id">
+                                                <option value="">{{ $t('Select Unit') }}</option>
+                                                <option v-for="unit in units" :key="unit.id" :value="unit.id">
+                                                    {{ unit.short_name }}
+                                                </option>
+                                            </select>
+                                            <div v-if="errors[`items.${index}.unit_id`]" class="error-msg">
+                                                {{ errors[`items.${index}.unit_id`] }}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <input type="number" min="0" step="0.01" class="form-control"
+                                                v-model.number="item.unit_price" required />
+                                            <div v-if="errors[`items.${index}.unit_price`]" class="error-msg">
+                                                {{ errors[`items.${index}.unit_price`] }}
+                                            </div>
+                                        </td>
+                                        <td class="text-end fw-bold align-middle">
+                                            {{ lineTotal(item).toFixed(2) }}
+                                        </td>
+                                        <td class="text-center align-middle" rowspan="2">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                :disabled="form.items.length === 1" @click="removeItem(index)">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td colspan="4">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <label class="mb-0 small text-nowrap"
+                                                    :for="`item-description-${index}`">
+                                                    {{ $t('Description:') }}
+                                                </label>
+                                                <input type="text" class="form-control form-control-sm"
+                                                    :id="`item-description-${index}`" v-model="item.description" />
+                                            </div>
+                                            <div v-if="errors[`items.${index}.description`]" class="error-msg">
+                                                {{ errors[`items.${index}.description`] }}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </template>
                             </tbody>
                         </table>
                     </div>
@@ -181,9 +210,9 @@
                                 <!-- Discount -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="discount_amount">{{ $t('Discount:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="discount_amount"
-                                            class="form-control" v-model.number="form.discount_amount" />
+                                        <label for="discount_percent">{{ $t('Discount (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="discount_percent"
+                                            class="form-control" v-model.number="discountPercent" />
                                         <div v-if="errors.discount_amount" class="error-msg">{{ errors.discount_amount
                                             }}</div>
                                     </div>
@@ -192,9 +221,9 @@
                                 <!-- VAT -->
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
-                                        <label for="vat_amount">{{ $t('VAT:') }}</label>
-                                        <input type="number" min="0" step="0.01" id="vat_amount" class="form-control"
-                                            v-model.number="form.vat_amount" />
+                                        <label for="vat_percent">{{ $t('VAT (%)') }}</label>
+                                        <input type="number" min="0" step="0.01" id="vat_percent" class="form-control"
+                                            v-model.number="vatPercent" />
                                         <div v-if="errors.vat_amount" class="error-msg">{{ errors.vat_amount }}</div>
                                     </div>
                                 </div>
@@ -207,6 +236,26 @@
                                             accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
                                             @change="onFileChange" />
                                         <div v-if="errors.file" class="error-msg">{{ errors.file }}</div>
+                                    </div>
+                                </div>
+
+                                <!-- Terms & Conditions (selected from the quotation_terms catalog) -->
+                                <div class="col-md-12">
+                                    <div class="form-group mb-3">
+                                        <label>{{ $t('Terms and Conditions:') }}</label>
+                                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
+                                            <div v-if="!termOptions.length" class="text-muted small">
+                                                {{ $t('No terms available.') }}
+                                            </div>
+                                            <div class="form-check" v-for="term in termOptions" :key="term.id">
+                                                <input class="form-check-input" type="checkbox" :id="`term-${term.id}`"
+                                                    :value="term.id" v-model="form.term_ids" />
+                                                <label class="form-check-label" :for="`term-${term.id}`">
+                                                    {{ term.text }}
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div v-if="errors.term_ids" class="error-msg">{{ errors.term_ids }}</div>
                                     </div>
                                 </div>
                             </div>
@@ -222,7 +271,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Discount') }}</td>
-                                        <td class="text-end">{{ totals.discountAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.discount_amount" />
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td>{{ $t('Subtotal') }}</td>
@@ -230,7 +282,10 @@
                                     </tr>
                                     <tr>
                                         <td>{{ $t('VAT') }}</td>
-                                        <td class="text-end">{{ totals.vatAmount.toFixed(2) }}</td>
+                                        <td class="text-end">
+                                            <input type="number" min="0" step="0.01" class="form-control form-control-sm text-end"
+                                                v-model.number="form.vat_amount" />
+                                        </td>
                                     </tr>
                                     <tr class="fw-bold border-top">
                                         <td>{{ $t('Net Total') }}</td>
@@ -269,7 +324,8 @@ import { setToast } from '@/helpers/toast';
 import { t } from '@/i18n';
 
 const emit = defineEmits(['saved', 'cancel']);
-
+const discountPercent = ref(0);
+const vatPercent = ref(0);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const autoGenerateQuotationNumber = ref(true);
 const today = () => {
@@ -277,17 +333,12 @@ const today = () => {
     return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
 
-const quotationForOptions = [
  
-    { id: 1, name: 'Innovative Engineering' },
-    { id: 2, name: 'Green Traders' },
-    { id: 3, name: 'SN Engineering works' }, 
-    { id: 4, name: 'Biswas Engineering' },
-    { id: 5, name: 'NN Engineering' },
-
- ];
+// Sub-companies ("Quotation For") come from the API so they can be managed
+// under Settings → Company Profile.
+const quotationForOptions = ref([]);
  
-
+ 
 const signatureByOptions = [
     { id: 1, name: 'MD. Ehsanul Haque Dewan' },
     { id: 2, name: 'MD. Sohel Rana' },
@@ -315,9 +366,11 @@ const form = reactive({
     signature_by: '',       // 👈 new
     invoice_number: '',
     issue_date: today(),
+    description: '',
     discount_amount: 0,
     vat_amount: 0,
     notes: '',
+    term_ids: [],
     items: [emptyItem()],
 });
 
@@ -329,6 +382,7 @@ const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers'
 const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 });
 
 const units = ref([]);
+const termOptions = ref([]);
 
 const loadUnits = async () => {
     try {
@@ -337,6 +391,26 @@ const loadUnits = async () => {
     } catch (error) {
         console.error('Unit load error:', error);
         setToast('error', t('Failed to load units.'));
+    }
+};
+
+const loadConcernCompanies = async () => {
+    try {
+        const { data } = await axios.get('/api/concern-companies', { params: { active: 1 } });
+        quotationForOptions.value = data.data?.concern_companies ?? [];
+    } catch (error) {
+        console.error('Concern companies load error:', error);
+        setToast('error', t('Failed to load companies.'));
+    }
+};
+
+const loadTerms = async () => {
+    try {
+        const { data } = await axios.get('/api/quotation-terms');
+        termOptions.value = data.data?.terms ?? [];
+    } catch (error) {
+        console.error('Terms load error:', error);
+        setToast('error', t('Failed to load terms and conditions.'));
     }
 };
 
@@ -371,6 +445,58 @@ const totals = computed(() => {
     };
 });
 
+// const discountPercent = computed({
+//     get: () => (totals.value.totalAmount > 0 ? (totals.value.discountAmount / totals.value.totalAmount) * 100 : 0),
+//     set: (value) => {
+        
+//         const percent = Number(value) || 0;
+//         form.discount_amount = Number((totals.value.totalAmount * percent / 100).toFixed(2));
+//     },
+// });
+
+// const vatPercent = computed({
+//     get: () => (totals.value.subtotalAfterDiscount > 0 ? (totals.value.vatAmount / totals.value.subtotalAfterDiscount) * 100 : 0),
+//     set: (value) => {
+//         const percent = Number(value) || 0;
+//         form.vat_amount = Number((totals.value.subtotalAfterDiscount * percent / 100).toFixed(2));
+//     },
+// });
+
+// Discount percentage → Discount amount
+watch(discountPercent, (value) => {
+    const percent = Number(value) || 0;
+
+    form.discount_amount = Number(
+        (totals.value.totalAmount * percent / 100).toFixed(2)
+    );
+});
+
+// VAT percentage → VAT amount
+watch(vatPercent, (value) => {
+    const percent = Number(value) || 0;
+
+    form.vat_amount = Number(
+        (totals.value.subtotalAfterDiscount * percent / 100).toFixed(2)
+    );
+});
+
+// When discount changes, recalculate VAT amount
+// but keep the VAT percentage unchanged.
+watch(
+    () => form.discount_amount,
+    () => {
+        const subtotal = totals.value.subtotalAfterDiscount;
+
+        form.vat_amount = Number(
+            (subtotal * (Number(vatPercent.value) || 0) / 100).toFixed(2)
+        );
+    }
+);
+
+
+
+
+
 const buildFormData = () => {
     const fd = new FormData();
 
@@ -381,9 +507,14 @@ const buildFormData = () => {
 
     fd.append('invoice_number', form.invoice_number);
     fd.append('issue_date', form.issue_date);
+    fd.append('description', form.description ?? '');
     fd.append('discount_amount', form.discount_amount ?? 0);
     fd.append('vat_amount', form.vat_amount ?? 0);
     fd.append('notes', form.notes ?? '');
+
+    form.term_ids.forEach((id, index) => {
+        fd.append(`term_ids[${index}]`, id);
+    });
 
     form.items.forEach((item, index) => {
         ['item_name', 'description', 'unit_id', 'qty', 'unit_price', 'discount', 'vat'].forEach((key) => {
@@ -439,12 +570,15 @@ const resetForm = () => {
     form.quotation_for = '';
     form.signature_by = '';
     form.invoice_number = '';
+    form.description = '';
+    form.notes = '';
+    form.term_ids = [];
     // ... reset other fields
     autoGenerateQuotationNumber.value = true;
 };
 
 const generateQuotationNumber = () => {
-    const company = quotationForOptions.find(
+    const company = quotationForOptions.value.find(
         (c) => String(c.id) === String(form.quotation_for)
     );
     const customer = customers.value.find(
@@ -484,6 +618,8 @@ onMounted(() => {
     loadCustomers();
     loadProducts();
     loadUnits();
+    loadTerms();
+    loadConcernCompanies();
 });
 
 

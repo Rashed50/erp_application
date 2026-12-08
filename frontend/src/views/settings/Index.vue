@@ -8,8 +8,9 @@
                     <v-card elevation="1" class="rounded-lg mb-4 px-3 py-2 settings-menu">
                         <div class="d-flex flex-wrap ga-2">
                             <v-btn v-for="section in sections" :key="section.key"
-                                :color="activeSection === section.key ? 'blue-darken-4' : 'grey-lighten-3'"
+                                :color="activeSection === section.key ? 'blue-darken-4' : 'blue-grey-darken-2'"
                                 :variant="activeSection === section.key ? 'flat' : 'tonal'" class="text-none"
+                                :class="{ 'font-weight-bold text-white': activeSection === section.key }"
                                 @click="selectSection(section.key)">
                                 <v-icon start>{{ section.icon }}</v-icon>
                                 {{ $t(section.label) }}
@@ -26,6 +27,7 @@
 <script setup>
 import Breadcrumb from '@/components/common/Breadcrumb.vue'
 import CompanyProfile from './CompanyProfile.vue'
+import SubCompanies from './SubCompanies.vue'
 import WorkingSetting from './WorkingSetting.vue'
 import LeaveSetting from './LeaveSetting.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -35,6 +37,7 @@ const router = useRouter()
 
 const sections = [
     { key: 'company', label: 'Company Profile', icon: 'mdi-domain', component: CompanyProfile },
+    { key: 'sub-companies', label: 'Sub Companies', icon: 'mdi-office-building-cog', component: SubCompanies },
     { key: 'working', label: 'Working Setting', icon: 'mdi-briefcase-clock-outline', component: WorkingSetting },
     { key: 'leave', label: 'Leave Setting', icon: 'mdi-calendar-account-outline', component: LeaveSetting },
 ]

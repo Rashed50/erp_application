@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+  <rect width="240" height="120" fill="#ffffff"/>
+  <path d="M22 92 L60 30 L98 92 Z" fill="none" stroke="#0b7a4b" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="48" y="66" width="24" height="26" fill="#0b7a4b"/>
+  <text x="112" y="56" font-family="Georgia, serif" font-size="20" font-weight="bold" fill="#0b7a4b">SAUDI BUILD</text>
+  <text x="112" y="80" font-family="Georgia, serif" font-size="13" letter-spacing="1" fill="#333">SOLUTIONS LLC</text>
+</svg>

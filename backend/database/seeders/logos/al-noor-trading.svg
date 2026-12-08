@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+  <rect width="240" height="120" fill="#ffffff"/>
+  <circle cx="60" cy="60" r="42" fill="none" stroke="#1f5fa8" stroke-width="6"/>
+  <circle cx="60" cy="60" r="16" fill="#1f5fa8"/>
+  <g stroke="#1f5fa8" stroke-width="6">
+    <line x1="60" y1="10" x2="60" y2="26"/>
+    <line x1="60" y1="94" x2="60" y2="110"/>
+    <line x1="10" y1="60" x2="26" y2="60"/>
+    <line x1="94" y1="60" x2="110" y2="60"/>
+    <line x1="25" y1="25" x2="36" y2="36"/>
+    <line x1="84" y1="84" x2="95" y2="95"/>
+  </g>
+  <text x="118" y="56" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#1f5fa8">AL NOOR</text>
+  <text x="118" y="80" font-family="Georgia, serif" font-size="13" letter-spacing="2" fill="#333">TRADING CO.</text>
+</svg>
