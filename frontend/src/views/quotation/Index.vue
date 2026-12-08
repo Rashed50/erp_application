@@ -151,6 +151,7 @@ import BasePagination from '@/components/common/BasePagination.vue';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
 import { printQuotation } from '@/helpers/printQuotation';
+import { useSettingStore } from '@/stores/settings';
 import { t } from '@/i18n';
 
 import AddQuotationForm from './Add.vue';
@@ -192,14 +193,18 @@ const {
 
 const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100 });
 
+// Company branding (name, address, contacts, logo) for the printed quotation.
+const settings = useSettingStore();
+
 // The list only has summary data, so the full quotation (items, customer address)
 // is loaded first and then printed in the company format.
 const handlePrintInvoice = async (item) => {
     try {
+        if (!settings.companyLoaded) await settings.fetchCompany();
         const { data } = await axios.get(`/api/quotations/${item.id}`);
         if (!data.success) return;
 
-        printQuotation(data.data);
+        printQuotation(data.data, settings.company);
     } catch (e) {
         toast.error(e.response?.data?.message || t('Failed to load the quotation.'));
     }

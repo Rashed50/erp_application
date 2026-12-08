@@ -35,12 +35,12 @@ class DatabaseSeeder extends Seeder
             $this->call(DesignationsSeeder::class);
             $this->call(ItemUnitSeeder::class);
             $this->call(AttendanceSettingsSeeder::class);
+            $this->call(QuotationTermSeeder::class);
+            $this->call(ConcernCompanySeeder::class);
 
 
             ## for local machine development, not for production. Demo data is separate.
-
-
-        // 2. Check if we are in the local environment before running demo data
+            // 2. Check if we are in the local environment before running demo data
             if (App::environment('local')) {
 
                 $this->call(CustomerSeeder::class);
