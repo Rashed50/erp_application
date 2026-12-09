@@ -9,19 +9,19 @@
             <v-card style="padding: 5px; margin-top: 15px;">
                 <div class="row">
                     <div class="col-md-12 mb-2">
-                        <div class="row align-items-center">
-                            <div class="col-md-5"></div>
-                            <div class="col-md-3">
+                        <div class="row align-items-center g-2">
+                            <div class="col-12 col-md-3">
                                 <select class="form-select" v-model="filters.active_status">
                                     <option value="">{{ $t('All Status') }}</option>
                                     <option value="1">{{ $t('Active') }}</option>
                                     <option value="0">{{ $t('Inactive') }}</option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <div class="search-wrapper d-flex align-center gap-2">
+                            <div class="col-12 col-md-9">
+                                <div class="search-wrapper d-flex align-center flex-wrap gap-2">
                                     <v-text-field variant="outlined" density="compact" :placeholder="$t('Search...')"
-                                        v-model="filters.search" hide-details class="flex-grow-1"></v-text-field>
+                                        v-model="filters.search" hide-details class="search-field"
+                                        @keyup.enter="fetchData"></v-text-field>
                                     <v-btn type="button" @click="fetchData" class="text-none text-white"
                                         color="blue-darken-3" rounded="0" variant="flat" min-width="100">
                                         {{ $t('Search') }}
@@ -230,3 +230,12 @@ onMounted(() => {
 })
 
 </script>
+
+<style scoped>
+/* Keep the field from being squeezed by the three action buttons beside it:
+   it claims a 260px basis and the buttons wrap underneath when space runs out. */
+.search-field {
+    flex: 1 1 260px;
+    min-width: 220px;
+}
+</style>
