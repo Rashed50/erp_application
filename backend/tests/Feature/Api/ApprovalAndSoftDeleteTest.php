@@ -1,12 +1,16 @@
 <?php
 
 use App\Models\AccountType;
+use App\Models\CashWithdraw;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\CustomerTransaction;
+use App\Models\FundTransfer;
+use App\Models\IncomeExpenseTransaction;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\ChartOfAccountSeeder;
@@ -37,6 +41,19 @@ dataset('approvable resources', [
     'sales' => ['sales', fn () => Sale::factory()->pending()->create()],
     'ledger-accounts' => ['ledger-accounts', fn () => ChartOfAccount::factory()->pending()->create()],
     'work-orders' => ['work-orders', fn () => WorkOrder::factory()->pending()->create()],
+]);
+
+dataset('permanently deletable resources', [
+    'customers' => ['customers', fn () => Customer::factory()->pending()->create()],
+    'suppliers' => ['suppliers', fn () => Supplier::factory()->pending()->create()],
+    'purchases' => ['purchases', fn () => Purchase::factory()->pending()->create()],
+    'sales' => ['sales', fn () => Sale::factory()->pending()->create()],
+    'ledger-accounts' => ['ledger-accounts', fn () => ChartOfAccount::factory()->pending()->create()],
+    'work-orders' => ['work-orders', fn () => WorkOrder::factory()->pending()->create()],
+    'cash-withdraws' => ['accounting/cash-withdraws', fn () => CashWithdraw::factory()->pending()->create()],
+    'fund-transfers' => ['accounting/internal-fund-transfer', fn () => FundTransfer::factory()->pending()->create()],
+    'income-expenses' => ['income-expenses', fn () => IncomeExpenseTransaction::factory()->pending()->create()],
+    'supplier-payments' => ['accounting/purchase/payment', fn () => SupplierPayment::factory()->pending()->create()],
 ]);
 
 it('requires authentication to approve', function () {
@@ -82,6 +99,47 @@ it('soft deletes a customer and records who deleted it', function () {
 
     $this->assertSoftDeleted('customers', ['id' => $customer->id]);
     expect(Customer::withTrashed()->find($customer->id)->deleted_by)->toBe($actor->id);
+});
+
+it('permanently deletes a pending record', function (string $uri, Closure $make) {
+    $record = $make();
+
+    $this->actingAs(adminUser(), 'sanctum')
+        ->deleteJson("/api/{$uri}/{$record->id}/permanent")
+        ->assertOk();
+
+    expect($record::withTrashed()->find($record->id))->toBeNull();
+})->with('permanently deletable resources');
+
+it('refuses to permanently delete an approved record', function () {
+    $customer = Customer::factory()->create();
+
+    $this->actingAs(adminUser(), 'sanctum')
+        ->deleteJson("/api/customers/{$customer->id}/permanent")
+        ->assertUnprocessable()
+        ->assertJsonStructure(['data' => ['approval']]);
+
+    $this->assertNotSoftDeleted('customers', ['id' => $customer->id]);
+});
+
+it('refuses to permanently delete a pending record that other records still use', function () {
+    $customer = Customer::factory()->pending()->create();
+    Sale::factory()->create(['customer_id' => $customer->id]);
+
+    $this->actingAs(adminUser(), 'sanctum')
+        ->deleteJson("/api/customers/{$customer->id}/permanent")
+        ->assertUnprocessable()
+        ->assertJsonStructure(['data' => ['approval']]);
+
+    expect(Customer::find($customer->id))->not->toBeNull();
+});
+
+it('is forbidden to permanently delete without the delete permission', function () {
+    $customer = Customer::factory()->pending()->create();
+
+    $this->actingAs(User::factory()->create(), 'sanctum')
+        ->deleteJson("/api/customers/{$customer->id}/permanent")
+        ->assertForbidden();
 });
 
 describe('enforcement', function () {

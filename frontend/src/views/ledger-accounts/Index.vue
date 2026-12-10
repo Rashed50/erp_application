@@ -125,6 +125,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && !item.is_predefined && can(['ledger-accounts.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'account')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -151,6 +156,7 @@ import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { useFetch } from '@/composables/useFetch';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { usePermission } from '@/composables/usePermission';
@@ -179,6 +185,7 @@ const { items: accountTypes, fetchData: loadAccountTypes } = useFetch('/api/acco
 watch(() => [filters.search, filters.account_type_id, filters.is_transaction, filters.active_status, filters.is_closed], fetchData)
 
 const { approve } = useApproval('/api/ledger-accounts', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/ledger-accounts', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({
