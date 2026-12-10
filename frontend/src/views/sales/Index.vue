@@ -125,6 +125,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['sales.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'sale')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -157,6 +162,7 @@ import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import PaymentDialog from '@/components/common/PaymentDialog.vue';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
@@ -193,6 +199,7 @@ const openPaymentDialog = (item) => {
 }
 
 const { approve } = useApproval('/api/sales', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/sales', () => fetchData())
 
 // The list rows have no line items, so load the full sale before printing.
 const handlePrintInvoice = async (item) => {

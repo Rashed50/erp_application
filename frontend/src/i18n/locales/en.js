@@ -126,5 +126,13 @@ export default {
         pending: 'Pending',
     },
 
+    permanentDelete: {
+        action: 'Permanent Delete',
+        title: 'Permanently delete this {label}?',
+        text: 'It is removed for good and cannot be restored. Only pending records can be permanently deleted.',
+        confirm: 'Yes, delete permanently',
+        failed: 'Failed to permanently delete.',
+    },
+
    
 }

@@ -104,6 +104,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['income-expenses.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'entry')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -132,6 +137,7 @@ import BasePagination from '@/components/common/BasePagination.vue';
 import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { usePermission } from '@/composables/usePermission';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { t } from '@/i18n';
@@ -154,6 +160,7 @@ watch(() => [filters.type, filters.from_date, filters.to_date], fetchData)
 
 const { can } = usePermission()
 const { approve } = useApproval('/api/income-expenses', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/income-expenses', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({

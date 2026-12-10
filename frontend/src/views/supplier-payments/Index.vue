@@ -101,6 +101,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['supplier-payments.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'payment')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -128,6 +133,7 @@ import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { useFetch } from '@/composables/useFetch';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { usePermission } from '@/composables/usePermission';
@@ -155,6 +161,7 @@ const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers'
 watch(() => [filters.search, filters.supplier_id, filters.from_date, filters.to_date], fetchData)
 
 const { approve } = useApproval('/api/accounting/purchase/payment', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/accounting/purchase/payment', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({

@@ -120,6 +120,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['customers.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'customer')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -150,6 +155,7 @@ import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { usePermission } from '@/composables/usePermission';
 import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { usePrintable } from '@/composables/usePrintable';
 import { t } from '@/i18n';
@@ -171,6 +177,7 @@ const {
 
 const { can } = usePermission()
 const { approve } = useApproval('/api/customers', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/customers', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({

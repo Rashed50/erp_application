@@ -96,6 +96,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['cash-withdraws.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'cash withdraw')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -123,6 +128,7 @@ import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { useFetch } from '@/composables/useFetch';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { usePermission } from '@/composables/usePermission';
@@ -148,12 +154,14 @@ const {
 
 const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
     per_page: 500,
+    account_type_id: 1, // Asset: withdrawals only move between cash/bank accounts.
     is_transaction: 1,
 })
 
 watch(() => [filters.search, filters.approved, filters.debit_account_id, filters.from_date, filters.to_date], fetchData)
 
 const { approve } = useApproval('/api/accounting/cash-withdraws', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/accounting/cash-withdraws', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({

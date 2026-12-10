@@ -43,7 +43,7 @@ class StoreCashWithdrawRequest extends FormRequest
     }
 
     /**
-     * Both accounts must be open transaction accounts.
+     * Both accounts must be open asset (cash/bank) transaction accounts.
      */
     public function withValidator(Validator $validator): void
     {
@@ -52,8 +52,8 @@ class StoreCashWithdrawRequest extends FormRequest
                 return;
             }
 
-            $this->validateEntryAccount($validator, 'credit_account_id', (int) $this->input('credit_account_id'));
-            $this->validateEntryAccount($validator, 'debit_account_id', (int) $this->input('debit_account_id'));
+            $this->validatePaymentAccounts($validator, 'credit_account_id', (int) $this->input('credit_account_id'), []);
+            $this->validatePaymentAccounts($validator, 'debit_account_id', (int) $this->input('debit_account_id'), []);
         });
     }
 }
