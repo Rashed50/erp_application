@@ -4,7 +4,39 @@ use App\Models\AttendanceHoliday;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\AttendanceHolidaySeeder;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+function holidayFeedIcs(): string
+{
+    return implode("\r\n", [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Office Holidays//EN',
+        'BEGIN:VEVENT',
+        'UID:20260221@officeholidays',
+        'DTSTART;VALUE=DATE:20260221',
+        "SUMMARY;LANGUAGE=en-us:Language Martyrs' Day",
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:20260320@officeholidays',
+        'DTSTART;VALUE=DATE:20260320',
+        'SUMMARY;LANGUAGE=en-us:Jumatul Bidah',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:20260326@officeholidays',
+        'DTSTART;VALUE=DATE:20260326',
+        'SUMMARY;LANGUAGE=en-us:Shab e-',
+        ' Barat',
+        'END:VEVENT',
+        'BEGIN:VEVENT',
+        'UID:20251216@officeholidays',
+        'DTSTART;VALUE=DATE:20251216',
+        'SUMMARY;LANGUAGE=en-us:Victory Day',
+        'END:VEVENT',
+        'END:VCALENDAR',
+    ]);
+}
 
 describe('index', function () {
     it('returns 401 when no token is provided', function () {
@@ -286,128 +318,6 @@ describe('destroy', function () {
     });
 });
 
-describe('import', function () {
-    it('returns 403 for a user without the settings.update permission', function () {
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "holiday_date,name,holiday_type,is_paid,notes,work_order_no\n2026-02-21,Test Holiday,public,1,,\n",
-        );
-
-        $this->actingAs(User::factory()->create(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertStatus(403);
-    });
-
-    it('rejects a file that is not a CSV', function () {
-        $file = UploadedFile::fake()->create('holidays.pdf', 10, 'application/pdf');
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['file'], 'data');
-    });
-
-    it('rejects a CSV without the required columns', function () {
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "date,title\n2026-02-21,Language Martyrs' Day\n",
-        );
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['file'], 'data');
-    });
-
-    it('imports rows and skips holidays that already exist', function () {
-        AttendanceHoliday::factory()->create([
-            'holiday_date' => '2026-02-21',
-            'name' => "Language Martyrs' Day",
-            'holiday_type' => 'public',
-        ]);
-
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "holiday_date,name,holiday_type,is_paid,notes,work_order_no\n"
-            ."2026-02-21,Language Martyrs' Day,public,1,,\n"
-            ."2026-03-26,Independence Day,public,1,,\n",
-        );
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertOk()
-            ->assertJsonPath('data.imported', 1)
-            ->assertJsonPath('data.skipped', 1)
-            ->assertJsonPath('data.failed', 0);
-
-        $this->assertDatabaseCount('attendance_holidays', 2);
-        $this->assertDatabaseHas('attendance_holidays', [
-            'holiday_date' => '2026-03-26',
-            'name' => 'Independence Day',
-            'holiday_type' => 'public',
-        ]);
-    });
-
-    it('resolves a work order number for a project holiday', function () {
-        $workOrder = WorkOrder::factory()->create();
-
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "holiday_date,name,holiday_type,is_paid,notes,work_order_no\n"
-            ."2026-04-01,Project Day,project,1,,{$workOrder->work_order_no}\n",
-        );
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertOk()
-            ->assertJsonPath('data.imported', 1)
-            ->assertJsonPath('data.failed', 0);
-
-        $this->assertDatabaseHas('attendance_holidays', [
-            'holiday_date' => '2026-04-01',
-            'name' => 'Project Day',
-            'holiday_type' => 'project',
-            'project_id' => $workOrder->id,
-        ]);
-    });
-
-    it('reports invalid rows with their line number', function () {
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "holiday_date,name,holiday_type,is_paid,notes,work_order_no\n"
-            ."not-a-date,Bad Holiday,public,1,,\n"
-            ."2026-05-01,May Day,public,1,,\n",
-        );
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertOk()
-            ->assertJsonPath('data.imported', 1)
-            ->assertJsonPath('data.failed', 1)
-            ->assertJsonPath('data.errors.0.line', 2);
-
-        $this->assertDatabaseCount('attendance_holidays', 1);
-    });
-
-    it('defaults a blank holiday type to public', function () {
-        $file = UploadedFile::fake()->createWithContent(
-            'holidays.csv',
-            "holiday_date,name,holiday_type,is_paid,notes,work_order_no\n"
-            ."2026-07-01,Test Holiday,,1,,\n",
-        );
-
-        $this->actingAs(adminUser(), 'sanctum')
-            ->postJson('/api/attendance/holidays/import', ['file' => $file])
-            ->assertOk()
-            ->assertJsonPath('data.imported', 1);
-
-        $this->assertDatabaseHas('attendance_holidays', [
-            'holiday_date' => '2026-07-01',
-            'holiday_type' => 'public',
-        ]);
-    });
-});
-
 describe('seeder', function () {
     it('seeds the 2026 public holidays idempotently', function () {
         (new AttendanceHolidaySeeder)->run();
@@ -423,5 +333,81 @@ describe('seeder', function () {
         (new AttendanceHolidaySeeder)->run();
 
         $this->assertDatabaseCount('attendance_holidays', 34);
+    });
+});
+
+describe('sync', function () {
+    it('returns 403 for a user without the settings.update permission', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->postJson('/api/attendance/holidays/sync/preview', ['year' => 2026])
+            ->assertStatus(403);
+    });
+
+    it('previews the feed without writing holidays', function () {
+        Cache::flush();
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::response(holidayFeedIcs())]);
+
+        AttendanceHoliday::factory()->create([
+            'holiday_date' => '2026-03-20',
+            'name' => 'Jumatul Bidah',
+            'holiday_type' => 'public',
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/holidays/sync/preview', ['year' => 2026])
+            ->assertOk()
+            ->assertJsonPath('data.year', 2026)
+            ->assertJsonPath('data.new', 2)
+            ->assertJsonPath('data.existing', 1)
+            ->assertJsonCount(3, 'data.holidays')
+            ->assertJsonPath('data.holidays.0.name', "Language Martyrs' Day")
+            ->assertJsonPath('data.holidays.2.name', 'Shab e-Barat');
+
+        $this->assertDatabaseCount('attendance_holidays', 1);
+    });
+
+    it('imports only the new holidays and is idempotent', function () {
+        Cache::flush();
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::response(holidayFeedIcs())]);
+
+        AttendanceHoliday::factory()->create([
+            'holiday_date' => '2026-03-20',
+            'name' => 'Jumatul Bidah',
+            'holiday_type' => 'public',
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/holidays/sync', ['year' => 2026])
+            ->assertOk()
+            ->assertJsonPath('data.imported', 2)
+            ->assertJsonPath('data.skipped', 1);
+
+        $this->assertDatabaseCount('attendance_holidays', 3);
+        $this->assertDatabaseHas('attendance_holidays', [
+            'holiday_date' => '2026-03-26',
+            'name' => 'Shab e-Barat',
+            'holiday_type' => 'public',
+            'is_paid' => true,
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/holidays/sync', ['year' => 2026])
+            ->assertOk()
+            ->assertJsonPath('data.imported', 0)
+            ->assertJsonPath('data.skipped', 3);
+
+        $this->assertDatabaseCount('attendance_holidays', 3);
+    });
+
+    it('returns 502 when the feed cannot be fetched', function () {
+        Cache::flush();
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::response('', 500)]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/holidays/sync/preview', ['year' => 2026])
+            ->assertStatus(502);
     });
 });

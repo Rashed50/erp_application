@@ -79,7 +79,8 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::middleware('permission:settings.update')->group(function () {
         Route::get('/holidays', [AttendanceHolidayController::class, 'index']);
         Route::post('/holidays', [AttendanceHolidayController::class, 'store']);
-        Route::post('/holidays/import', [AttendanceHolidayController::class, 'import']);
+        Route::post('/holidays/sync/preview', [AttendanceHolidayController::class, 'syncPreview']);
+        Route::post('/holidays/sync', [AttendanceHolidayController::class, 'sync']);
         Route::put('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'update']);
         Route::delete('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'destroy']);
     });

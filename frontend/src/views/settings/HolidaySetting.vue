@@ -7,9 +7,9 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <v-btn size="small" color="white" variant="outlined" class="text-none"
-                    :disabled="!canManage" @click="openImport">
-                    <v-icon start size="18">mdi-file-upload-outline</v-icon>
-                    {{ $t('Import CSV') }}
+                    :disabled="!canManage" @click="openSync">
+                    <v-icon start size="18">mdi-cloud-download-outline</v-icon>
+                    {{ $t('Sync from Online') }}
                 </v-btn>
                 <v-btn size="small" color="white" variant="flat" class="text-none"
                     :disabled="!canManage" @click="openCreate">
@@ -184,50 +184,79 @@
             </v-card>
         </v-dialog>
 
-        <!-- CSV import dialog -->
-        <v-dialog v-model="importOpen" max-width="640" persistent>
+        <!-- Online sync dialog -->
+        <v-dialog v-model="syncOpen" max-width="760" persistent>
             <v-card>
                 <v-card-title class="bg-blue-darken-4 text-white px-4 py-3">
-                    {{ $t('Import CSV') }}
+                    {{ $t('Sync Holidays from Online') }}
                 </v-card-title>
                 <v-card-text class="pt-4">
-                    <p class="mb-2">
-                        {{ $t('The CSV must have the columns: holiday_date, name, holiday_type, is_paid, notes, work_order_no.') }}
-                    </p>
                     <p class="text-muted small mb-3">
-                        {{ $t('holiday_type is public, company or project. work_order_no is required for project holidays.') }}
+                        {{ $t('The holidays are fetched from the OfficeHolidays feed. Review the preview before importing; verify moon-sighting dates against the official gazette.') }}
                     </p>
 
-                    <button type="button" class="btn btn-link p-0 mb-3" @click="downloadSample">
-                        {{ $t('Download sample CSV') }}
-                    </button>
-
-                    <div>
-                        <label class="form-label custom-label">{{ $t('Choose CSV file') }}</label>
-                        <input ref="importInput" type="file" class="form-control custom-input"
-                            accept=".csv,text/csv" @change="onImportFile">
-                    </div>
-
-                    <div v-if="importResult" class="alert alert-info mt-3 mb-0">
-                        <div class="fw-bold mb-1">{{ $t('Import result') }}</div>
-                        <div>
-                            {{ $t('Imported') }}: {{ importResult.imported }} ·
-                            {{ $t('Skipped') }}: {{ importResult.skipped }} ·
-                            {{ $t('Failed') }}: {{ importResult.failed }}
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label custom-label">{{ $t('Year to sync') }}</label>
+                            <input type="number" v-model.number="syncYear" min="2000" max="2200"
+                                class="form-control custom-input" @change="syncPreview = null">
                         </div>
-                        <ul v-if="importResult.errors.length" class="mb-0 mt-2 small">
-                            <li v-for="(error, index) in importResult.errors" :key="index">
-                                {{ $t('Line {line}: {message}', { line: error.line, message: error.message }) }}
-                            </li>
-                        </ul>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-primary w-100" :disabled="syncing"
+                                @click="fetchSyncPreview">
+                                {{ syncing ? $t('Fetching...') : $t('Fetch Preview') }}
+                            </button>
+                        </div>
                     </div>
+
+                    <template v-if="syncPreview">
+                        <div class="alert alert-info py-2">
+                            {{ $t('New holidays: {count}', { count: syncPreview.new }) }}
+                            · {{ $t('Already exists') }}: {{ syncPreview.existing }}
+                            <div v-if="syncPreview.source" class="small mt-1">
+                                {{ $t('Source') }}:
+                                <a :href="syncPreview.source" target="_blank" rel="noopener">
+                                    {{ syncPreview.source }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <div v-if="syncPreview.holidays.length" class="table-responsive"
+                            style="max-height: 340px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 130px;">{{ $t('Holiday Date') }}</th>
+                                        <th>{{ $t('Name') }}</th>
+                                        <th style="width: 130px;" class="text-center">{{ $t('Status') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="(holiday, index) in syncPreview.holidays" :key="index">
+                                        <td>{{ formatDate(holiday.holiday_date) }}</td>
+                                        <td>{{ holiday.name }}</td>
+                                        <td class="text-center">
+                                            <span class="badge"
+                                                :class="holiday.status === 'new' ? 'bg-success' : 'bg-secondary'">
+                                                {{ holiday.status === 'new' ? $t('New') : $t('Already exists') }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <p v-else class="text-muted mb-0">
+                            {{ $t('No holidays found in the feed for {year}.', { year: syncYear }) }}
+                        </p>
+                    </template>
                 </v-card-text>
                 <v-card-actions class="px-4 pb-3">
                     <v-spacer></v-spacer>
-                    <v-btn variant="text" class="text-none" @click="closeImport">{{ $t('Close') }}</v-btn>
-                    <v-btn color="blue-darken-4" variant="flat" class="text-none" :loading="importing"
-                        :disabled="importing" @click="runImport">
-                        {{ importing ? $t('Importing...') : $t('Import') }}
+                    <v-btn variant="text" class="text-none" @click="closeSync">{{ $t('Close') }}</v-btn>
+                    <v-btn color="blue-darken-4" variant="flat" class="text-none" :loading="syncing"
+                        :disabled="!syncPreview || !syncPreview.new || syncing" @click="applySync">
+                        {{ $t('Import {count} new holidays', { count: syncPreview?.new ?? 0 }) }}
                     </v-btn>
                 </v-card-actions>
             </v-card>
@@ -273,11 +302,11 @@ const emptyForm = () => ({
 })
 const form = reactive(emptyForm())
 
-const importOpen = ref(false)
-const importing = ref(false)
-const importFile = ref(null)
-const importInput = ref(null)
-const importResult = ref(null)
+
+const syncOpen = ref(false)
+const syncYear = ref(new Date().getFullYear())
+const syncPreview = ref(null)
+const syncing = ref(false)
 
 const clearErrors = () => {
     for (const key in errors) delete errors[key]
@@ -433,57 +462,51 @@ const confirmDelete = async (holiday) => {
     }
 }
 
-const openImport = () => {
-    importFile.value = null
-    importResult.value = null
-    if (importInput.value) importInput.value.value = ''
-    importOpen.value = true
+const openSync = () => {
+    syncYear.value = filters.year || new Date().getFullYear()
+    syncPreview.value = null
+    syncOpen.value = true
 }
 
-const closeImport = () => {
-    importOpen.value = false
+const closeSync = () => {
+    syncOpen.value = false
 }
 
-const onImportFile = (event) => {
-    importFile.value = event.target.files[0] ?? null
-}
-
-const runImport = async () => {
-    if (!importFile.value) {
-        toast.error(t('Please choose a CSV file.'))
-        return
-    }
-
-    importing.value = true
+const fetchSyncPreview = async () => {
+    syncing.value = true
 
     try {
-        const payload = new FormData()
-        payload.append('file', importFile.value)
-
-        const { data } = await axios.post('/api/attendance/holidays/import', payload)
-        importResult.value = data.data
-        toast.success(data.message)
-        await loadHolidays()
+        const { data } = await axios.post('/api/attendance/holidays/sync/preview', {
+            year: syncYear.value,
+        })
+        syncPreview.value = data.data
     } catch (err) {
-        toast.error(err.response?.data?.message || t('Failed to import holidays.'))
+        toast.error(err.response?.data?.message || t('Failed to fetch the holiday feed.'))
     } finally {
-        importing.value = false
+        syncing.value = false
     }
 }
 
-const downloadSample = () => {
-    const csv = 'holiday_date,name,holiday_type,is_paid,notes,work_order_no\n'
-        + '2026-02-21,Language Martyrs\' Day,public,1,,\n'
-        + '2026-03-26,Independence Day,public,1,,\n'
+const applySync = async () => {
+    syncing.value = true
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'holidays-sample.csv'
-    link.click()
-    URL.revokeObjectURL(url)
+    try {
+        const { data } = await axios.post('/api/attendance/holidays/sync', {
+            year: syncPreview.value?.year ?? syncYear.value,
+        })
+
+        if (data.success) {
+            toast.success(data.message)
+            closeSync()
+            await loadHolidays()
+        }
+    } catch (err) {
+        toast.error(err.response?.data?.message || t('Failed to sync holidays.'))
+    } finally {
+        syncing.value = false
+    }
 }
+
 
 const typeLabels = {
     public: 'Public',

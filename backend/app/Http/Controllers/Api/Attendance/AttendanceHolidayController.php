@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\Api\Attendance;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Attendance\ImportAttendanceHolidaysRequest;
 use App\Http\Requests\Attendance\StoreAttendanceHolidayRequest;
 use App\Http\Requests\Attendance\UpdateAttendanceHolidayRequest;
 use App\Http\Resources\AttendanceHolidayResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\AttendanceHoliday;
 use App\Services\Attendance\AttendanceHolidayService;
+use App\Services\Attendance\AttendanceHolidaySyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use RuntimeException;
 
 class AttendanceHolidayController extends Controller
 {
-    public function __construct(private readonly AttendanceHolidayService $attendanceHolidayService) {}
+    public function __construct(
+        private readonly AttendanceHolidayService $attendanceHolidayService,
+        private readonly AttendanceHolidaySyncService $attendanceHolidaySyncService,
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -57,10 +61,37 @@ class AttendanceHolidayController extends Controller
         return ApiResponse::success(message: __('Holiday deleted successfully.'));
     }
 
-    public function import(ImportAttendanceHolidaysRequest $request): JsonResponse
+    /**
+     * Fetch the online feed and return what would be imported. Nothing is
+     * written until the admin confirms through `sync`.
+     */
+    public function syncPreview(Request $request): JsonResponse
     {
-        $result = $this->attendanceHolidayService->importCsv($request->file('file'));
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2200'],
+        ]);
 
-        return ApiResponse::success($result, __('Holidays imported successfully.'));
+        try {
+            $result = $this->attendanceHolidaySyncService->preview($data['year']);
+        } catch (RuntimeException $exception) {
+            return ApiResponse::error($exception->getMessage(), 502);
+        }
+
+        return ApiResponse::success($result);
+    }
+
+    public function sync(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'year' => ['required', 'integer', 'min:2000', 'max:2200'],
+        ]);
+
+        try {
+            $result = $this->attendanceHolidaySyncService->apply($data['year']);
+        } catch (RuntimeException $exception) {
+            return ApiResponse::error($exception->getMessage(), 502);
+        }
+
+        return ApiResponse::success($result, __('Holidays synced successfully.'));
     }
 }
