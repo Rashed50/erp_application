@@ -23,7 +23,7 @@ class ConcernCompanySeeder extends Seeder
             'email' => 'info@innovativeengineering.com',
             'phone' => '01711000001',
             'address' => 'Blue Sea Market, Naujor, Gazipur',
-            'logo' => 'innovative-engineering.svg',
+            'logo' => 'innovative-engineering.png',
         ],
         [
             'name' => 'Green Traders',
@@ -31,7 +31,7 @@ class ConcernCompanySeeder extends Seeder
             'email' => 'info@greentraders.com',
             'phone' => '01711000002',
             'address' => 'Uttara, Dhaka, Bangladesh',
-            'logo' => 'greentraders.svg',
+            'logo' => 'green-traders.png',
         ],
         [
             'name' => 'SN Engineering Works',
@@ -39,7 +39,7 @@ class ConcernCompanySeeder extends Seeder
             'email' => 'info@snengineering.com',
             'phone' => '01711000003',
             'address' => 'Joydevpur, Gazipur, Dhaka',
-            'logo' => 'sn-engineering.svg',
+            'logo' => 'sn-engineering.png',
         ],
         [
             'name' => 'Biswas Engineering Works',
@@ -47,7 +47,7 @@ class ConcernCompanySeeder extends Seeder
             'email' => 'info@biswasengineering.com',
             'phone' => '01711000004',
             'address' => 'Dhaka, Bangladesh',
-            'logo' => 'biswas-engineering.svg',
+            'logo' => 'biswas-engineering.png',
         ],
         [
             'name' => 'NN Engineering',
@@ -55,7 +55,7 @@ class ConcernCompanySeeder extends Seeder
             'email' => 'info@nnengineering.com',
             'phone' => '01711000005',
             'address' => 'Tongi, Gazipur, Dhaka',
-            'logo' => 'najd-industrial.svg',
+            'logo' => 'nn-engineering.png',
         ],
     ];
 
@@ -82,10 +82,10 @@ class ConcernCompanySeeder extends Seeder
             );
 
             // Backfill the sample logo (and missing contacts) on rows seeded before
-            // logos existed, without overwriting values the user has set.
+            // logos existed, without overwriting logos the user uploaded.
             if (! $company->wasRecentlyCreated) {
                 $company->fill(array_filter([
-                    'logo' => $company->logo ?: $logoPath,
+                    'logo' => $this->existingLogo($company->logo) ?? $logoPath,
                     'email' => $company->email ?: $row['email'],
                     'phone' => $company->phone ?: $row['phone'],
                     'address' => $company->address ?: $row['address'],
@@ -96,6 +96,21 @@ class ConcernCompanySeeder extends Seeder
                 }
             }
         }
+    }
+
+    /**
+     * The stored logo path, or null when its file no longer exists on the disk
+     * (e.g. a path left behind by a deleted upload or an older seeder).
+     */
+    private function existingLogo(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $disk = Storage::disk(config('filesystems.uploads.public_disk', 'public'));
+
+        return $disk->exists($path) ? $path : null;
     }
 
     /**

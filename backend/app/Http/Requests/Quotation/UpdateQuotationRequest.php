@@ -41,7 +41,7 @@ class UpdateQuotationRequest extends FormRequest
             'remove_file' => ['sometimes', 'boolean'],
             // Terms & conditions selected from quotation_terms.
             'term_ids' => ['sometimes', 'nullable', 'array'],
-            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')],
+            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')->whereNull('deleted_at')],
 
             'items' => ['sometimes', 'required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],

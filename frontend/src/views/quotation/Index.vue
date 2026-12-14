@@ -3,11 +3,17 @@
         <div class="container-fluid">
 
             <!-- Header: page title on the left, view buttons on the right -->
-            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
-                <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <v-btn v-if="activeView !== 'list'" class="text-none" color="blue-darken-3" variant="outlined"
+                        rounded="0" @click="setView('list')">
+                        <i class="fa-solid fa-arrow-left me-2"></i>{{ $t('Back to Quotation List') }}
+                    </v-btn>
+                    <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+                </div>
 
                 <div class="d-flex align-center gap-2">
-                    <v-btn v-for="view in views" :key="view.key" class="text-none"
+                    <v-btn v-for="view in headerViews" :key="view.key" class="text-none"
                         :class="{ 'text-white': activeView === view.key }" :color="view.color"
                         :variant="activeView === view.key ? 'flat' : 'outlined'" rounded="0" @click="setView(view.key)">
                         <i class="fa-solid me-1" :class="view.icon"></i> {{ $t(view.label) }}
@@ -35,7 +41,8 @@
                                     <div class="search-wrapper d-flex align-center gap-2">
                                         <v-text-field variant="outlined" density="compact"
                                             :placeholder="$t('Search invoice no...')" v-model="filters.search"
-                                            hide-details class="flex-grow-1"></v-text-field>
+                                            hide-details class="flex-grow-1"
+                                            @keyup.enter="fetchData"></v-text-field>
                                         <v-btn type="button" @click="fetchData" class="text-none text-white"
                                             color="blue-darken-3" rounded="0" variant="flat" min-width="100">
                                             {{ $t('Search') }}
@@ -156,11 +163,15 @@ import { t } from '@/i18n';
 
 import AddQuotationForm from './Add.vue';
 
-// One entry per button in the header. `key` decides which component is shown.
+// One entry per view. `key` decides which component is shown.
 const views = [
     { key: 'list', label: 'Search', title: 'All Quotation', icon: 'fa-search', color: 'blue-darken-3' },
     { key: 'add', label: 'New', title: 'Add New Quotation', icon: 'fa-plus', color: 'green-darken-3' },
 ];
+
+// The list view is the default screen and the add view has its own Back button,
+// so the "Search" tab is not repeated in the header.
+const headerViews = computed(() => views.filter((view) => view.key !== 'list'));
 
 const activeView = ref('list');
 

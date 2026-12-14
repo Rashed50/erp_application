@@ -3,12 +3,12 @@
         <div class="bg-blue-darken-4 px-4 py-3 d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center">
                 <v-icon color="white" class="me-2">mdi-office-building-cog</v-icon>
-                <h5 class="mb-0 text-white font-weight-bold">{{ $t('Sub Companies') }}</h5>
+                <h5 class="mb-0 text-white font-weight-bold">{{ $t('Concern Companies') }}</h5>
             </div>
             <v-btn size="small" color="white" variant="flat" class="text-none"
                 :disabled="!canManage" @click="openCreate">
                 <v-icon start size="18">mdi-plus</v-icon>
-                {{ $t('Add Sub Company') }}
+                {{ $t('Add Concern Company') }}
             </v-btn>
         </div>
 
@@ -18,14 +18,14 @@
             </p>
 
             <div v-if="!canManage" class="alert alert-warning py-2">
-                {{ $t('You need the settings update permission to manage sub companies.') }}
+                {{ $t('You need the settings update permission to manage concern companies.') }}
             </div>
 
             <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-3"></v-progress-linear>
 
             <div v-else-if="!companies.length" class="text-center text-muted py-5">
                 <v-icon size="44" class="mb-2">mdi-office-building-outline</v-icon>
-                <p class="mb-0">{{ $t('No sub companies yet.') }}</p>
+                <p class="mb-0">{{ $t('No concern companies yet.') }}</p>
             </div>
 
             <div v-else class="table-responsive">
@@ -82,14 +82,14 @@
         <v-dialog v-model="dialogOpen" max-width="600" persistent>
             <v-card>
                 <v-card-title class="bg-blue-darken-4 text-white px-4 py-3">
-                    {{ editing ? $t('Edit Sub Company') : $t('Add Sub Company') }}
+                    {{ editing ? $t('Edit Concern Company') : $t('Add Concern Company') }}
                 </v-card-title>
                 <v-card-text class="pt-4">
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label custom-label">{{ $t('Name') }} <span class="text-danger">*</span></label>
                             <input type="text" v-model="form.name" class="form-control custom-input"
-                                :placeholder="$t('Enter sub company name')">
+                                :placeholder="$t('Enter concern company name')">
                             <small v-if="errors.name" class="text-danger d-block">{{ errors.name }}</small>
                         </div>
                         <div class="col-md-4">
@@ -208,7 +208,7 @@ const loadCompanies = async () => {
         const { data } = await axios.get('/api/concern-companies')
         companies.value = data.data?.concern_companies ?? []
     } catch (err) {
-        toast.error(err.response?.data?.message || t('Failed to load sub companies.'))
+        toast.error(err.response?.data?.message || t('Failed to load concern companies.'))
     } finally {
         loading.value = false
     }
@@ -324,7 +324,7 @@ const save = async () => {
 const confirmDelete = async (company) => {
     const result = await Swal.fire({
         title: t('Are you sure?'),
-        text: t('Delete sub company "{name}"?', { name: company.name }),
+        text: t('Delete concern company "{name}"?', { name: company.name }),
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: t('Yes, delete'),
@@ -340,7 +340,7 @@ const confirmDelete = async (company) => {
             await loadCompanies()
         }
     } catch (err) {
-        toast.error(err.response?.data?.message || t('Failed to delete sub company.'))
+        toast.error(err.response?.data?.message || t('Failed to delete concern company.'))
     }
 }
 
