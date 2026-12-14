@@ -41,7 +41,8 @@
                                     <div class="search-wrapper d-flex align-center gap-2">
                                         <v-text-field variant="outlined" density="compact"
                                             :placeholder="$t('Search invoice no...')" v-model="filters.search"
-                                            hide-details class="flex-grow-1"></v-text-field>
+                                            hide-details class="flex-grow-1"
+                                            @keyup.enter="fetchData"></v-text-field>
                                         <v-btn type="button" @click="fetchData" class="text-none text-white"
                                             color="blue-darken-3" rounded="0" variant="flat" min-width="100">
                                             {{ $t('Search') }}
