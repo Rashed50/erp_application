@@ -134,5 +134,18 @@ export default {
         failed: 'Failed to permanently delete.',
     },
 
-   
+    // Plain phrases used by views. English is also the fallback, but keeping
+    // these entries here mirrors the Bangla phrase table.
+    phrases: {
+        'Concern Companies': 'Concern Companies',
+        'Add Concern Company': 'Add Concern Company',
+        'Edit Concern Company': 'Edit Concern Company',
+        'Enter concern company name': 'Enter concern company name',
+        'No concern companies yet.': 'No concern companies yet.',
+        'You need the settings update permission to manage concern companies.': 'You need the settings update permission to manage concern companies.',
+        'Failed to load concern companies.': 'Failed to load concern companies.',
+        'Failed to delete concern company.': 'Failed to delete concern company.',
+        'Delete concern company "{name}"?': 'Delete concern company "{name}"?',
+        'These are the companies that appear in the "Quotation For" dropdown on quotations.': 'These are the companies that appear in the "Quotation For" dropdown on quotations.',
+    },
 }
