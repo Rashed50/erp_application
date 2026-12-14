@@ -40,7 +40,11 @@
                 <!-- Summary cards -->
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6 col-xl-3" v-for="card in cards" :key="card.label">
-                        <v-card class="stat-card">
+                        <v-card class="stat-card dashboard-clickable" role="button" tabindex="0"
+                            :aria-label="$t('View details for {name}', { name: $t(card.label) })"
+                            @click="openDetails(card)"
+                            @keydown.enter.prevent="openDetails(card)"
+                            @keydown.space.prevent="openDetails(card)">
                             <div class="stat-icon" :style="{ background: card.color }"><i :class="card.icon"></i></div>
                             <div class="min-w-0">
                                 <div class="stat-label">{{ $t(card.label) }}</div>
@@ -58,7 +62,12 @@
                             <h6 class="mb-3">{{ $t('Work Order Status Overview') }}</h6>
                             <div class="row g-2">
                                 <div class="col-sm-6 col-xl-4" v-for="row in data.status_overview" :key="row.status">
-                                    <div class="status-tile" :style="{ borderLeftColor: statusColor(row.status) }">
+                                    <div class="status-tile dashboard-clickable" :style="{ borderLeftColor: statusColor(row.status) }"
+                                        role="button" tabindex="0"
+                                        :aria-label="$t('View details for {name}', { name: $t(row.status) })"
+                                        @click="openStatusDetails(row.status)"
+                                        @keydown.enter.prevent="openStatusDetails(row.status)"
+                                        @keydown.space.prevent="openStatusDetails(row.status)">
                                         <div class="d-flex justify-content-between align-items-center">
                                             <span class="fw-semibold">{{ $t(row.status) }}</span>
                                             <span class="badge" :style="{ background: statusColor(row.status) }">{{ row.count }}</span>
@@ -85,13 +94,22 @@
                             <h6 class="mb-3">{{ $t('Overall Sales Summary') }}</h6>
                             <table class="table table-sm mb-0">
                                 <tbody>
-                                    <tr v-for="row in salesRows" :key="row.label">
+                                    <tr v-for="row in salesRows" :key="row.label" class="dashboard-clickable-row"
+                                        role="button" tabindex="0"
+                                        :aria-label="$t('View details for {name}', { name: $t(row.label) })"
+                                        @click="openDetails(row)"
+                                        @keydown.enter.prevent="openDetails(row)"
+                                        @keydown.space.prevent="openDetails(row)">
                                         <td>{{ $t(row.label) }}</td>
                                         <td class="text-end fw-semibold">{{ row.value }}</td>
                                     </tr>
                                 </tbody>
                             </table>
-                            <div class="mt-3">
+                            <div class="mt-3 dashboard-clickable-row" role="button" tabindex="0"
+                                :aria-label="$t('View details for {name}', { name: $t('Collection Rate') })"
+                                @click="openDetails(collectionRateCard)"
+                                @keydown.enter.prevent="openDetails(collectionRateCard)"
+                                @keydown.space.prevent="openDetails(collectionRateCard)">
                                 <div class="d-flex justify-content-between small">
                                     <span>{{ $t('Collection Rate') }}</span>
                                     <span>{{ data.sales_summary.collection_rate }}%</span>
@@ -160,6 +178,50 @@
                 </v-card>
             </template>
         </div>
+
+        <v-dialog v-model="detailsOpen" max-width="1200">
+            <v-card>
+                <v-card-title class="d-flex justify-content-between align-items-center">
+                    <span>{{ detailsTitle }}</span>
+                    <v-btn variant="text" class="text-none" @click="detailsOpen = false">{{ $t('Close') }}</v-btn>
+                </v-card-title>
+                <v-card-text>
+                    <div class="text-muted small mb-3">{{ detailsDateRange }}</div>
+                    <v-progress-linear v-if="detailsLoading" indeterminate color="primary" class="mb-3"></v-progress-linear>
+                    <div v-else-if="detailsData && detailsRows.length" class="table-responsive">
+                        <v-table density="compact">
+                            <thead>
+                                <tr>
+                                    <th v-for="column in detailsColumns" :key="column.key" :class="{ 'text-end': column.type === 'money' }">
+                                        {{ $t(column.label) }}
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, index) in detailsRows" :key="row.id ?? index">
+                                    <td v-for="column in detailsColumns" :key="column.key" :class="{ 'text-end': column.type === 'money' }">
+                                        {{ detailValue(row, column) }}
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="font-weight-bold">
+                                    <th v-for="column in detailsColumns" :key="column.key" :class="{ 'text-end': column.type === 'money' }">
+                                        {{ detailsTotalRow[column.key] ?? '' }}
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </v-table>
+                    </div>
+                    <div v-else-if="detailsData" class="text-center text-muted py-5">{{ $t('No records found.') }}</div>
+                </v-card-text>
+                <v-card-actions class="justify-content-end">
+                    <v-btn color="primary" class="text-none" :disabled="!detailsRows.length" @click="printDetails">
+                        {{ $t('Print / Save as PDF') }}
+                    </v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
     </div>
 </template>
 
@@ -172,6 +234,7 @@ import {
 } from 'chart.js'
 import Breadcrumb from '@/components/common/Breadcrumb.vue'
 import { t } from '@/i18n'
+import { usePrintable } from '@/composables/usePrintable'
 import { money } from '@/views/hr/helpers'
 
 Chart.register(ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Legend, LinearScale, Tooltip)
@@ -192,24 +255,29 @@ const statusCanvas = ref(null)
 const monthlyCanvas = ref(null)
 let statusChart = null
 let monthlyChart = null
+const detailsOpen = ref(false)
+const detailsLoading = ref(false)
+const detailsCard = ref(null)
+const detailsData = ref(null)
+const { printTable } = usePrintable()
 
 const cards = computed(() => {
     const d = data.value
     return [
         {
-            label: 'Total Work Orders', amount: d.work_orders.total_amount, icon: 'fa-solid fa-clipboard-list',
-            color: '#2563eb', sub: `${d.work_orders.count} ${t('work orders')}`,
+            id: 'work_orders', label: 'Total Work Orders', amount: d.work_orders.total_amount, icon: 'fa-solid fa-clipboard-list',
+            color: '#2563eb', sub: `${d.work_orders.count} ${t('work orders')}`, status: d.status,
         },
         {
-            label: 'Completed Work Orders', amount: d.completed.total_amount, icon: 'fa-solid fa-circle-check',
+            id: 'completed', label: 'Completed Work Orders', amount: d.completed.total_amount, icon: 'fa-solid fa-circle-check',
             color: '#16a34a', sub: `${d.completed.count} ${t('completed')}`,
         },
         {
-            label: 'Outstanding Due', amount: d.outstanding_due.amount, icon: 'fa-solid fa-hourglass-half',
+            id: 'outstanding_due', label: 'Outstanding Due', amount: d.outstanding_due.amount, icon: 'fa-solid fa-hourglass-half',
             color: '#dc2626', sub: `${d.outstanding_due.count} ${t('completed work orders unpaid')}`,
         },
         {
-            label: 'Total Sales', amount: d.sales_summary.total_sales, icon: 'fa-solid fa-cart-shopping',
+            id: 'sales', label: 'Total Sales', amount: d.sales_summary.total_sales, icon: 'fa-solid fa-cart-shopping',
             color: '#7c3aed', sub: `${d.sales_summary.invoice_count} ${t('invoices')}`,
         },
     ]
@@ -218,14 +286,112 @@ const cards = computed(() => {
 const salesRows = computed(() => {
     const s = data.value.sales_summary
     return [
-        { label: 'Total Sales', value: money(s.total_sales) },
-        { label: 'Total Received', value: money(s.total_received) },
-        { label: 'Outstanding Amount', value: money(s.outstanding) },
-        { label: 'Invoices', value: s.invoice_count },
-        { label: 'Average Invoice', value: money(s.average_invoice) },
-        { label: 'Largest Invoice', value: money(s.largest_invoice) },
+        { id: 'sales', label: 'Total Sales', value: money(s.total_sales) },
+        { id: 'received', label: 'Total Received', value: money(s.total_received) },
+        { id: 'outstanding', label: 'Outstanding Amount', value: money(s.outstanding) },
+        { id: 'sales', label: 'Invoices', value: s.invoice_count },
+        { id: 'sales', label: 'Average Invoice', value: money(s.average_invoice) },
+        { id: 'largest', label: 'Largest Invoice', value: money(s.largest_invoice) },
     ]
 })
+
+const collectionRateCard = { id: 'sales', label: 'Collection Rate' }
+
+const workOrderColumns = [
+    { key: 'work_order_no', label: 'Work Order No' },
+    { key: 'work_title', label: 'Work Title' },
+    { key: 'customer_name', label: 'Customer' },
+    { key: 'issue_date', label: 'Date' },
+    { key: 'status', label: 'Status', translate: true },
+    { key: 'total_amount', label: 'Total Amount', type: 'money' },
+    { key: 'paid_amount', label: 'Paid Amount', type: 'money' },
+    { key: 'due_amount', label: 'Due Amount', type: 'money' },
+]
+
+const invoiceColumns = [
+    { key: 'invoice_number', label: 'Invoice' },
+    { key: 'customer_name', label: 'Customer' },
+    { key: 'issue_date', label: 'Date' },
+    { key: 'net_total', label: 'Net Total', type: 'money' },
+    { key: 'paid_amount', label: 'Received', type: 'money' },
+    { key: 'outstanding_amount', label: 'Outstanding Amount', type: 'money' },
+]
+
+const detailsTitle = computed(() => {
+    if (!detailsCard.value) return ''
+    const title = t(detailsCard.value.label)
+    return detailsCard.value.status ? `${title} - ${t(detailsCard.value.status)}` : title
+})
+
+const detailsDateRange = computed(() => {
+    const from = data.value?.from_date || t('All dates')
+    const to = data.value?.to_date || t('All dates')
+    return `${t('From Date')}: ${from} | ${t('To Date')}: ${to}`
+})
+
+const detailsColumns = computed(() => (
+    ['work_orders', 'completed', 'outstanding_due'].includes(detailsCard.value?.id) ? workOrderColumns : invoiceColumns
+))
+const detailsRows = computed(() => detailsData.value?.rows ?? [])
+
+const detailsTotalRow = computed(() => {
+    const totals = detailsData.value?.totals ?? {}
+    const row = {}
+    detailsColumns.value.forEach((column, index) => {
+        if (column.type === 'money') {
+            row[column.key] = money(totals[column.key] ?? 0)
+        } else if (index === 0) {
+            row[column.key] = t('Total')
+        }
+    })
+    return row
+})
+
+const detailValue = (row, column) => {
+    const value = row[column.key]
+    if (column.type === 'money') return money(value)
+    if (column.translate && value) return t(value)
+    return value || '-'
+}
+
+// Details use the filters the dashboard was last loaded with, so the rows add up to the value clicked.
+const openDetails = async (card) => {
+    detailsCard.value = card
+    detailsData.value = null
+    detailsOpen.value = true
+    detailsLoading.value = true
+
+    const params = { card: card.id }
+    if (data.value.from_date) params.from_date = data.value.from_date
+    if (data.value.to_date) params.to_date = data.value.to_date
+    if (card.status) params.status = card.status
+
+    try {
+        const response = await axios.get('/api/accounting/reports/sales-dashboard-details', { params })
+        if (response.data.success) detailsData.value = response.data.data
+    } catch (e) {
+        toast.error(e.response?.data?.message || t('Failed to load dashboard details.'))
+    } finally {
+        detailsLoading.value = false
+    }
+}
+
+const openStatusDetails = (status) => openDetails({ id: 'work_orders', label: 'Work Orders', status })
+
+const printDetails = () => {
+    printTable({
+        title: detailsTitle.value,
+        columns: detailsColumns.value.map((column) => ({
+            label: t(column.label),
+            key: column.key,
+            align: column.type === 'money' ? 'right' : 'left',
+            ...(column.type === 'money' ? { format: (value) => money(value) } : {}),
+            ...(column.translate ? { format: (value) => (value ? t(value) : '-') } : {}),
+        })),
+        items: detailsRows.value,
+        totalRow: detailsTotalRow.value,
+    })
+}
 
 const dueTotals = computed(() => {
     const rows = data.value.due_rows
@@ -353,5 +519,27 @@ onBeforeUnmount(() => {
 
 .min-w-0 {
     min-width: 0;
+}
+
+.dashboard-clickable {
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.dashboard-clickable:hover,
+.dashboard-clickable:focus-visible {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.dashboard-clickable-row {
+    cursor: pointer;
+}
+
+.dashboard-clickable-row:hover,
+.dashboard-clickable-row:focus-visible {
+    background: rgba(37, 99, 235, 0.06);
+    outline: none;
 }
 </style>
