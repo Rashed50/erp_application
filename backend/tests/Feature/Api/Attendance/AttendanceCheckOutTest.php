@@ -63,9 +63,9 @@ describe('preview', function () {
             ->assertJsonPath('data.any_full_overtime', true)
             ->assertJsonPath('data.employees.0.full_overtime', true)
             ->assertJsonPath('data.employees.0.reason', 'friday')
-            ->assertJsonPath('data.employees.0.worked_hours', 9)
-            ->assertJsonPath('data.employees.0.overtime_hours', 9)
-            ->assertJsonPath('data.employees.0.approved_overtime_hours', 9);
+            ->assertJsonPath('data.employees.0.worked_hours', 8)
+            ->assertJsonPath('data.employees.0.overtime_hours', 8)
+            ->assertJsonPath('data.employees.0.approved_overtime_hours', 8);
 
         $this->assertDatabaseHas('daily_attendances', [
             'id' => $attendance->id,
@@ -91,7 +91,7 @@ describe('preview', function () {
             ->assertJsonPath('data.employees.0.full_overtime', true)
             ->assertJsonPath('data.employees.0.reason', 'holiday')
             ->assertJsonPath('data.employees.0.holiday_names', ['Eid ul-Fitr'])
-            ->assertJsonPath('data.employees.0.overtime_hours', 9);
+            ->assertJsonPath('data.employees.0.overtime_hours', 8);
     });
 
     it('applies a project holiday only to the matching work order', function () {
@@ -127,9 +127,22 @@ describe('preview', function () {
             ->assertOk()
             ->assertJsonPath('data.any_full_overtime', false)
             ->assertJsonPath('data.employees.0.full_overtime', false)
-            ->assertJsonPath('data.employees.0.worked_hours', 9)
-            ->assertJsonPath('data.employees.0.overtime_hours', 1)
+            ->assertJsonPath('data.employees.0.worked_hours', 8)
+            ->assertJsonPath('data.employees.0.overtime_hours', 0)
             ->assertJsonPath('data.employees.0.approved_overtime_hours', 0);
+    });
+
+    it('honours an explicitly supplied break instead of the row break', function () {
+        $attendance = pendingAttendance('2026-12-09');
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/check-out/preview', [
+                ...checkOutPayload($attendance, '2026-12-09'),
+                'break_minutes' => 0,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.employees.0.worked_hours', 9)
+            ->assertJsonPath('data.employees.0.overtime_hours', 1);
     });
 
     it('reports an employee who has not checked in', function () {
@@ -174,9 +187,10 @@ describe('check-out', function () {
             'id' => $attendance->id,
             'status' => 'present',
             'last_punch_at' => '2026-12-11 18:00:00',
-            'worked_hours' => 9,
-            'overtime_hours' => 9,
-            'approved_overtime_hours' => 9,
+            'break_minutes' => 60,
+            'worked_hours' => 8,
+            'overtime_hours' => 8,
+            'approved_overtime_hours' => 8,
             'payable_day_fraction' => 1,
         ]);
     });
@@ -199,9 +213,9 @@ describe('check-out', function () {
 
         $this->assertDatabaseHas('daily_attendances', [
             'id' => $attendance->id,
-            'worked_hours' => 9,
-            'overtime_hours' => 9,
-            'approved_overtime_hours' => 9,
+            'worked_hours' => 8,
+            'overtime_hours' => 8,
+            'approved_overtime_hours' => 8,
         ]);
     });
 
@@ -215,8 +229,8 @@ describe('check-out', function () {
 
         $this->assertDatabaseHas('daily_attendances', [
             'id' => $attendance->id,
-            'worked_hours' => 9,
-            'overtime_hours' => 1,
+            'worked_hours' => 8,
+            'overtime_hours' => 0,
             'approved_overtime_hours' => 0,
         ]);
     });

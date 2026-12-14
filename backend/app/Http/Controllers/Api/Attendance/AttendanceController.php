@@ -159,7 +159,7 @@ class AttendanceController extends Controller
                 $data['attendance_date'],
                 $data['last_punch_at'],
                 $request->user()?->id,
-                isset($data['break_minutes']) ? (int) $data['break_minutes'] : 0
+                array_key_exists('break_minutes', $data) ? (int) $data['break_minutes'] : null
             );
 
             $attendance = $result['attendance'];
@@ -201,7 +201,7 @@ class AttendanceController extends Controller
             $data['ids'],
             $data['attendance_date'],
             $data['last_punch_at'],
-            isset($data['break_minutes']) ? (int) $data['break_minutes'] : 0,
+            array_key_exists('break_minutes', $data) ? (int) $data['break_minutes'] : null,
         );
 
         return ApiResponse::success($result);
