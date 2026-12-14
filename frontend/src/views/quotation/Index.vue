@@ -13,7 +13,7 @@
                 </div>
 
                 <div class="d-flex align-center gap-2">
-                    <v-btn v-for="view in views" :key="view.key" class="text-none"
+                    <v-btn v-for="view in headerViews" :key="view.key" class="text-none"
                         :class="{ 'text-white': activeView === view.key }" :color="view.color"
                         :variant="activeView === view.key ? 'flat' : 'outlined'" rounded="0" @click="setView(view.key)">
                         <i class="fa-solid me-1" :class="view.icon"></i> {{ $t(view.label) }}
@@ -163,11 +163,15 @@ import { t } from '@/i18n';
 
 import AddQuotationForm from './Add.vue';
 
-// One entry per button in the header. `key` decides which component is shown.
+// One entry per view. `key` decides which component is shown.
 const views = [
     { key: 'list', label: 'Search', title: 'All Quotation', icon: 'fa-search', color: 'blue-darken-3' },
     { key: 'add', label: 'New', title: 'Add New Quotation', icon: 'fa-plus', color: 'green-darken-3' },
 ];
+
+// The list view is the default screen and the add view has its own Back button,
+// so the "Search" tab is not repeated in the header.
+const headerViews = computed(() => views.filter((view) => view.key !== 'list'));
 
 const activeView = ref('list');
 
