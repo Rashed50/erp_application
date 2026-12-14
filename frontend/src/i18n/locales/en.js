@@ -220,5 +220,10 @@ export default {
         'OUT Time': 'OUT Time',
         'IN Time — OUT Time': 'IN Time — OUT Time',
         'Please select a work order.': 'Please select a work order.',
+
+        // Delivery challan
+        'Generate Challan': 'Generate Challan',
+        'Challan': 'Challan',
+        'Failed to create challan.': 'Failed to create challan.',
     },
 }

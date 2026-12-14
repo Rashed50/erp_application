@@ -1582,6 +1582,11 @@ export default {
         'OUT Time': 'আউট সময়',
         'IN Time — OUT Time': 'ইন সময় — আউট সময়',
         'Please select a work order.': 'অনুগ্রহ করে একটি ওয়ার্ক অর্ডার নির্বাচন করুন।',
+
+        // Delivery challan
+        'Generate Challan': 'চালান তৈরি করুন',
+        'Challan': 'চালান',
+        'Failed to create challan.': 'চালান তৈরি করা যায়নি।',
     },
 
    

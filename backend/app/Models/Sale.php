@@ -104,6 +104,11 @@ class Sale extends Model
         return $this->hasMany(SaleItem::class)->with('product:id,name');
     }
 
+    public function challans(): HasMany
+    {
+        return $this->hasMany(Challan::class);
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

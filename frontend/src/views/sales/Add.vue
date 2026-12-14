@@ -111,10 +111,15 @@
                             </InvoiceLineItems>
 
                             <div class="row">
-                                <div class="col-md-12">
-                                    <v-btn type="submit" class="text-none text-white mr-2" color="blue-darken-4"
+                                <div class="col-md-12 d-flex flex-wrap gap-2">
+                                    <v-btn type="submit" class="text-none text-white" color="blue-darken-4"
                                         rounded="0" variant="flat" :disabled="isSubmitting" :loading="isSubmitting">
                                         {{ $t('Submit') }}
+                                    </v-btn>
+                                    <v-btn type="button" class="text-none text-white" color="orange-darken-3"
+                                        rounded="0" variant="flat" :disabled="isSubmitting" :loading="isSubmitting"
+                                        @click="handleGenerateChallan">
+                                        {{ $t('Generate Challan') }}
                                     </v-btn>
                                 </div>
                             </div>
@@ -134,6 +139,7 @@ import WorkOrderSelect from '@/components/common/WorkOrderSelect.vue';
 import { useFetch } from '@/composables/useFetch';
 import { useStoreForm } from '@/composables/useStoreForm';
 import { setToast } from "@/helpers/toast";
+import { printChallan } from '@/helpers/printChallan';
 import { useRouter } from 'vue-router';
 import { computed, onMounted, ref, watch } from 'vue';
 const autoGenerateInvoiceNumber = ref(true);
@@ -174,6 +180,20 @@ const handleSubmit = async () => {
     if (resp && resp.success) {
         setToast('success', resp.message)
         router.push({ name: 'admin_sales_list' })
+    }
+}
+
+// Draft delivery document: stores in `challans` and prints; the sale itself
+// is still created separately by Submit.
+const handleGenerateChallan = async () => {
+    if (!form.due_date) delete form.due_date
+    if (!form.previous_advance_amount) form.previous_advance_purpose = ''
+
+    const resp = await submit('/api/challans', 'post')
+
+    if (resp && resp.success) {
+        setToast('success', resp.message)
+        printChallan(resp.data)
     }
 }
 

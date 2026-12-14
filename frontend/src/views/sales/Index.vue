@@ -109,6 +109,11 @@
                                                     {{ $t('Print Invoice') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="can(['sales.create'])">
+                                                <button type="button" class="menu-link" @click="handleGenerateChallan(item)">
+                                                    {{ $t('Challan') }}
+                                                </button>
+                                            </li>
                                             <li class="menu-item" v-if="item.attachment_url">
                                                 <a :href="item.attachment_url" target="_blank" class="menu-link">
                                                     {{ $t('Attachment') }}
@@ -168,6 +173,7 @@ import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
 import { usePermission } from '@/composables/usePermission';
 import { usePrintable } from '@/composables/usePrintable';
+import { printChallan } from '@/helpers/printChallan';
 import { t } from '@/i18n';
 
 const { can } = usePermission()
@@ -231,6 +237,18 @@ const handlePrintInvoice = async (item) => {
         })
     } catch (e) {
         toast.error(e.response?.data?.message || t('Failed to load the invoice.'))
+    }
+}
+
+const handleGenerateChallan = async (item) => {
+    try {
+        const { data } = await axios.post(`/api/sales/${item.id}/challans`)
+        if (data.success) {
+            toast.success(data.message)
+            printChallan(data.data)
+        }
+    } catch (e) {
+        toast.error(e.response?.data?.message || t('Failed to create challan.'))
     }
 }
 
