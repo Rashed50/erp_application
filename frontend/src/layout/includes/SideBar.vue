@@ -543,14 +543,34 @@
             </v-list-group>
             <!-- Asset Menu END -->
 
-            <v-list-item class="" v-if="can(['settings.update'])">
-                <router-link :to="{ name: 'admin_settings' }" class="custom_router_link">
-                    <span class="sidebar-menu-icon">
-                        <i class="fa-solid fa-gear"></i>
-                    </span>
-                    {{ $t('nav.settings') ?? 'Settings' }}
-                </router-link>
-            </v-list-item>
+            <!-- Settings Menu START -->
+            <v-list-group value="settings" v-if="can(['settings.update'])">
+                <template v-slot:activator="{ props }">
+                    <v-list-item v-bind="props">
+                        <div class="custom_dropdown_router_link custom_mb_10">
+                            <span class="sidebar-menu-icon">
+                                <i class="fa-solid fa-gear"></i>
+                            </span>
+                            {{ $t('nav.settings') ?? 'Settings' }}
+                        </div>
+                    </v-list-item>
+                </template>
+                <div>
+                    <router-link :to="{ name: 'admin_settings' }" class="custom_router_sub_link">
+                        <span class="ml-5">
+                            <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                            {{ $t('nav.defaultSettings') }}
+                        </span>
+                    </router-link>
+                    <router-link :to="{ name: 'admin_other_settings' }" class="custom_router_sub_link">
+                        <span class="ml-5">
+                            <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                            {{ $t('nav.otherSettings') }}
+                        </span>
+                    </router-link>
+                </div>
+            </v-list-group>
+            <!-- Settings Menu END -->
 
 
             <v-list-item class="">
