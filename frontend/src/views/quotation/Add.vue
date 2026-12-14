@@ -1,8 +1,7 @@
 <template lang="html">
     <div class="row">
-        <div class="col-md-1"></div>
-        <div class="col-md-10">
-            <v-card style="padding: 15px; margin: 15px 0px;">
+        <div class="col-md-12">
+            <v-card style="padding: 15px; margin-top: 15px;">
                 <form @submit.prevent="handleSubmit">
                     <div class="row">
                         <!-- Customer -->
@@ -239,25 +238,6 @@
                                     </div>
                                 </div>
 
-                                <!-- Terms & Conditions (selected from the quotation_terms catalog) -->
-                                <div class="col-md-12">
-                                    <div class="form-group mb-3">
-                                        <label>{{ $t('Terms and Conditions:') }}</label>
-                                        <div class="border rounded p-3" style="max-height: 200px; overflow-y: auto;">
-                                            <div v-if="!termOptions.length" class="text-muted small">
-                                                {{ $t('No terms available.') }}
-                                            </div>
-                                            <div class="form-check" v-for="term in termOptions" :key="term.id">
-                                                <input class="form-check-input" type="checkbox" :id="`term-${term.id}`"
-                                                    :value="term.id" v-model="form.term_ids" />
-                                                <label class="form-check-label" :for="`term-${term.id}`">
-                                                    {{ term.text }}
-                                                </label>
-                                            </div>
-                                        </div>
-                                        <div v-if="errors.term_ids" class="error-msg">{{ errors.term_ids }}</div>
-                                    </div>
-                                </div>
                             </div>
                         </div>
 
@@ -293,6 +273,57 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <!-- Terms & Conditions (selected from the quotation_terms catalog) -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="terms-panel">
+                                <div class="terms-panel-header">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="terms-icon"><i class="fa-solid fa-file-contract"></i></span>
+                                        <div>
+                                            <h6 class="mb-0">{{ $t('Terms and Conditions') }}</h6>
+                                            <small class="text-muted">{{ $t('Choose the terms to print on this quotation.') }}</small>
+                                        </div>
+                                    </div>
+                                    <div class="terms-actions">
+                                        <span class="terms-count" :class="{ 'has-selection': selectedTermCount }">
+                                            {{ selectedTermCount }} {{ $t('selected') }}
+                                        </span>
+                                        <button type="button" class="terms-link-btn" :disabled="!termOptions.length"
+                                            @click="selectAllTerms">
+                                            {{ $t('Select all') }}
+                                        </button>
+                                        <button type="button" class="terms-link-btn text-danger"
+                                            :disabled="!form.term_ids.length" @click="clearTerms">
+                                            {{ $t('Clear') }}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div v-if="termsLoading" class="terms-loading">
+                                    <span class="spinner-border spinner-border-sm text-primary"></span>
+                                    {{ $t('Loading terms…') }}
+                                </div>
+                                <div v-else-if="!termOptions.length" class="terms-empty">
+                                    <i class="fa-regular fa-file-lines"></i>
+                                    <span>{{ $t('No terms available.') }}</span>
+                                </div>
+                                <div v-else class="terms-list">
+                                    <label v-for="term in termOptions" :key="term.id" class="term-row"
+                                        :class="{ selected: form.term_ids.includes(term.id) }">
+                                        <input class="term-checkbox" type="checkbox" :value="term.id"
+                                            v-model="form.term_ids" />
+                                        <span class="term-star"><i class="fa-solid fa-star"></i></span>
+                                        <span class="term-copy">{{ term.text }}</span>
+                                        <span class="term-tick"><i class="fa-solid fa-check"></i></span>
+                                    </label>
+                                </div>
+
+                                <div v-if="errors.term_ids" class="error-msg px-3 pb-3">{{ errors.term_ids }}</div>
+                            </div>
                         </div>
                     </div>
 
@@ -381,6 +412,8 @@ const { items: products, fetchData: loadProducts } = useFetch('/api/products', {
 
 const units = ref([]);
 const termOptions = ref([]);
+const termsLoading = ref(false);
+const selectedTermCount = computed(() => form.term_ids.length);
 
 const loadUnits = async () => {
     try {
@@ -403,13 +436,24 @@ const loadConcernCompanies = async () => {
 };
 
 const loadTerms = async () => {
+    termsLoading.value = true;
     try {
-        const { data } = await axios.get('/api/quotation-terms');
+        const { data } = await axios.get('/api/quotation-terms', { params: { active: 1 } });
         termOptions.value = data.data?.terms ?? [];
     } catch (error) {
         console.error('Terms load error:', error);
         setToast('error', t('Failed to load terms and conditions.'));
+    } finally {
+        termsLoading.value = false;
     }
+};
+
+const selectAllTerms = () => {
+    form.term_ids = termOptions.value.map((term) => term.id);
+};
+
+const clearTerms = () => {
+    form.term_ids = [];
 };
 
 const onProductChange = (item) => {
@@ -631,3 +675,192 @@ watch(
     }
 );
 </script>
+
+<style scoped>
+.terms-panel {
+    border: 1px solid #e0e6ed;
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.terms-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    background: linear-gradient(90deg, #f5f8ff, #ffffff);
+    border-bottom: 1px solid #e8edf5;
+}
+
+.terms-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #e8f0fe;
+    color: #0d47a1;
+    font-size: 1rem;
+}
+
+.terms-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.terms-count {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #52606d;
+}
+
+.terms-count.has-selection {
+    background: #e8f5e9;
+    color: #1b5e20;
+}
+
+.terms-link-btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0d47a1;
+    cursor: pointer;
+}
+
+.terms-link-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.terms-link-btn.text-danger {
+    color: #c62828 !important;
+}
+
+.terms-list {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 6px 18px 10px;
+}
+
+.term-row {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 34px 9px 4px;
+    border-bottom: 1px solid #eef2f7;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.term-row:last-child {
+    border-bottom: 0;
+}
+
+.term-row:hover {
+    background: #f8fbff;
+}
+
+.term-row.selected {
+    background: #f3f7ff;
+}
+
+.term-row:has(.term-checkbox:focus-visible) {
+    outline: 2px solid #0d47a1;
+    outline-offset: -2px;
+    border-radius: 4px;
+}
+
+.term-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.term-star {
+    flex: 0 0 auto;
+    color: #0d47a1;
+    opacity: 0.4;
+    font-size: 0.7rem;
+    line-height: 1.85;
+    transition: opacity 0.15s;
+}
+
+.term-row.selected .term-star {
+    opacity: 1;
+}
+
+.term-copy {
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #37474f;
+    padding-top: 1px;
+    word-break: break-word;
+}
+
+.term-row.selected .term-copy {
+    color: #0d3b8e;
+    font-weight: 500;
+}
+
+.term-tick {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid #cfd8e3;
+    background: #fff;
+    color: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    transition: all 0.15s;
+}
+
+.term-row.selected .term-tick {
+    background: #0d47a1;
+    border-color: #0d47a1;
+    color: #fff;
+}
+
+.terms-loading,
+.terms-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 28px;
+    color: #78909c;
+    font-size: 0.85rem;
+}
+
+.terms-empty i {
+    font-size: 1.1rem;
+}
+
+@media (max-width: 575.98px) {
+    .terms-panel-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .terms-list {
+        padding: 4px 12px 8px;
+    }
+}
+</style>

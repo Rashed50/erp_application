@@ -46,7 +46,7 @@ class StoreQuotationRequest extends FormRequest
             'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx', 'max:5120'],
             // Terms & conditions selected from quotation_terms.
             'term_ids' => ['nullable', 'array'],
-            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')],
+            'term_ids.*' => ['integer', Rule::exists('quotation_terms', 'id')->whereNull('deleted_at')],
 
             'items' => ['required', 'array', 'min:1'],
             'items.*.item_name' => ['required', 'string', 'max:255'],

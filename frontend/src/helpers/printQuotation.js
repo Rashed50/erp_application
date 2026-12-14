@@ -20,6 +20,37 @@ const BLUE = '#0070c0'
 const TITLE_BLUE = '#0563c1'
 const COMPANY_BLUE = '#1f6fb2'
 
+// The sheet is written into an about:blank iframe, so every image needs an
+// absolute URL. Uploaded files are rebased on the API origin because the
+// backend builds their URLs from APP_URL, which can be stale (wrong port or
+// domain) or use http on an https page.
+const API_ORIGIN = (() => {
+    try {
+        return new URL(import.meta.env.VITE_API_BASE_URL || window.location.origin).origin
+    } catch {
+        return window.location.origin
+    }
+})()
+
+const resolveFileUrl = (value) => {
+    if (!value) return ''
+    try {
+        const url = new URL(value, API_ORIGIN)
+        // Files stored by the API live under /storage; keep them on the API origin.
+        if (url.pathname.startsWith('/storage/')) {
+            return `${API_ORIGIN}${url.pathname}${url.search}`
+        }
+        return url.href
+    } catch {
+        return value
+    }
+}
+
+// Bundled assets are relative in the Vite manifest; make them usable in the iframe.
+const absoluteAsset = (value) => new URL(value, window.location.origin).href
+const FALLBACK_LOGO = absoluteAsset(quotationLogo)
+const FALLBACK_LETTERHEAD = absoluteAsset(quotationLetterhead)
+
 const SAMPLE_COMPANY = {
     company_name: 'SN ENGINEERING WORKS',
     address: 'BLUE SEA MARKET, NAUJOR, GAZIPUR',
@@ -83,7 +114,7 @@ const resolveBranding = (quotation, company) => {
         address: pick('address'),
         email: pick('email'),
         phone: pick('phone'),
-        logo: pick('logo'),
+        logo: resolveFileUrl(pick('logo')),
         // Only use the sample letterhead art when nothing at all is configured.
         useSampleLetterhead: !sub.name && !main.name && !sub.logo && !main.logo,
     }
@@ -92,17 +123,18 @@ const resolveBranding = (quotation, company) => {
 const buildHeader = (branding) => {
     const name = branding.name || SAMPLE_COMPANY.company_name
     const address = branding.address || SAMPLE_COMPANY.address
-    const logo = branding.logo || quotationLogo
+    const logo = branding.logo || FALLBACK_LOGO
 
     // No company configured at all: use the sample letterhead art so the sheet
     // still looks exactly like the reference.
     if (branding.useSampleLetterhead) {
-        return `<div class="letterhead"><img src="${quotationLetterhead}" alt="Letterhead"></div>`
+        return `<div class="letterhead"><img src="${FALLBACK_LETTERHEAD}" alt="Letterhead"></div>`
     }
 
     return `
         <div class="letterhead">
-            <img class="logo" src="${escapeHtml(logo)}" alt="Logo">
+            <img class="logo" src="${escapeHtml(logo)}" alt="Logo"
+                onerror="this.onerror=null;this.src='${escapeHtml(FALLBACK_LOGO)}'">
             <div class="identity">
                 <div class="wordmark">${escapeHtml(name)}</div>
                 <div class="address">${escapeHtml(address)}</div>
@@ -175,7 +207,9 @@ const buildHtml = (quotation, company = {}) => {
     const termsHtml = terms.length
         ? `<div class="terms">
                <h4>Terms and Conditions:</h4>
-               ${terms.map((term) => `<p>${escapeHtml(term.text)}</p>`).join('')}
+               <ul>
+                   ${terms.map((term) => `<li><span class="term-star">&#9733;</span><span>${escapeHtml(term.text)}</span></li>`).join('')}
+               </ul>
            </div>`
         : ''
 
@@ -246,7 +280,9 @@ const buildHtml = (quotation, company = {}) => {
     /* ---------- Terms / notes ---------- */
     .terms { margin-top: 10mm; page-break-inside: avoid; }
     .terms h4 { margin: 0 0 4mm; font-size: 13px; font-weight: bold; }
-    .terms p { margin: 0 0 2.5mm; }
+    .terms ul { list-style: none; margin: 0; padding: 0; }
+    .terms li { display: flex; align-items: flex-start; gap: 2.5mm; margin: 0 0 2mm; page-break-inside: avoid; }
+    .terms .term-star { flex: 0 0 auto; color: ${BLUE}; font-size: 11px; line-height: 1.6; }
     .notes { margin-top: 6mm; }
 
     /* ---------- Signatures ---------- */
@@ -340,6 +376,26 @@ const buildHtml = (quotation, company = {}) => {
 </html>`
 }
 
+// Poll each image until it has loaded (or failed), so the logo is painted
+// before the browser snapshots the page for printing.
+const waitForImages = (doc, timeout = 4000) =>
+    Promise.all(
+        Array.from(doc.images).map(
+            (image) =>
+                new Promise((resolve) => {
+                    const deadline = Date.now() + timeout
+                    const check = () => {
+                        if (image.complete || Date.now() >= deadline) {
+                            resolve()
+                            return
+                        }
+                        setTimeout(check, 50)
+                    }
+                    check()
+                })
+        )
+    )
+
 /**
  * Prints one quotation (the object returned by GET /api/quotations/{id}) in the
  * company's sample layout. Pass the Settings company object for branding; when
@@ -360,7 +416,8 @@ export function printQuotation(quotation, company = {}) {
     const cleanup = () => setTimeout(() => iframe.remove(), 500)
     frameWindow.onafterprint = cleanup
 
-    setTimeout(() => {
+    setTimeout(async () => {
+        await waitForImages(frameDocument)
         frameWindow.focus()
         frameWindow.print()
         setTimeout(() => iframe.remove(), 60000)
