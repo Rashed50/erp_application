@@ -682,6 +682,8 @@ const accountReportLinks = [
     { report: 'customer_collections', label: 'nav.customerCollections' },
     { report: 'customer_payments', label: 'nav.customerPaymentHistory' },
     { report: 'supplier_statement', label: 'nav.supplierTransactionHistory' },
+    { report: 'purchase_register', label: 'nav.purchaseReportInvoiceWise' },
+    { report: 'purchase_items', label: 'nav.purchaseReportProductDetails' },
     { report: 'supplier_payments', label: 'nav.supplierPaymentHistory' },
     { report: 'supplier_balances', label: 'nav.supplierBalances' },
     { report: 'cash_transactions', label: 'nav.otherReports' },

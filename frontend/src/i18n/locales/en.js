@@ -75,6 +75,8 @@ export default {
         customerCollections: 'Customer Collection & Due',
         ledgerBalances: 'Ledger Account Balances',
         supplierTransactionHistory: 'Supplier Transaction History',
+        purchaseReportInvoiceWise: 'Purchase Report (Invoice Wise)',
+        purchaseReportProductDetails: 'Purchase Report (Product Details)',
         customerPaymentHistory: 'Customer Payment History',
         supplierPaymentHistory: 'Supplier Payment History',
         supplierBalances: 'Supplier Outstanding Balance',

@@ -316,6 +316,41 @@ class AccountReportController extends Controller
         ));
     }
 
+    public function purchaseRegister(Request $request): JsonResponse
+    {
+        $request->validate($this->supplierRangeRules());
+
+        return ApiResponse::success($this->reportService->purchaseRegister(
+            $this->ids($request, 'supplier_ids'),
+            ...$this->dateRange($request),
+        ));
+    }
+
+    public function purchaseItemDetails(Request $request): JsonResponse
+    {
+        $request->validate($this->supplierRangeRules());
+
+        return ApiResponse::success($this->reportService->purchaseItemDetails(
+            $this->ids($request, 'supplier_ids'),
+            ...$this->dateRange($request),
+        ));
+    }
+
+    public function salesDashboardDetails(Request $request): JsonResponse
+    {
+        $request->validate([
+            ...$this->dateRangeRules(),
+            'card' => ['required', Rule::in(['work_orders', 'completed', 'outstanding_due', 'sales', 'received', 'outstanding', 'largest'])],
+            'status' => ['nullable', Rule::in(WorkOrder::STATUSES)],
+        ]);
+
+        return ApiResponse::success($this->reportService->salesDashboardDetails(
+            $request->string('card')->value(),
+            $request->string('status')->value() ?: null,
+            ...$this->dateRange($request),
+        ));
+    }
+
     public function workOrderProfitability(Request $request): JsonResponse
     {
         $request->validate([
@@ -368,6 +403,18 @@ class AccountReportController extends Controller
     private function cashOrBankAccountRule(): Exists
     {
         return Rule::exists('chart_of_accounts', 'id')->where('account_type_id', AccountType::ASSET);
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    private function supplierRangeRules(): array
+    {
+        return [
+            ...$this->dateRangeRules(),
+            'supplier_ids' => ['nullable', 'array'],
+            'supplier_ids.*' => ['integer', Rule::exists('suppliers', 'id')],
+        ];
     }
 
     /**

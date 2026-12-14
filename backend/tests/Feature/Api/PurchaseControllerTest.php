@@ -326,8 +326,8 @@ describe('payments', function () {
         $this->actingAs($actor, 'sanctum')
             ->postJson("/api/purchases/{$purchase['id']}/payments", ['payment_account_id' => $this->cash->id, 'amount' => 30, 'payment_date' => now()->toDateString()])
             ->assertStatus(201);
-        approvePending();
 
+        // Posted right away, without a separate approval step.
         expect((float) $this->cash->fresh()->balance)->toBe(-30.0)
             ->and((float) $payable->fresh()->balance)->toBe(58.0);
 
