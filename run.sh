@@ -25,7 +25,19 @@ BACKEND="$ROOT/backend"
 FRONTEND="$ROOT/frontend"
 RUN_DIR="$ROOT/.run"
 
-DB_NAME="rp_db_fresh"
+# Follow the database configured for the app in backend/.env rather than
+# hardcoding one. rp_db_fresh (the earlier local database) is kept untouched
+# as a backup.
+read_env_db_name() {
+  local name
+  name="$(grep -E '^[[:space:]]*DB_DATABASE=' "$BACKEND/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || true)"
+  name="${name%\"}"; name="${name#\"}"
+  name="${name%\'}"; name="${name#\'}"
+  printf '%s' "$(printf '%s' "$name" | tr -d '[:space:]')"
+}
+
+DB_NAME="${DB_NAME:-$(read_env_db_name)}"
+DB_NAME="${DB_NAME:-rp_db_fresh}"
 MYSQL_CONTAINER="erp_mysql"
 MYSQL_IMAGE="mysql:8.0"
 MYSQL_VOLUME="erp_mysql_data"
