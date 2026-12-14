@@ -3,13 +3,19 @@
         <div class="bg-blue-darken-4 px-4 py-3 d-flex align-items-center justify-content-between">
             <div class="d-flex align-items-center">
                 <v-icon color="white" class="me-2">mdi-file-document-outline</v-icon>
-                <h5 class="mb-0 text-white font-weight-bold">{{ $t('Terms & Conditions') }}</h5>
+                <h5 class="mb-0 text-white font-weight-bold">{{ $t('Quotation T&C') }}</h5>
             </div>
-            <v-btn size="small" color="white" variant="flat" class="text-none"
-                :disabled="!canManage" @click="openCreate">
-                <v-icon start size="18">mdi-plus</v-icon>
-                {{ $t('Add Term') }}
-            </v-btn>
+            <div class="d-flex align-items-center gap-2">
+                <v-btn size="small" color="white" variant="flat" class="text-none"
+                    :disabled="!canManage" @click="openCreate">
+                    <v-icon start size="18">mdi-plus</v-icon>
+                    {{ $t('Add Term') }}
+                </v-btn>
+                <v-btn v-if="closable" icon size="small" color="white" variant="text"
+                    @click="emit('close')">
+                    <v-icon>mdi-close</v-icon>
+                </v-btn>
+            </div>
         </div>
 
         <v-card-text class="p-4 p-md-5">
@@ -128,6 +134,12 @@ import Swal from 'sweetalert2'
 import { toast } from 'vue3-toastify'
 import { t } from '@/i18n'
 import { usePermission } from '@/composables/usePermission'
+
+defineProps({
+    closable: { type: Boolean, default: false },
+})
+
+const emit = defineEmits(['close'])
 
 const { can } = usePermission()
 const canManage = computed(() => can(['settings.update']))

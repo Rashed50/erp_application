@@ -1604,6 +1604,7 @@ export default {
         'Delete challan {number}?': 'চালান {number} ডিলিট করবেন?',
         'This action is permanent and cannot be undone.': 'এই কাজটি স্থায়ী এবং ফিরিয়ে আনা যাবে না।',
         'Yes, delete permanently': 'হ্যাঁ, স্থায়ীভাবে ডিলিট করুন',
+        'Quotation T&C': 'কোটেশন শর্তাবলী',
     },
 
    

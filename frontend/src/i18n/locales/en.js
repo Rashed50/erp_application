@@ -246,5 +246,6 @@ export default {
         'Delete challan {number}?': 'Delete challan {number}?',
         'This action is permanent and cannot be undone.': 'This action is permanent and cannot be undone.',
         'Yes, delete permanently': 'Yes, delete permanently',
+        'Quotation T&C': 'Quotation T&C',
     },
 }
