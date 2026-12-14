@@ -5,7 +5,7 @@
             <img :src="settings.company?.logo_url || logoPlaceholder" :data-placeholder="logoPlaceholder"
                 alt="Company Logo" />
             <div class="identity">
-                <p class="mb-1 company-name">{{ settings.company?.company_name || 'SN' }}</p>
+                <p class="company-name">{{ settings.company?.company_name || 'SN' }}</p>
                 <!-- <p><span class="badge rounded-pill bg-success">{{ auth?.user?.roles?.[0] }}</span></p> -->
             </div>
         </div>
@@ -743,17 +743,6 @@ const toggleDrawer = () => {
 </script>
 
 <style scoped>
-.sidebar__header img {
-    object-fit: contain;
-    background: #fff;
-}
-
-.sidebar__header .identity .company-name {
-    font-size: 15px;
-    font-weight: 600;
-    word-break: break-word;
-}
-
 .header_right_side_wrapper {
     display: flex;
     align-items: center;
