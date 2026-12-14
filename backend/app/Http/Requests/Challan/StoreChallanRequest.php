@@ -28,7 +28,11 @@ class StoreChallanRequest extends FormRequest
         return [
             'customer_id' => ['required', Rule::exists('customers', 'id'), new Approved(Customer::class)],
             'work_order_id' => ['nullable', Rule::exists('work_orders', 'id')->where('customer_id', $this->input('customer_id'))->withoutTrashed(), new Approved(WorkOrder::class)],
+            'concern_company_id' => ['nullable', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'description' => ['nullable', 'string'],
+            'subject' => ['nullable', 'string', 'max:255'],
+            'signature_by' => ['nullable', 'string', 'max:255'],
+            'notes' => ['nullable', 'string'],
             'issue_date' => ['required', 'date'],
 
             'items' => ['required', 'array', 'min:1'],

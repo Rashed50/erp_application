@@ -23,7 +23,7 @@ class ChallanController extends Controller
         $challan = $this->challanService->create(
             $request->validated(),
             $request->user()?->id,
-            $request->user()?->name,
+            $request->validated('signature_by') ?? $request->user()?->name,
         );
 
         return ApiResponse::success(new ChallanResource($challan), __('Challan created successfully.'), 201);

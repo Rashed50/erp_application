@@ -75,6 +75,11 @@ class Sale extends Model
         return $this->belongsTo(WorkOrder::class)->withTrashed();
     }
 
+    public function concernCompany(): BelongsTo
+    {
+        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
+    }
+
     public function ledgerTransaction(): BelongsTo
     {
         return $this->belongsTo(CustomerTransaction::class, 'customer_transaction_id');

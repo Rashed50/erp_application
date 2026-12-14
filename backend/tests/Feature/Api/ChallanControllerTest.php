@@ -3,6 +3,7 @@
 use App\Models\AccountTransaction;
 use App\Models\Challan;
 use App\Models\ChallanItem;
+use App\Models\ConcernCompany;
 use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\Sale;
@@ -74,6 +75,42 @@ describe('draft challan', function () {
             ->and(ChallanItem::query()->where('challan_id', $challan->id)->count())->toBe(2);
     });
 
+    it('stores the concern company, subject, notes and selected signer', function () {
+        $this->travelTo('2026-12-15 10:00:00');
+
+        $customer = Customer::factory()->create();
+        $concern = ConcernCompany::create([
+            'name' => 'SN Engineering Works',
+            'address' => 'Gazipur',
+            'email' => 'info@example.test',
+            'phone' => '01700000000',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/challans', challanPayload($customer, [
+                'concern_company_id' => $concern->id,
+                'signature_by' => 'MD. Sohel Rana',
+                'subject' => 'Tank supply',
+                'notes' => 'Deliver before 5 PM.',
+            ]))
+            ->assertStatus(201)
+            ->assertJsonPath('data.challan_number', 'CH-2612-0001')
+            ->assertJsonPath('data.concern_company_id', $concern->id)
+            ->assertJsonPath('data.concern_company_name', 'SN Engineering Works')
+            ->assertJsonPath('data.subject', 'Tank supply')
+            ->assertJsonPath('data.notes', 'Deliver before 5 PM.')
+            ->assertJsonPath('data.signature_by', 'MD. Sohel Rana');
+
+        $this->assertDatabaseHas('challans', [
+            'customer_id' => $customer->id,
+            'concern_company_id' => $concern->id,
+            'subject' => 'Tank supply',
+            'notes' => 'Deliver before 5 PM.',
+            'signature_by' => 'MD. Sohel Rana',
+        ]);
+    });
+
     it('increments the number and resets in a new month', function () {
         $this->travelTo('2026-12-15 10:00:00');
 
@@ -102,7 +139,18 @@ describe('challan from sale', function () {
     it('snapshots the sale and allows multiple challans', function () {
         $this->travelTo('2026-12-15 10:00:00');
 
-        $sale = Sale::factory()->create();
+        $concern = ConcernCompany::create([
+            'name' => 'SN Engineering Works',
+            'address' => 'Gazipur',
+            'is_active' => true,
+        ]);
+
+        $sale = Sale::factory()->create([
+            'concern_company_id' => $concern->id,
+            'subject' => 'Tank supply',
+            'signature_by' => 'MD. Sohel Rana',
+            'notes' => 'Deliver early.',
+        ]);
         $user = adminUser();
 
         $this->actingAs($user, 'sanctum')
@@ -110,6 +158,10 @@ describe('challan from sale', function () {
             ->assertStatus(201)
             ->assertJsonPath('data.sale_id', $sale->id)
             ->assertJsonPath('data.customer_id', $sale->customer_id)
+            ->assertJsonPath('data.concern_company_id', $concern->id)
+            ->assertJsonPath('data.subject', 'Tank supply')
+            ->assertJsonPath('data.notes', 'Deliver early.')
+            ->assertJsonPath('data.signature_by', 'MD. Sohel Rana')
             ->assertJsonPath('data.challan_number', 'CH-2612-0001')
             ->assertJsonCount(1, 'data.items');
 

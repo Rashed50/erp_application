@@ -41,6 +41,11 @@ class Challan extends Model
         return $this->belongsTo(WorkOrder::class)->withTrashed();
     }
 
+    public function concernCompany(): BelongsTo
+    {
+        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
+    }
+
     public function items(): HasMany
     {
         // Product lines are named by their product.

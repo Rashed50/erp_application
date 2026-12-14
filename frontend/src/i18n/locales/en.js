@@ -225,5 +225,12 @@ export default {
         'Generate Challan': 'Generate Challan',
         'Challan': 'Challan',
         'Failed to create challan.': 'Failed to create challan.',
+
+        // Sale header fields
+        'Concern Company:': 'Concern Company:',
+        'Select Company': 'Select Company',
+        'Subject:': 'Subject:',
+        'Signature By:': 'Signature By:',
+        'Select Employee': 'Select Employee',
     },
 }

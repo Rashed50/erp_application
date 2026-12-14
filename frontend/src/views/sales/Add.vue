@@ -30,6 +30,34 @@
 
                                 <div class="col-md-4">
                                     <div class="form-group mb-3">
+                                        <label for="concern_company_id">{{ $t('Concern Company:') }}</label>
+                                        <select id="concern_company_id" class="form-select"
+                                            v-model="form.concern_company_id">
+                                            <option value="">{{ $t('Select Company') }}</option>
+                                            <option v-for="company in concernCompanies" :key="company.id"
+                                                :value="company.id">
+                                                {{ company.name }}
+                                            </option>
+                                        </select>
+                                        <div v-if="errors.concern_company_id" class="error-msg">{{ errors.concern_company_id }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="form-group mb-3">
+                                        <label for="signature_by">{{ $t('Signature By:') }}</label>
+                                        <select id="signature_by" class="form-select" v-model="form.signature_by">
+                                            <option value="">{{ $t('Select Employee') }}</option>
+                                            <option v-for="emp in signatureByOptions" :key="emp.id" :value="emp.name">
+                                                {{ emp.name }}
+                                            </option>
+                                        </select>
+                                        <div v-if="errors.signature_by" class="error-msg">{{ errors.signature_by }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <div class="form-group mb-3">
                                         <label for="invoice_number">{{ $t('Invoice Number:') }}</label>
                                         <input type="text" id="invoice_number" class="form-control"
                                             v-model="form.invoice_number" required />
@@ -67,6 +95,14 @@
                                     <div class="form-group mb-3">
                                         <label for="notes">{{ $t('Notes:') }}</label>
                                         <textarea id="notes" class="form-control" rows="2" v-model="form.notes"></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label for="subject">{{ $t('Subject:') }}</label>
+                                        <input type="text" id="subject" class="form-control" v-model="form.subject" />
+                                        <div v-if="errors.subject" class="error-msg">{{ errors.subject }}</div>
                                     </div>
                                 </div>
 
@@ -149,10 +185,13 @@ const router = useRouter();
 const { form, errors, isSubmitting, submit } = useStoreForm({
     customer_id: '',
     work_order_id: '',
+    concern_company_id: '',
+    signature_by: '',
     invoice_number: '',
     issue_date: new Date().toISOString().slice(0, 10),
     due_date: '',
     description: '',
+    subject: '',
     notes: '',
     attachment: null,
     overall_discount: 0,
@@ -165,6 +204,14 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
 // Suggestions only; the purpose is free text.
 const adjustmentPurposes = ['Previous Advance', 'Previous Bill', 'Previous Due Adjustment', 'Other']
 const payable = (netTotal) => netTotal - (Number(form.previous_advance_amount) || 0)
+
+// Same signer list as the quotation form.
+const signatureByOptions = [
+    { id: 1, name: 'MD. Ehsanul Haque Dewan' },
+    { id: 2, name: 'MD. Sohel Rana' },
+]
+
+const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
 
 const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
 
@@ -201,6 +248,7 @@ onMounted(() => {
     form.invoice_number = generateInvoiceNumber();
     loadCustomers()
     loadProducts()
+    loadConcernCompanies()
 })
 
 const generateInvoiceNumber = (customerName, workOrderName) => {

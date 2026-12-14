@@ -37,8 +37,11 @@ class UpdateSaleRequest extends FormRequest
     {
         return [
             'work_order_id' => ['sometimes', 'nullable', Rule::exists('work_orders', 'id')->where('customer_id', $this->route('sale')?->customer_id)->withoutTrashed(), new Approved(WorkOrder::class)],
+            'concern_company_id' => ['sometimes', 'nullable', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'invoice_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('sales', 'invoice_number')->ignore($this->route('sale'))],
             'description' => ['sometimes', 'nullable', 'string'],
+            'subject' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'signature_by' => ['sometimes', 'nullable', 'string', 'max:255'],
             'issue_date' => ['sometimes', 'required', 'date'],
             'due_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:issue_date'],
             'notes' => ['sometimes', 'nullable', 'string'],

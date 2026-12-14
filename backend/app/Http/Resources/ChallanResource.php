@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FileStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -24,7 +25,15 @@ class ChallanResource extends JsonResource
             'work_order_id' => $this->work_order_id,
             'work_order_no' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->work_order_no),
             'work_order_title' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->work_title),
+            'concern_company_id' => $this->concern_company_id,
+            'concern_company_name' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->name),
+            'concern_company_address' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->address),
+            'concern_company_email' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->email),
+            'concern_company_phone' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->phone),
+            'concern_company_logo_url' => $this->whenLoaded('concernCompany', fn () => resolve(FileStorageService::class)->url($this->concernCompany?->logo)),
             'description' => $this->description,
+            'subject' => $this->subject,
+            'notes' => $this->notes,
             'issue_date' => $this->issue_date?->toDateString(),
             'signature_by' => $this->signature_by,
             'items' => ChallanItemResource::collection($this->whenLoaded('items')),

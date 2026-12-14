@@ -1587,6 +1587,12 @@ export default {
         'Generate Challan': 'চালান তৈরি করুন',
         'Challan': 'চালান',
         'Failed to create challan.': 'চালান তৈরি করা যায়নি।',
+
+        // Sale header fields
+        'Concern Company:': 'কনসার্ন কোম্পানি:',
+        'Select Company': 'কোম্পানি নির্বাচন করুন',
+        'Subject:': 'বিষয়:',
+        'Signature By:': 'স্বাক্ষরকারী:',
     },
 
    

@@ -69,14 +69,32 @@ const formatDate = (value) => {
     return `${day}.${month}.${year}`
 }
 
-const resolveBranding = (company = {}) => ({
-    name: company.company_name || '',
-    address: company.address || '',
-    email: company.email || '',
-    phone: company.phone || '',
-    logo: resolveFileUrl(company.logo_url || ''),
-    useSampleLetterhead: !company.company_name && !company.logo_url,
-})
+const resolveBranding = (challan = {}, company = {}) => {
+    const concern = {
+        name: challan.concern_company_name,
+        address: challan.concern_company_address,
+        email: challan.concern_company_email,
+        phone: challan.concern_company_phone,
+        logo: challan.concern_company_logo_url,
+    }
+    const main = {
+        name: company.company_name,
+        address: company.address,
+        email: company.email,
+        phone: company.phone,
+        logo: company.logo_url,
+    }
+    const pick = (key) => concern[key] || main[key] || ''
+
+    return {
+        name: pick('name'),
+        address: pick('address'),
+        email: pick('email'),
+        phone: pick('phone'),
+        logo: resolveFileUrl(pick('logo')),
+        useSampleLetterhead: !concern.name && !main.name && !concern.logo && !main.logo,
+    }
+}
 
 const buildHeader = (branding) => {
     if (branding.useSampleLetterhead) {
@@ -100,7 +118,7 @@ const buildHeader = (branding) => {
 
 const buildHtml = (challan, company = {}) => {
     const items = challan.items ?? []
-    const branding = resolveBranding(company || {})
+    const branding = resolveBranding(challan, company || {})
 
     const rows = items.map((item, index) => {
         const unit = (item.unit || item.unit_name || '').toString()
@@ -118,7 +136,7 @@ const buildHtml = (challan, company = {}) => {
             </tr>`
     }).join('')
 
-    const subject = challan.description || challan.work_order_title || ''
+    const subject = challan.subject || challan.description || challan.work_order_title || ''
     const footerEmail = branding.email || SAMPLE_COMPANY.email
     const footerPhone = branding.phone || SAMPLE_COMPANY.phone
 
@@ -164,6 +182,7 @@ const buildHtml = (challan, company = {}) => {
     .to .name { font-weight: normal; }
     .sub { margin: 2mm 0 4mm; }
     .ref { margin: 0 0 4mm; }
+    .notes { margin-top: 6mm; page-break-inside: avoid; }
 
     /* ---------- Items table ---------- */
     table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; }
@@ -226,6 +245,8 @@ const buildHtml = (challan, company = {}) => {
             </thead>
             <tbody>${rows}</tbody>
         </table>
+
+        ${challan.notes ? `<div class="notes"><strong>Note:</strong> ${withBreaks(challan.notes)}</div>` : ''}
 
         <div class="signs">
             <div class="sign">
