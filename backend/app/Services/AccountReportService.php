@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\IncomeExpenseTransaction;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\SupplierTransaction;
@@ -995,6 +996,106 @@ class AccountReportService
     }
 
     /**
+     * Approved purchases (by purchase date, of the chosen suppliers or all),
+     * invoice by invoice, with what has been paid on each by approved
+     * supplier payments and the due left.
+     *
+     * @param  array<int, int>  $supplierIds
+     * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
+     */
+    public function purchaseRegister(array $supplierIds, ?string $fromDate, ?string $toDate): array
+    {
+        $rows = Purchase::query()
+            ->approved()
+            ->with('supplier:id,name')
+            ->withLineTotals()
+            ->withSum(['payments as paid_amount' => fn ($query) => $query->approved()], 'bill_amount')
+            ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
+            ->when($fromDate, fn ($query) => $query->whereDate('purchase_date', '>=', $fromDate))
+            ->when($toDate, fn ($query) => $query->whereDate('purchase_date', '<=', $toDate))
+            ->orderBy('purchase_date')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Purchase $purchase) => [
+                'id' => $purchase->id,
+                'purchase_date' => $purchase->purchase_date?->toDateString(),
+                'invoice_number' => $purchase->invoice_number,
+                'supplier_name' => $purchase->supplier?->name,
+                'total_amount' => (float) $purchase->total_amount,
+                'discount_amount' => (float) $purchase->discount_amount,
+                'vat_amount' => (float) $purchase->vat_amount,
+                'net_total' => (float) $purchase->net_total,
+                'paid_amount' => (float) $purchase->paid_amount,
+                'due_amount' => round((float) $purchase->net_total - (float) $purchase->paid_amount, 2),
+            ]);
+
+        $totals = [];
+        foreach (['total_amount', 'discount_amount', 'vat_amount', 'net_total', 'paid_amount', 'due_amount'] as $column) {
+            $totals[$column] = round($rows->sum($column), 2);
+        }
+
+        return [
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
+            'rows' => $rows->all(),
+            'totals' => $totals,
+        ];
+    }
+
+    /**
+     * The line items of approved purchases (by purchase date, of the chosen
+     * suppliers or all), one row per line. A line's amount is its qty x
+     * rate less its discount plus its VAT; an invoice's overall discount and
+     * VAT belong to no line, so they are left to the invoice-wise report.
+     *
+     * @param  array<int, int>  $supplierIds
+     * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
+     */
+    public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate): array
+    {
+        $rows = PurchaseItem::query()
+            ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name'])
+            ->whereHas('purchase', fn ($query) => $query
+                ->approved()
+                ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
+                ->when($fromDate, fn ($query) => $query->whereDate('purchase_date', '>=', $fromDate))
+                ->when($toDate, fn ($query) => $query->whereDate('purchase_date', '<=', $toDate)))
+            ->get()
+            ->sortBy([
+                fn (PurchaseItem $a, PurchaseItem $b) => $a->purchase->purchase_date <=> $b->purchase->purchase_date,
+                fn (PurchaseItem $a, PurchaseItem $b) => $a->purchase_id <=> $b->purchase_id,
+                fn (PurchaseItem $a, PurchaseItem $b) => $a->id <=> $b->id,
+            ])
+            ->values()
+            ->map(fn (PurchaseItem $item) => [
+                'id' => $item->id,
+                'purchase_date' => $item->purchase->purchase_date?->toDateString(),
+                'invoice_number' => $item->purchase->invoice_number,
+                'supplier_name' => $item->purchase->supplier?->name,
+                'item_name' => $item->item_name,
+                'description' => $item->description,
+                'qty' => (float) $item->qty,
+                'unit_name' => $item->unit?->name,
+                'unit_price' => (float) $item->unit_price,
+                'discount' => (float) $item->discount,
+                'vat' => (float) $item->vat,
+                'total_amount' => $item->total_amount,
+            ]);
+
+        $totals = [];
+        foreach (['discount', 'vat', 'total_amount'] as $column) {
+            $totals[$column] = round($rows->sum($column), 2);
+        }
+
+        return [
+            'from_date' => $fromDate,
+            'to_date' => $toDate,
+            'rows' => $rows->all(),
+            'totals' => $totals,
+        ];
+    }
+
+    /**
      * Work orders (by issue date, customer and status) with what has been
      * billed (active invoices) and collected (active payments received)
      * against each, and the due left of the work order's amount, as the
@@ -1059,25 +1160,7 @@ class AccountReportService
      */
     public function salesDashboard(?string $status, ?string $fromDate, ?string $toDate): array
     {
-        $workOrders = WorkOrder::query()
-            ->with('customer:id,name')
-            ->withPaymentTotals()
-            ->when($fromDate, fn ($query) => $query->whereDate('issue_date', '>=', $fromDate))
-            ->when($toDate, fn ($query) => $query->whereDate('issue_date', '<=', $toDate))
-            ->orderBy('issue_date')
-            ->orderBy('id')
-            ->get()
-            ->map(fn (WorkOrder $workOrder) => [
-                'id' => $workOrder->id,
-                'work_order_no' => $workOrder->work_order_no,
-                'work_title' => $workOrder->work_title,
-                'customer_name' => $workOrder->customer?->name,
-                'issue_date' => $workOrder->issue_date?->toDateString(),
-                'status' => $workOrder->status,
-                'total_amount' => round((float) $workOrder->total_amount, 2),
-                'paid_amount' => round((float) $workOrder->paid_amount, 2),
-                'due_amount' => round((float) $workOrder->total_amount - (float) $workOrder->paid_amount, 2),
-            ]);
+        $workOrders = $this->salesDashboardWorkOrders($fromDate, $toDate);
 
         $summarise = fn (Collection $rows) => [
             'count' => $rows->count(),
@@ -1094,23 +1177,11 @@ class AccountReportService
         $completed = $workOrders->where('status', 'Completed');
         $dueRows = $completed->filter(fn (array $row) => $row['due_amount'] > 0)->values();
 
-        $sales = Sale::query()
-            ->withLineTotals()
-            ->withPaidAmount()
-            ->when($fromDate, fn ($query) => $query->whereDate('issue_date', '>=', $fromDate))
-            ->when($toDate, fn ($query) => $query->whereDate('issue_date', '<=', $toDate))
-            ->orderBy('issue_date')
-            ->get()
-            ->map(fn (Sale $sale) => [
-                'month' => $sale->issue_date?->format('Y-m'),
-                'net_total' => (float) $sale->net_total,
-                'payable' => (float) $sale->payable_amount,
-                'paid' => (float) $sale->paid_amount,
-            ]);
+        $sales = $this->salesDashboardInvoices($fromDate, $toDate);
 
         $totalSales = round($sales->sum('net_total'), 2);
-        $payable = round($sales->sum('payable'), 2);
-        $received = round($sales->sum('paid'), 2);
+        $payable = round($sales->sum('payable_amount'), 2);
+        $received = round($sales->sum('paid_amount'), 2);
 
         return [
             'from_date' => $fromDate,
@@ -1129,7 +1200,7 @@ class AccountReportService
                 'invoice_count' => $sales->count(),
                 'total_sales' => $totalSales,
                 'total_received' => $received,
-                'outstanding' => round($sales->sum(fn (array $row) => max($row['payable'] - $row['paid'], 0)), 2),
+                'outstanding' => round($sales->sum('outstanding_amount'), 2),
                 'average_invoice' => $sales->isEmpty() ? 0.0 : round($totalSales / $sales->count(), 2),
                 'largest_invoice' => round((float) $sales->max('net_total'), 2),
                 'collection_rate' => $payable > 0 ? round($received / $payable * 100, 2) : 0.0,
@@ -1137,8 +1208,116 @@ class AccountReportService
             'monthly_sales' => $sales->groupBy('month')->map(fn (Collection $rows, string $month) => [
                 'month' => $month,
                 'sales' => round($rows->sum('net_total'), 2),
-                'received' => round($rows->sum('paid'), 2),
+                'received' => round($rows->sum('paid_amount'), 2),
             ])->values()->all(),
+        ];
+    }
+
+    /**
+     * The rows behind one Sales Dashboard value, under the same filters, so
+     * their totals add up to the value clicked: work orders (all, narrowed by
+     * the status filter or a status tile's status; completed; completed and
+     * still owing) or sales invoices (all; with a payment; still outstanding;
+     * the largest).
+     *
+     * @return array{rows: array<int, array<string, mixed>>, totals: array<string, float>}
+     */
+    public function salesDashboardDetails(string $card, ?string $status, ?string $fromDate, ?string $toDate): array
+    {
+        if (in_array($card, ['work_orders', 'completed', 'outstanding_due'], true)) {
+            $workOrders = $this->salesDashboardWorkOrders($fromDate, $toDate);
+            $completed = $workOrders->where('status', 'Completed');
+
+            $rows = match ($card) {
+                'work_orders' => $status ? $workOrders->where('status', $status) : $workOrders,
+                'completed' => $completed,
+                'outstanding_due' => $completed->filter(fn (array $row) => $row['due_amount'] > 0),
+            };
+
+            return $this->dashboardDetailRows($rows->values(), ['total_amount', 'paid_amount', 'due_amount']);
+        }
+
+        $sales = $this->salesDashboardInvoices($fromDate, $toDate);
+
+        $rows = match ($card) {
+            'sales' => $sales,
+            'received' => $sales->filter(fn (array $row) => $row['paid_amount'] > 0),
+            'outstanding' => $sales->filter(fn (array $row) => $row['outstanding_amount'] > 0),
+            'largest' => $sales->sortByDesc('net_total')->take(1),
+        };
+
+        return $this->dashboardDetailRows($rows->values(), ['net_total', 'paid_amount', 'outstanding_amount']);
+    }
+
+    /**
+     * Work orders issued in the range, with what has been collected against
+     * each and the due left.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function salesDashboardWorkOrders(?string $fromDate, ?string $toDate): Collection
+    {
+        return WorkOrder::query()
+            ->with('customer:id,name')
+            ->withPaymentTotals()
+            ->when($fromDate, fn ($query) => $query->whereDate('issue_date', '>=', $fromDate))
+            ->when($toDate, fn ($query) => $query->whereDate('issue_date', '<=', $toDate))
+            ->orderBy('issue_date')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (WorkOrder $workOrder) => [
+                'id' => $workOrder->id,
+                'work_order_no' => $workOrder->work_order_no,
+                'work_title' => $workOrder->work_title,
+                'customer_name' => $workOrder->customer?->name,
+                'issue_date' => $workOrder->issue_date?->toDateString(),
+                'status' => $workOrder->status,
+                'total_amount' => round((float) $workOrder->total_amount, 2),
+                'paid_amount' => round((float) $workOrder->paid_amount, 2),
+                'due_amount' => round((float) $workOrder->total_amount - (float) $workOrder->paid_amount, 2),
+            ]);
+    }
+
+    /**
+     * Sales invoices issued in the range, with what has been collected on
+     * each and what is still outstanding (never below zero).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function salesDashboardInvoices(?string $fromDate, ?string $toDate): Collection
+    {
+        return Sale::query()
+            ->with('customer:id,name')
+            ->withLineTotals()
+            ->withPaidAmount()
+            ->when($fromDate, fn ($query) => $query->whereDate('issue_date', '>=', $fromDate))
+            ->when($toDate, fn ($query) => $query->whereDate('issue_date', '<=', $toDate))
+            ->orderBy('issue_date')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Sale $sale) => [
+                'id' => $sale->id,
+                'invoice_number' => $sale->invoice_number,
+                'customer_name' => $sale->customer?->name,
+                'issue_date' => $sale->issue_date?->toDateString(),
+                'month' => $sale->issue_date?->format('Y-m'),
+                'net_total' => (float) $sale->net_total,
+                'payable_amount' => (float) $sale->payable_amount,
+                'paid_amount' => (float) $sale->paid_amount,
+                'outstanding_amount' => round(max((float) $sale->payable_amount - (float) $sale->paid_amount, 0), 2),
+            ]);
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $rows
+     * @param  array<int, string>  $columns
+     * @return array{rows: array<int, array<string, mixed>>, totals: array<string, float>}
+     */
+    private function dashboardDetailRows(Collection $rows, array $columns): array
+    {
+        return [
+            'rows' => $rows->all(),
+            'totals' => collect($columns)->mapWithKeys(fn (string $column) => [$column => round($rows->sum($column), 2)])->all(),
         ];
     }
 

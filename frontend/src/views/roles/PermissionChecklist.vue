@@ -4,6 +4,16 @@
             <v-progress-linear indeterminate color="primary"></v-progress-linear>
         </div>
 
+        <div v-else-if="allPermissionNames.length" class="col-md-12 d-flex align-items-center gap-3 my-2">
+            <v-btn class="text-none" size="small" rounded="0" variant="outlined" color="blue-darken-4"
+                @click="toggleAll">
+                {{ isAllSelected ? $t('Unselect All') : $t('Select All') }}
+            </v-btn>
+            <small class="text-muted">
+                {{ $t('{selected} of {total} selected', { selected: selectedCount, total: allPermissionNames.length }) }}
+            </small>
+        </div>
+
         <div v-for="group in groups" :key="group.key" class="mb-3 col-md-4">
             <div class="d-flex align-items-center mb-1">
                 <input type="checkbox" :id="group.key + '-group'" :checked="isGroupSelected(group)"
@@ -62,6 +72,17 @@ const fetchCategories = async () => {
 
 const isGroupSelected = (group) =>
     group.permissions.length > 0 && group.permissions.every(p => selected.value.includes(p.name))
+
+const allPermissionNames = computed(() => groups.value.flatMap(group => group.permissions.map(p => p.name)))
+
+const selectedCount = computed(() => allPermissionNames.value.filter(name => selected.value.includes(name)).length)
+
+const isAllSelected = computed(() =>
+    allPermissionNames.value.length > 0 && selectedCount.value === allPermissionNames.value.length)
+
+const toggleAll = () => {
+    selected.value = isAllSelected.value ? [] : [...allPermissionNames.value]
+}
 
 const toggleGroup = (group, checked) => {
     const names = group.permissions.map(p => p.name)
