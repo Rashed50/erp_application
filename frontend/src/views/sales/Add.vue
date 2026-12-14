@@ -1,12 +1,18 @@
 <template lang="html">
     <Breadcrumb title="Add New Sale" buttonText="Back Sales" :buttonLink="{ name: 'admin_sales_list' }"
-        buttonIcon="list" />
+        buttonIcon="list">
+        <template #actions>
+            <button type="button" class="primary-button" style="border: 0;" @click="historyOpen = true">
+                <i class="fa-solid fa-clock-rotate-left me-1"></i>
+                {{ $t('Previous Challans') }}
+            </button>
+        </template>
+    </Breadcrumb>
 
     <div class="main-content-wrapper mt-4">
         <div class="container-fluid">
             <div class="row">
-                <div class="col-md-1"></div>
-                <div class="col-md-10">
+                <div class="col-md-12">
                     <v-card style="padding: 5px; margin: 15px 0px;">
                         <form @submit.prevent="handleSubmit">
                             <div class="row">
@@ -85,21 +91,6 @@
 
                                 <div class="col-md-4">
                                     <div class="form-group mb-3">
-                                        <label for="description">{{ $t('Description:') }}</label>
-                                        <input type="text" id="description" class="form-control"
-                                            v-model="form.description" />
-                                    </div>
-                                </div>
-
-                                <div class="col-md-12">
-                                    <div class="form-group mb-3">
-                                        <label for="notes">{{ $t('Notes:') }}</label>
-                                        <textarea id="notes" class="form-control" rows="2" v-model="form.notes"></textarea>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <div class="form-group mb-3">
                                         <label for="subject">{{ $t('Subject:') }}</label>
                                         <input type="text" id="subject" class="form-control" v-model="form.subject" />
                                         <div v-if="errors.subject" class="error-msg">{{ errors.subject }}</div>
@@ -107,7 +98,22 @@
                                 </div>
 
                                 <div class="col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label for="description">{{ $t('Description:') }}</label>
+                                        <input type="text" id="description" class="form-control"
+                                            v-model="form.description" />
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
                                     <AttachmentInput v-model="form.attachment" :error="errors.attachment" />
+                                </div>
+
+                                <div class="col-md-12">
+                                    <div class="form-group mb-3">
+                                        <label for="notes">{{ $t('Notes:') }}</label>
+                                        <textarea id="notes" class="form-control" rows="2" v-model="form.notes"></textarea>
+                                    </div>
                                 </div>
                             </div>
 
@@ -166,12 +172,14 @@
         </div>
     </div>
 
+    <ChallanHistoryDialog v-model="historyOpen" />
 </template>
 <script setup>
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import AttachmentInput from '@/components/common/AttachmentInput.vue';
 import InvoiceLineItems, { emptyInvoiceItem } from '@/components/common/InvoiceLineItems.vue';
 import WorkOrderSelect from '@/components/common/WorkOrderSelect.vue';
+import ChallanHistoryDialog from './ChallanHistoryDialog.vue';
 import { useFetch } from '@/composables/useFetch';
 import { useStoreForm } from '@/composables/useStoreForm';
 import { setToast } from "@/helpers/toast";
@@ -181,6 +189,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 const autoGenerateInvoiceNumber = ref(true);
 
 const router = useRouter();
+const historyOpen = ref(false);
 
 const { form, errors, isSubmitting, submit } = useStoreForm({
     customer_id: '',

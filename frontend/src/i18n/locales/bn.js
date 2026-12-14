@@ -1593,6 +1593,17 @@ export default {
         'Select Company': 'কোম্পানি নির্বাচন করুন',
         'Subject:': 'বিষয়:',
         'Signature By:': 'স্বাক্ষরকারী:',
+
+        // Challan history
+        'Previous Challans': 'পূর্ববর্তী চালানসমূহ',
+        'Challan No': 'চালান নম্বর',
+        'Search challans': 'চালান খুঁজুন',
+        'No challans found.': 'কোনো চালান পাওয়া যায়নি।',
+        'Failed to load challans.': 'চালান লোড করা যায়নি।',
+        'Failed to delete challan.': 'চালান ডিলিট করা যায়নি।',
+        'Delete challan {number}?': 'চালান {number} ডিলিট করবেন?',
+        'This action is permanent and cannot be undone.': 'এই কাজটি স্থায়ী এবং ফিরিয়ে আনা যাবে না।',
+        'Yes, delete permanently': 'হ্যাঁ, স্থায়ীভাবে ডিলিট করুন',
     },
 
    

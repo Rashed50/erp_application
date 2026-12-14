@@ -137,6 +137,9 @@ const buildHtml = (challan, company = {}) => {
     }).join('')
 
     const subject = challan.subject || challan.description || challan.work_order_title || ''
+    // Until a dedicated PO field exists, a draft challan uses the Notes text
+    // as its Ref. PO.
+    const refPo = challan.work_order_no || challan.notes || ''
     const footerEmail = branding.email || SAMPLE_COMPANY.email
     const footerPhone = branding.phone || SAMPLE_COMPANY.phone
 
@@ -149,7 +152,7 @@ const buildHtml = (challan, company = {}) => {
     @page { size: A4; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     html, body { margin: 0; padding: 0; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 13px; color: #000; line-height: 1.35; }
+    body { font-family: 'Times New Roman', Times, serif; font-size: 14px; color: #000; line-height: 1.35; }
 
     /* Repeating header/footer; content stays clear of both. */
     table.layout { width: 100%; border-collapse: collapse; }
@@ -171,12 +174,11 @@ const buildHtml = (challan, company = {}) => {
     }
     .address { font-size: 11px; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-top: 2mm; text-transform: uppercase; }
     .rule { height: 4px; background: ${BLUE}; margin-top: 4mm; }
-    .rule-thin { border-bottom: 1px solid #000; }
 
     .content { min-height: 214mm; display: flex; flex-direction: column; }
 
     /* ---------- Title & meta ---------- */
-    .title { text-align: center; color: ${TITLE_BLUE}; text-decoration: underline; font-size: 15px; font-weight: bold; letter-spacing: 1px; margin: 8mm 0 6mm; }
+    .title { text-align: center; color: ${TITLE_BLUE}; text-decoration: underline; font-size: 18px; font-weight: bold; letter-spacing: 1px; margin: 8mm 0 6mm; }
     .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5mm; }
     .to p { margin: 1px 0; }
     .to .name { font-weight: normal; }
@@ -202,7 +204,7 @@ const buildHtml = (challan, company = {}) => {
     /* ---------- Fixed blue footer ---------- */
     .page-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14mm 8mm; background: #fff; }
     .page-footer .bar { border-top: 4px solid ${BLUE}; padding-top: 6px; display: flex; justify-content: space-between;
-        font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 0.5px; color: ${BLUE}; }
+        font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.5px; color: ${BLUE}; }
 </style>
 </head>
 <body>
@@ -210,7 +212,6 @@ const buildHtml = (challan, company = {}) => {
 <div class="page-header">
     ${buildHeader(branding)}
     <div class="rule"></div>
-    <div class="rule-thin"></div>
 </div>
 
 <table class="layout">
@@ -232,21 +233,21 @@ const buildHtml = (challan, company = {}) => {
         </div>
 
         ${subject ? `<div class="sub"><strong>Sub:</strong> ${withBreaks(subject)}</div>` : ''}
-        ${challan.work_order_no ? `<div class="ref"><strong>Ref. PO:</strong> ${escapeHtml(challan.work_order_no)}</div>` : ''}
+        ${refPo ? `<div class="ref"><strong>Ref. PO:</strong> ${withBreaks(refPo)}</div>` : ''}
 
         <table class="items">
             <thead>
                 <tr>
                     <th style="width: 6%;">SL</th>
-                    <th>Description of Item</th>
-                    <th style="width: 12%;">Unit</th>
-                    <th style="width: 8%;">Qty</th>
+                    <th style="width: 54%;">Description of Item</th>
+                    <th style="width: 20%;">Unit</th>
+                    <th style="width: 20%;">Qty</th>
                 </tr>
             </thead>
             <tbody>${rows}</tbody>
         </table>
 
-        ${challan.notes ? `<div class="notes"><strong>Note:</strong> ${withBreaks(challan.notes)}</div>` : ''}
+        ${challan.notes && challan.work_order_no ? `<div class="notes"><strong>Note:</strong> ${withBreaks(challan.notes)}</div>` : ''}
 
         <div class="signs">
             <div class="sign">

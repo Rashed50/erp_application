@@ -19,6 +19,7 @@ class ChallanResource extends JsonResource
             'id' => $this->id,
             'challan_number' => $this->challan_number,
             'sale_id' => $this->sale_id,
+            'sale_invoice_number' => $this->whenLoaded('sale', fn () => $this->sale?->invoice_number),
             'customer_id' => $this->customer_id,
             'customer_name' => $this->whenLoaded('customer', fn () => $this->customer?->name),
             'customer_address' => $this->whenLoaded('customer', fn () => $this->customer?->address),

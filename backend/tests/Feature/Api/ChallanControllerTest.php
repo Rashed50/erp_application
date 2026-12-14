@@ -135,6 +135,86 @@ describe('draft challan', function () {
     });
 });
 
+describe('history', function () {
+    it('lists challans newest first and searches', function () {
+        $alpha = Customer::factory()->create(['name' => 'Alpha Traders']);
+        $beta = Customer::factory()->create(['name' => 'Beta Ltd']);
+
+        Challan::factory()->create([
+            'customer_id' => $alpha->id,
+            'challan_number' => 'CH-2612-0001',
+            'issue_date' => '2026-12-10',
+        ]);
+        Challan::factory()->create([
+            'customer_id' => $beta->id,
+            'challan_number' => 'CH-2612-0002',
+            'issue_date' => '2026-12-15',
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/challans')
+            ->assertOk()
+            ->assertJsonCount(2, 'data.challans')
+            ->assertJsonPath('data.challans.0.challan_number', 'CH-2612-0002')
+            ->assertJsonPath('data.meta.total', 2);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/challans?search=Alpha')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.challans')
+            ->assertJsonPath('data.challans.0.challan_number', 'CH-2612-0001');
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/challans?search=0002')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.challans')
+            ->assertJsonPath('data.challans.0.challan_number', 'CH-2612-0002');
+    });
+
+    it('returns 403 without sales.view or sales.create', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/challans')
+            ->assertStatus(403);
+    });
+
+    it('shows a challan with its items', function () {
+        $challan = Challan::factory()->create();
+        ChallanItem::factory()->create(['challan_id' => $challan->id, 'item_name' => 'Motor']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson("/api/challans/{$challan->id}")
+            ->assertOk()
+            ->assertJsonPath('data.challan_number', $challan->challan_number)
+            ->assertJsonCount(1, 'data.items');
+    });
+
+    it('returns 404 for a missing challan', function () {
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/challans/9999')
+            ->assertNotFound();
+    });
+
+    it('permanently deletes a challan and its items', function () {
+        $challan = Challan::factory()->create();
+        $item = ChallanItem::factory()->create(['challan_id' => $challan->id]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->deleteJson("/api/challans/{$challan->id}")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('challans', ['id' => $challan->id]);
+        $this->assertDatabaseMissing('challan_items', ['id' => $item->id]);
+    });
+
+    it('returns 403 when deleting without sales.delete', function () {
+        $challan = Challan::factory()->create();
+
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->deleteJson("/api/challans/{$challan->id}")
+            ->assertStatus(403);
+    });
+});
+
 describe('challan from sale', function () {
     it('snapshots the sale and allows multiple challans', function () {
         $this->travelTo('2026-12-15 10:00:00');

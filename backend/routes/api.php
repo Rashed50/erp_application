@@ -343,6 +343,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sales/{sale}/challans', [ChallanController::class, 'storeForSale'])
         ->name('sales.challans.store')
         ->middleware('permission:sales.create');
+    Route::middleware('permission:sales.view|sales.create')->group(function () {
+        Route::get('/challans', [ChallanController::class, 'index'])->name('challans.index');
+        Route::get('/challans/{challan}', [ChallanController::class, 'show'])
+            ->whereNumber('challan')
+            ->name('challans.show');
+    });
+    Route::delete('/challans/{challan}', [ChallanController::class, 'destroy'])
+        ->whereNumber('challan')
+        ->name('challans.destroy')
+        ->middleware('permission:sales.delete');
 
     Route::get('/account-types', [AccountTypeController::class, 'index'])
         ->name('account-types.index')
