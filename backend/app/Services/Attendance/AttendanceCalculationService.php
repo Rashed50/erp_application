@@ -132,7 +132,7 @@ class AttendanceCalculationService
         ];
     }
 
-    public function manualCheckIn(string $employeeId, string $date, string $inTime, ?int $actorId = null, string $status = 'present', int $workOrderId = 0): DailyAttendance
+    public function manualCheckIn(string $employeeId, string $date, string $inTime, ?int $actorId = null, string $status = 'present', ?int $workOrderId = null): DailyAttendance
     {
         $employee = Employee::query()->where('id', $employeeId)->firstOrFail();
         $settings = AttendanceSetting::query()->where('name', 'default')->first();

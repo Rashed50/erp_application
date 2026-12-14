@@ -1567,6 +1567,7 @@ export default {
         'IN Time': 'ইন সময়',
         'OUT Time': 'আউট সময়',
         'IN Time — OUT Time': 'ইন সময় — আউট সময়',
+        'Please select a work order.': 'অনুগ্রহ করে একটি ওয়ার্ক অর্ডার নির্বাচন করুন।',
     },
 
    

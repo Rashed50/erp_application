@@ -72,7 +72,9 @@
                 <div :class="showStatus ? 'col-md-3' : 'col-md-5'">
                     <v-autocomplete v-model="actionForm.work_order_id" :items="workOrders" item-title="work_order_no"
                         item-value="id" :label="$t('Select Work Order')" density="compact" variant="outlined"
-                        hide-details clearable></v-autocomplete>
+                        :error="workOrderError"
+                        :error-messages="workOrderError ? $t('Please select a work order.') : ''"
+                        @update:model-value="workOrderError = false" clearable></v-autocomplete>
                 </div>
 
                 <!-- Total & Submit Button -->
@@ -155,6 +157,7 @@ export default {
             // Hide the Status field temporarily; the API still requires a
             // status, so actionForm.status keeps its 'present' default.
             showStatus: false,
+            workOrderError: false,
 
             employeesList: [],
             workOrders: [], 
@@ -294,6 +297,12 @@ export default {
 
             if (this.actionForm.first_punch_at.slice(0, 10) !== this.searchedDate) {
                 toast.error(t('IN Time date must match attendance date.'));
+                return;
+            }
+
+            if (!this.actionForm.work_order_id) {
+                this.workOrderError = true;
+                toast.error(t('Please select a work order.'));
                 return;
             }
 

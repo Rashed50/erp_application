@@ -113,7 +113,7 @@ class AttendanceController extends Controller
                 'string',
                 'in:present,absent,late,half_day,leave,holiday,weekly_off,incomplete,offsite',
             ],
-            'work_order_id' => ['nullable', 'exists:work_orders,id', new Approved(WorkOrder::class)],
+            'work_order_id' => ['required', 'integer', 'exists:work_orders,id', new Approved(WorkOrder::class)],
         ]);
 
         foreach ($data['ids'] as $employeeId) {
@@ -123,7 +123,7 @@ class AttendanceController extends Controller
                 $data['first_punch_at'],
                 $request->user()?->id,
                 $data['status'],
-                $data['work_order_id'] ?? 0
+                $data['work_order_id']
             );
         }
 

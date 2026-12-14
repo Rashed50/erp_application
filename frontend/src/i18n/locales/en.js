@@ -217,5 +217,6 @@ export default {
         'IN Time': 'IN Time',
         'OUT Time': 'OUT Time',
         'IN Time — OUT Time': 'IN Time — OUT Time',
+        'Please select a work order.': 'Please select a work order.',
     },
 }
