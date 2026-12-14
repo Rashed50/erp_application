@@ -175,7 +175,9 @@ const buildHtml = (quotation, company = {}) => {
     const termsHtml = terms.length
         ? `<div class="terms">
                <h4>Terms and Conditions:</h4>
-               ${terms.map((term) => `<p>${escapeHtml(term.text)}</p>`).join('')}
+               <ul>
+                   ${terms.map((term) => `<li><span class="term-star">&#9733;</span><span>${escapeHtml(term.text)}</span></li>`).join('')}
+               </ul>
            </div>`
         : ''
 
@@ -246,7 +248,9 @@ const buildHtml = (quotation, company = {}) => {
     /* ---------- Terms / notes ---------- */
     .terms { margin-top: 10mm; page-break-inside: avoid; }
     .terms h4 { margin: 0 0 4mm; font-size: 13px; font-weight: bold; }
-    .terms p { margin: 0 0 2.5mm; }
+    .terms ul { list-style: none; margin: 0; padding: 0; }
+    .terms li { display: flex; align-items: flex-start; gap: 2.5mm; margin: 0 0 2mm; page-break-inside: avoid; }
+    .terms .term-star { flex: 0 0 auto; color: ${BLUE}; font-size: 11px; line-height: 1.6; }
     .notes { margin-top: 6mm; }
 
     /* ---------- Signatures ---------- */

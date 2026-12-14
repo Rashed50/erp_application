@@ -312,12 +312,12 @@
                                     <i class="fa-regular fa-file-lines"></i>
                                     <span>{{ $t('No terms available.') }}</span>
                                 </div>
-                                <div v-else class="terms-grid">
-                                    <label v-for="(term, index) in termOptions" :key="term.id" class="term-card"
+                                <div v-else class="terms-list">
+                                    <label v-for="term in termOptions" :key="term.id" class="term-row"
                                         :class="{ selected: form.term_ids.includes(term.id) }">
                                         <input class="term-checkbox" type="checkbox" :value="term.id"
                                             v-model="form.term_ids" />
-                                        <span class="term-number">{{ index + 1 }}</span>
+                                        <span class="term-star"><i class="fa-solid fa-star"></i></span>
                                         <span class="term-copy">{{ term.text }}</span>
                                         <span class="term-tick"><i class="fa-solid fa-check"></i></span>
                                     </label>
@@ -747,44 +747,40 @@ watch(
     color: #c62828 !important;
 }
 
-.terms-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 10px;
-    padding: 16px 18px 18px;
-    max-height: 320px;
+.terms-list {
+    max-height: 300px;
     overflow-y: auto;
+    padding: 6px 18px 10px;
 }
 
-.term-card {
+.term-row {
     position: relative;
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
     margin: 0;
-    padding: 12px 40px 12px 12px;
-    border: 1px solid #e3e9f0;
-    border-radius: 8px;
-    background: #fff;
+    padding: 9px 34px 9px 4px;
+    border-bottom: 1px solid #eef2f7;
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: background 0.15s ease;
 }
 
-.term-card:hover {
-    border-color: #90caf9;
-    background: #fbfdff;
-    box-shadow: 0 2px 8px rgba(13, 71, 161, 0.06);
+.term-row:last-child {
+    border-bottom: 0;
 }
 
-.term-card.selected {
-    border-color: #0d47a1;
+.term-row:hover {
+    background: #f8fbff;
+}
+
+.term-row.selected {
     background: #f3f7ff;
-    box-shadow: 0 2px 10px rgba(13, 71, 161, 0.09);
 }
 
-.term-card:has(.term-checkbox:focus-visible) {
+.term-row:has(.term-checkbox:focus-visible) {
     outline: 2px solid #0d47a1;
-    outline-offset: 2px;
+    outline-offset: -2px;
+    border-radius: 4px;
 }
 
 .term-checkbox {
@@ -793,45 +789,39 @@ watch(
     pointer-events: none;
 }
 
-.term-number {
+.term-star {
     flex: 0 0 auto;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #eef2f7;
-    color: #52606d;
-    font-size: 0.72rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.18s;
+    color: #0d47a1;
+    opacity: 0.4;
+    font-size: 0.7rem;
+    line-height: 1.85;
+    transition: opacity 0.15s;
 }
 
-.term-card.selected .term-number {
-    background: #0d47a1;
-    color: #fff;
+.term-row.selected .term-star {
+    opacity: 1;
 }
 
 .term-copy {
     font-size: 0.86rem;
     line-height: 1.5;
     color: #37474f;
-    padding-top: 2px;
+    padding-top: 1px;
     word-break: break-word;
 }
 
-.term-card.selected .term-copy {
+.term-row.selected .term-copy {
     color: #0d3b8e;
     font-weight: 500;
 }
 
 .term-tick {
     position: absolute;
-    right: 12px;
-    top: 12px;
-    width: 20px;
-    height: 20px;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     border: 1px solid #cfd8e3;
     background: #fff;
@@ -839,11 +829,11 @@ watch(
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.65rem;
-    transition: all 0.18s;
+    font-size: 0.6rem;
+    transition: all 0.15s;
 }
 
-.term-card.selected .term-tick {
+.term-row.selected .term-tick {
     background: #0d47a1;
     border-color: #0d47a1;
     color: #fff;
@@ -870,9 +860,8 @@ watch(
         align-items: flex-start;
     }
 
-    .terms-grid {
-        grid-template-columns: 1fr;
-        padding: 12px;
+    .terms-list {
+        padding: 4px 12px 8px;
     }
 }
 </style>
