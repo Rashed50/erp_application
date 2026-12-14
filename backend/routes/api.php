@@ -93,10 +93,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
     Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
     Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
-
-    // Terms & conditions offered on the quotation form (active catalog).
-    // Reference data like the /locations dropdowns: any signed-in user may read it.
-    Route::get('quotation-terms', [QuotationTermController::class, 'index']);
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
@@ -140,6 +136,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/concern-companies', [ConcernCompanyController::class, 'store'])->name('concern-companies.store');
         Route::put('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'update'])->name('concern-companies.update');
         Route::delete('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'destroy'])->name('concern-companies.destroy');
+    });
+
+    // Terms & conditions catalog ("Terms and Conditions" options on quotations).
+    // Reading is open to signed-in users because the quotation form needs the
+    // active list; managing the catalog needs settings.update.
+    Route::get('/quotation-terms', [QuotationTermController::class, 'index'])->name('quotation-terms.index');
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::post('/quotation-terms', [QuotationTermController::class, 'store'])->name('quotation-terms.store');
+        Route::post('/quotation-terms/reorder', [QuotationTermController::class, 'reorder'])->name('quotation-terms.reorder');
+        Route::put('/quotation-terms/{quotation_term}', [QuotationTermController::class, 'update'])->name('quotation-terms.update');
+        Route::patch('/quotation-terms/{quotation_term}/status', [QuotationTermController::class, 'updateStatus'])->name('quotation-terms.status');
+        Route::delete('/quotation-terms/{quotation_term}', [QuotationTermController::class, 'destroy'])->name('quotation-terms.destroy');
     });
 
     Route::apiResource('users', UserController::class)

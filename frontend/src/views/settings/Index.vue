@@ -30,6 +30,7 @@ import CompanyProfile from './CompanyProfile.vue'
 import SubCompanies from './SubCompanies.vue'
 import WorkingSetting from './WorkingSetting.vue'
 import LeaveSetting from './LeaveSetting.vue'
+import TermsSetting from './TermsSetting.vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
@@ -38,6 +39,7 @@ const router = useRouter()
 const sections = [
     { key: 'company', label: 'Company Profile', icon: 'mdi-domain', component: CompanyProfile },
     { key: 'sub-companies', label: 'Sub Companies', icon: 'mdi-office-building-cog', component: SubCompanies },
+    { key: 'terms', label: 'Terms & Conditions', icon: 'mdi-file-document-outline', component: TermsSetting },
     { key: 'working', label: 'Working Setting', icon: 'mdi-briefcase-clock-outline', component: WorkingSetting },
     { key: 'leave', label: 'Leave Setting', icon: 'mdi-calendar-account-outline', component: LeaveSetting },
 ]
