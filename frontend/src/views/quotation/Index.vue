@@ -3,8 +3,14 @@
         <div class="container-fluid">
 
             <!-- Header: page title on the left, view buttons on the right -->
-            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
-                <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <v-btn v-if="activeView !== 'list'" class="text-none" color="blue-darken-3" variant="outlined"
+                        rounded="0" @click="setView('list')">
+                        <i class="fa-solid fa-arrow-left me-2"></i>{{ $t('Back to Quotation List') }}
+                    </v-btn>
+                    <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+                </div>
 
                 <div class="d-flex align-center gap-2">
                     <v-btn v-for="view in views" :key="view.key" class="text-none"

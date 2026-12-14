@@ -1,8 +1,7 @@
 <template lang="html">
     <div class="row">
-        <div class="col-md-1"></div>
-        <div class="col-md-10">
-            <v-card style="padding: 15px; margin: 15px 0px;">
+        <div class="col-md-12">
+            <v-card style="padding: 15px; margin-top: 15px;">
                 <form @submit.prevent="handleSubmit">
                     <div class="row">
                         <!-- Customer -->

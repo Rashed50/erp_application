@@ -671,6 +671,7 @@ export default {
         'Delete the term "{text}"? Quotations that already include it keep the printed text.': 'শর্ত "{text}" ডিলিট করবেন? যে কোটেশনে এটি আগে থেকেই আছে সেগুলোতে প্রিন্ট হওয়া লেখাটি থাকবে।',
         'e.g. Payment must be made within 30 days of the invoice date.': 'যেমন: ইনভয়েস তারিখের ৩০ দিনের মধ্যে পেমেন্ট করতে হবে।',
         'Choose the terms to print on this quotation.': 'এই কোটেশনে যে শর্তগুলো প্রিন্ট হবে সেগুলো নির্বাচন করুন।',
+        'Back to Quotation List': 'কোটেশন তালিকায় ফিরে যান',
         'selected': 'নির্বাচিত',
         'Select all': 'সব নির্বাচন করুন',
         'Clear': 'মুছুন',
