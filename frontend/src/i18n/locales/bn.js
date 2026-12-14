@@ -1560,13 +1560,13 @@ export default {
         'All worked hours on flagged days are credited as overtime.': 'চিহ্নিত দিনে সম্পূর্ণ কর্মঘণ্টা ওভারটাইম হিসেবে গণনা করা হবে।',
         'No holiday or Friday detected; normal overtime rules apply.': 'কোনো ছুটি বা শুক্রবার পাওয়া যায়নি; স্বাভাবিক ওভারটাইম নিয়ম প্রযোজ্য।',
         'Worked hours': 'কর্মঘণ্টা',
-        'Overtime to credit': 'প্রদেয় ওভারটাইম',
         'Friday': 'শুক্রবার',
         'Confirm & save': 'নিশ্চিত করে সংরক্ষণ করুন',
         'Failed to preview Attendance OUT.': 'উপস্থিতি আউটের প্রিভিউ তৈরি করা যায়নি।',
         'Attendance Date': 'উপস্থিতির তারিখ',
         'IN Time': 'ইন সময়',
         'OUT Time': 'আউট সময়',
+        'IN Time — OUT Time': 'ইন সময় — আউট সময়',
     },
 
    

@@ -159,7 +159,7 @@
                                     <th>{{ $t('IN Time') }}</th>
                                     <th>{{ $t('OUT Time') }}</th>
                                     <th class="text-end">{{ $t('Worked hours') }}</th>
-                                    <th class="text-end">{{ $t('Overtime to credit') }}</th>
+                                    <th class="text-end">{{ $t('Overtime Hours') }}</th>
                                     <th>{{ $t('Reason') }}</th>
                                 </tr>
                             </thead>
@@ -172,7 +172,7 @@
                                     <td class="text-end">{{ row.error ? '-' : row.worked_hours }}</td>
                                     <td class="text-end">
                                         <span :class="row.full_overtime ? 'badge bg-warning text-dark' : ''">
-                                            {{ row.error ? '-' : row.overtime_hours }}
+                                            {{ row.error ? '-' : overtimeHours(row.overtime_hours) }}
                                         </span>
                                     </td>
                                     <td>
@@ -457,6 +457,12 @@ export default {
             hour = hour % 12 || 12;
 
             return `${String(hour).padStart(2, '0')}:${match[2]} ${period}`;
+        },
+
+        overtimeHours(value) {
+            const hours = Number(value ?? 0);
+
+            return Number.isFinite(hours) ? parseFloat(hours.toFixed(2)) : 0;
         },
 
         reasonLabel(row) {
