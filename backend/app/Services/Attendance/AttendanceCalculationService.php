@@ -2,12 +2,15 @@
 
 namespace App\Services\Attendance;
 
-use App\Models\DailyAttendance;
+use App\Models\AttendanceAdjustment;
 use App\Models\AttendanceDevice;
+use App\Models\AttendanceHoliday;
 use App\Models\AttendanceLog;
 use App\Models\AttendanceSetting;
+use App\Models\DailyAttendance;
 use App\Models\Employee;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceCalculationService
@@ -28,7 +31,7 @@ class AttendanceCalculationService
         }
 
         $logs = $query->orderBy('event_time')->get();
-        $groups = $logs->groupBy(fn($log) => trim((string) $log->pin));
+        $groups = $logs->groupBy(fn ($log) => trim((string) $log->pin));
 
         $processed = 0;
         $unmapped = 0;
@@ -37,15 +40,16 @@ class AttendanceCalculationService
         foreach ($groups as $pin => $employeeLogs) {
             $employee = Employee::query()->where('id', $pin)->first();
 
-            if (!$employee) {
+            if (! $employee) {
                 AttendanceLog::query()->whereIn('id', $employeeLogs->pluck('id'))
                     ->update(['processing_status' => 'unmapped', 'processing_error' => 'No employee matches device PIN / employee_id.']);
                 $unmapped++;
+
                 continue;
             }
 
             $tz = $device?->timezone ?: $employeeLogs->first()?->device?->timezone ?: config('app.timezone');
-            $dayLogs = $employeeLogs->filter(fn($log) => Carbon::parse($log->event_time, $tz)->toDateString() === $date);
+            $dayLogs = $employeeLogs->filter(fn ($log) => Carbon::parse($log->event_time, $tz)->toDateString() === $date);
             if ($dayLogs->isEmpty()) {
                 continue;
             }
@@ -59,6 +63,7 @@ class AttendanceCalculationService
 
             if ($attendance && ($attendance->locked_at || $attendance->source === 'manual')) {
                 $skipped++;
+
                 continue;
             }
 
@@ -127,7 +132,6 @@ class AttendanceCalculationService
         ];
     }
 
-
     public function manualCheckIn(string $employeeId, string $date, string $inTime, ?int $actorId = null, string $status = 'present', int $workOrderId = 0): DailyAttendance
     {
         $employee = Employee::query()->where('id', $employeeId)->firstOrFail();
@@ -137,9 +141,15 @@ class AttendanceCalculationService
             $row = DailyAttendance::query()->where('employee_auto_id', $employee->id)
                 ->whereDate('attendance_date', $date)->lockForUpdate()->first();
 
-            if ($row?->locked_at) abort(422, 'Attendance record is locked.');
-            if ($row?->first_punch_at) abort(422, 'IN has already been recorded for this employee and date.');
-            if ($row?->last_punch_at) abort(422, 'OUT has already been recorded for this employee and date.');
+            if ($row?->locked_at) {
+                abort(422, 'Attendance record is locked.');
+            }
+            if ($row?->first_punch_at) {
+                abort(422, 'IN has already been recorded for this employee and date.');
+            }
+            if ($row?->last_punch_at) {
+                abort(422, 'OUT has already been recorded for this employee and date.');
+            }
 
             return DailyAttendance::query()->updateOrCreate(
                 ['employee_auto_id' => $employee->id, 'attendance_date' => $date],
@@ -163,7 +173,85 @@ class AttendanceCalculationService
         });
     }
 
-    public function manualCheckOut(string $employeeId, string $date, string $outTime, ?int $actorId = null, ?int $breakMinutes = null): DailyAttendance
+    /**
+     * Calculate, but do not save, the OUT result for the confirmation modal.
+     *
+     * @param  list<int|string>  $employeeIds
+     * @return array{attendance_date: string, any_full_overtime: bool, employees: list<array<string, mixed>>}
+     */
+    public function previewCheckOuts(array $employeeIds, string $date, string $outTime, ?int $breakMinutes = null): array
+    {
+        $settings = AttendanceSetting::query()->where('name', 'default')->first();
+        $rows = DailyAttendance::query()
+            ->with('employee')
+            ->whereDate('attendance_date', $date)
+            ->whereIn('employee_auto_id', $employeeIds)
+            ->get()
+            ->keyBy('employee_auto_id');
+
+        $holidays = AttendanceHoliday::query()->whereDate('holiday_date', $date)->get();
+        $out = Carbon::parse($outTime);
+        $employees = [];
+        $anyFullOvertime = false;
+
+        foreach ($employeeIds as $employeeId) {
+            $row = $rows->get($employeeId);
+            $employee = $row?->employee;
+
+            $result = [
+                'employee_auto_id' => $row?->employee_auto_id ?? (int) $employeeId,
+                'employee_code' => $employee?->employee_code,
+                'name' => $employee?->name,
+                'first_punch_at' => $row?->first_punch_at,
+                'last_punch_at' => $out,
+                'worked_hours' => 0,
+                'overtime_threshold_hours' => 0,
+                'overtime_hours' => 0,
+                'approved_overtime_hours' => 0,
+                'full_overtime' => false,
+                'reason' => null,
+                'holiday_names' => [],
+                'error' => null,
+            ];
+
+            if (! $row || ! $row->first_punch_at) {
+                $employees[] = [...$result, 'error' => 'Record IN first before recording OUT.'];
+
+                continue;
+            }
+
+            if ($row->locked_at) {
+                $employees[] = [...$result, 'error' => 'Attendance record is locked.'];
+
+                continue;
+            }
+
+            if ($row->last_punch_at) {
+                $employees[] = [...$result, 'error' => 'OUT has already been recorded for this employee and date.'];
+
+                continue;
+            }
+
+            if ($out->lessThanOrEqualTo(Carbon::parse($row->first_punch_at))) {
+                $employees[] = [...$result, 'error' => 'OUT time must be later than IN time. Overnight shifts are not handled by this endpoint.'];
+
+                continue;
+            }
+
+            $calculation = $this->calculateCheckOut($row, $out, $breakMinutes, $settings, $holidays);
+            $anyFullOvertime = $anyFullOvertime || $calculation['full_overtime'];
+
+            $employees[] = [...$result, ...$calculation];
+        }
+
+        return [
+            'attendance_date' => $date,
+            'any_full_overtime' => $anyFullOvertime,
+            'employees' => $employees,
+        ];
+    }
+
+    public function manualCheckOut(string $employeeId, string $date, string $outTime, ?int $actorId = null, ?int $breakMinutes = null): array
     {
         $employee = Employee::query()->where('id', $employeeId)->firstOrFail();
         $settings = AttendanceSetting::query()->where('name', 'default')->first();
@@ -172,36 +260,90 @@ class AttendanceCalculationService
             $row = DailyAttendance::query()->where('employee_auto_id', $employee->id)
                 ->whereDate('attendance_date', $date)->lockForUpdate()->first();
 
-            if (!$row || !$row->first_punch_at) abort(422, 'Record IN first before recording OUT.');
-            if ($row->locked_at) abort(422, 'Attendance record is locked.');
-            if ($row->last_punch_at) abort(422, 'OUT has already been recorded for this employee and date.');
+            if (! $row || ! $row->first_punch_at) {
+                abort(422, 'Record IN first before recording OUT.');
+            }
+            if ($row->locked_at) {
+                abort(422, 'Attendance record is locked.');
+            }
+            if ($row->last_punch_at) {
+                abort(422, 'OUT has already been recorded for this employee and date.');
+            }
 
             $in = Carbon::parse($row->first_punch_at);
             $out = Carbon::parse($outTime);
-            if ($out->lessThanOrEqualTo($in)) abort(422, 'OUT time must be later than IN time. Overnight shifts are not handled by this endpoint.');
+            if ($out->lessThanOrEqualTo($in)) {
+                abort(422, 'OUT time must be later than IN time. Overnight shifts are not handled by this endpoint.');
+            }
 
-            $break = $breakMinutes ?? (int) ($row->break_minutes ?? $settings?->default_break_minutes ?? 60);
-            $gross = max(0, $in->diffInSeconds($out, false) / 3600);
-            $worked = max(0, $gross - ($break / 60));
-            $threshold = (float) ($row->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 8);
+            $holidays = AttendanceHoliday::query()->whereDate('holiday_date', $date)->get();
+            $calculation = $this->calculateCheckOut($row, $out, $breakMinutes, $settings, $holidays);
 
             $row->fill([
                 'source' => 'manual',
                 'status' => 'present',
                 'last_punch_at' => $out,
-                'break_minutes' => $break,
-                'gross_hours' => round($gross, 2),
-                'worked_hours' => round($worked, 2),
+                'break_minutes' => $calculation['break_minutes'],
+                'gross_hours' => $calculation['gross_hours'],
+                'worked_hours' => $calculation['worked_hours'],
                 'standard_work_hours' => $row->standard_work_hours ?? $settings?->standard_work_hours ?? 8,
-                'overtime_threshold_hours' => $threshold,
-                'overtime_hours' => round(max(0, $worked - $threshold), 2),
-                'approved_overtime_hours' => 0,
+                'overtime_threshold_hours' => $calculation['overtime_threshold_hours'],
+                'overtime_hours' => $calculation['overtime_hours'],
+                'approved_overtime_hours' => $calculation['approved_overtime_hours'],
                 'payable_day_fraction' => 1,
                 'entered_by_employee_auto_id' => $actorId ?? $row->entered_by_employee_auto_id,
             ])->save();
 
-            return $row->refresh();
+            return [
+                'attendance' => $row->refresh()->load('employee'),
+                'calculation' => $calculation,
+            ];
         });
+    }
+
+    /**
+     * Shared OUT math. Holiday and Friday work counts every worked hour as
+     * overtime and is auto-approved so payroll picks it up.
+     *
+     * @param  Collection<int, AttendanceHoliday>  $holidays
+     * @return array<string, mixed>
+     */
+    private function calculateCheckOut(DailyAttendance $row, Carbon $out, ?int $breakMinutes, ?AttendanceSetting $settings, Collection $holidays): array
+    {
+        $in = Carbon::parse($row->first_punch_at);
+        $break = $breakMinutes ?? (int) ($row->break_minutes ?? $settings?->default_break_minutes ?? 60);
+        $gross = max(0, $in->diffInSeconds($out, false) / 3600);
+        $worked = max(0, $gross - ($break / 60));
+        $threshold = (float) ($row->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 8);
+
+        $holidayNames = $holidays
+            ->filter(fn (AttendanceHoliday $holiday): bool => $holiday->project_id === null
+                || ($row->work_order_id !== null && (int) $holiday->project_id === (int) $row->work_order_id))
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        $isFriday = Carbon::parse($row->attendance_date)->isFriday();
+        $isHoliday = $holidayNames !== [];
+        $fullOvertime = $isFriday || $isHoliday;
+
+        return [
+            'break_minutes' => $break,
+            'gross_hours' => round($gross, 2),
+            'worked_hours' => round($worked, 2),
+            'overtime_threshold_hours' => $threshold,
+            'overtime_hours' => round($fullOvertime ? $worked : max(0, $worked - $threshold), 2),
+            'approved_overtime_hours' => round($fullOvertime ? $worked : 0, 2),
+            'payable_day_fraction' => 1,
+            'full_overtime' => $fullOvertime,
+            'reason' => match (true) {
+                $isFriday && $isHoliday => 'friday_holiday',
+                $isFriday => 'friday',
+                $isHoliday => 'holiday',
+                default => null,
+            },
+            'holiday_names' => $holidayNames,
+        ];
     }
 
     public function recalculateManual(array $data, int $employeeAutoId, ?int $actorEmployeeAutoId = null): DailyAttendance
@@ -209,8 +351,8 @@ class AttendanceCalculationService
         $settings = AttendanceSetting::query()->where('name', 'default')->first();
         $date = $data['attendance_date'];
 
-        $first = !empty($data['first_punch_at']) ? Carbon::parse($data['first_punch_at']) : null;
-        $last = !empty($data['last_punch_at']) ? Carbon::parse($data['last_punch_at']) : null;
+        $first = ! empty($data['first_punch_at']) ? Carbon::parse($data['first_punch_at']) : null;
+        $last = ! empty($data['last_punch_at']) ? Carbon::parse($data['last_punch_at']) : null;
         $breakMinutes = (int) ($data['break_minutes'] ?? $settings?->default_break_minutes ?? 60);
         $standardHours = (float) ($settings?->standard_work_hours ?? 8);
         $threshold = (float) ($settings?->overtime_threshold_hours ?? 8);
@@ -219,7 +361,7 @@ class AttendanceCalculationService
             ? $first->diffInSeconds($last, false) / 3600
             : 0;
         $worked = max(0, $gross - $breakMinutes / 60);
-        $status = $data['status'] ?? (($first && $last && !$first->equalTo($last)) ? 'present' : 'incomplete');
+        $status = $data['status'] ?? (($first && $last && ! $first->equalTo($last)) ? 'present' : 'incomplete');
 
         return DB::transaction(function () use (
             $data,
@@ -263,7 +405,7 @@ class AttendanceCalculationService
             ];
 
             if ($existing) {
-                \App\Models\AttendanceAdjustment::query()->create([
+                AttendanceAdjustment::query()->create([
                     'daily_attendance_id' => $existing->id,
                     'requested_by_employee_auto_id' => $actorEmployeeAutoId,
                     'old_values' => $existing->only([
@@ -335,7 +477,7 @@ class AttendanceCalculationService
 
                     // Exclude holidays and weekly off days from scheduled
                     // working days. Incomplete records remain reviewable.
-                    if (!in_array($status, ['holiday', 'weekly_off'])) {
+                    if (! in_array($status, ['holiday', 'weekly_off'])) {
                         $workingDays++;
                     }
 
@@ -402,24 +544,24 @@ class AttendanceCalculationService
         });
     }
 
-
-
-    public function getDailyAttendancePunchOutPendingEmployees(array $employeeIds=[], string $date, string $workOrderId = null){
-         $query = DailyAttendance::query()
+    public function getDailyAttendancePunchOutPendingEmployees(array $employeeIds, string $date, ?string $workOrderId = null)
+    {
+        $query = DailyAttendance::query()
             ->whereDate('attendance_date', $date)
             ->where('status', 'present')
             ->whereNull('last_punch_at')
-            ->with('employee'); 
-        
-        if (!empty($employeeIds)) {
+            ->with('employee');
+
+        if (! empty($employeeIds)) {
             $query->whereHas('employee', function ($q) use ($employeeIds) {
                 $q->whereIn('employee_code', $employeeIds);
             });
-        } 
-        if($workOrderId){
+        }
+        if ($workOrderId) {
             $query->where('work_order_id', $workOrderId);
-        }     
-        // returns a collection of Employee models by plucking the 'employee' relationship from the DailyAttendance records 
+        }
+
+        // returns a collection of Employee models by plucking the 'employee' relationship from the DailyAttendance records
         return $query->get()
             ->pluck('employee');
     }

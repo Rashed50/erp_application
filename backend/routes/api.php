@@ -72,6 +72,7 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::get('/get-employees-for-attendance-out', [AttendanceController::class, 'getEmployeesForAttendanceOUT']);
 
     Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('permission:attendance.check_in');
+    Route::post('/check-out/preview', [AttendanceController::class, 'previewCheckOut'])->middleware('permission:attendance.check_out');
     Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('permission:attendance.check_out');
 
     // Holiday catalog managed from Settings > Other Settings. It lives under

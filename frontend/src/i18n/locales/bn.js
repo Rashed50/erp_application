@@ -1553,6 +1553,20 @@ export default {
         'The holidays are fetched from the OfficeHolidays feed. Review the preview before importing; verify moon-sighting dates against the official gazette.': 'ছুটিগুলো OfficeHolidays ফিড থেকে আনা হয়। আমদানির আগে প্রিভিউ দেখে নিন; চাঁদ দেখার ভিত্তিতে নির্ধারিত তারিখগুলো সরকারি গেজেটের সাথে মিলিয়ে নিন।',
         'Failed to fetch the holiday feed.': 'ছুটির ফিড আনা যায়নি।',
         'Failed to sync holidays.': 'ছুটি সিঙ্ক করা যায়নি।',
+
+        // Attendance OUT preview
+        'Confirm Attendance OUT': 'উপস্থিতি আউট নিশ্চিত করুন',
+        'Full overtime day': 'সম্পূর্ণ ওভারটাইম দিন',
+        'All worked hours on flagged days are credited as overtime.': 'চিহ্নিত দিনে সম্পূর্ণ কর্মঘণ্টা ওভারটাইম হিসেবে গণনা করা হবে।',
+        'No holiday or Friday detected; normal overtime rules apply.': 'কোনো ছুটি বা শুক্রবার পাওয়া যায়নি; স্বাভাবিক ওভারটাইম নিয়ম প্রযোজ্য।',
+        'Worked hours': 'কর্মঘণ্টা',
+        'Overtime to credit': 'প্রদেয় ওভারটাইম',
+        'Friday': 'শুক্রবার',
+        'Confirm & save': 'নিশ্চিত করে সংরক্ষণ করুন',
+        'Failed to preview Attendance OUT.': 'উপস্থিতি আউটের প্রিভিউ তৈরি করা যায়নি।',
+        'Attendance Date': 'উপস্থিতির তারিখ',
+        'IN Time': 'ইন সময়',
+        'OUT Time': 'আউট সময়',
     },
 
    

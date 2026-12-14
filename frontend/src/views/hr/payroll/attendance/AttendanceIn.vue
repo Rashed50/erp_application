@@ -42,14 +42,16 @@
 
             <!-- Work Order & Status & IN Time Selection Row -->
             <div v-if="employeesList.length" class="row g-3 align-items-center mb-3">
-                <div class="col-md-3">
+                <div :class="showStatus ? 'col-md-3' : 'col-md-4'">
                     <div class="d-flex align-items-center gap-2">
                         <label class="mb-0 text-nowrap">{{ $t('IN Time:') }}</label>
-                        <input type="datetime-local" class="form-control" v-model="actionForm.first_punch_at" />
+                        <input type="datetime-local" class="form-control punch-input"
+                            v-model="actionForm.first_punch_at" />
                     </div>
                 </div>
 
-                <div class="col-md-3">
+                <!-- Status is hidden for now; the request still sends 'present'. -->
+                <div v-if="showStatus" class="col-md-3">
                     <div class="d-flex align-items-center gap-2">
                         <label class="mb-0 text-nowrap">{{ $t('Status:') }}</label>
                         <select class="form-select" v-model="actionForm.status">
@@ -67,7 +69,7 @@
                 </div>
 
                 <!-- Searchable Dropdown for Work Order -->
-                <div class="col-md-3">
+                <div :class="showStatus ? 'col-md-3' : 'col-md-5'">
                     <v-autocomplete v-model="actionForm.work_order_id" :items="workOrders" item-title="work_order_no"
                         item-value="id" :label="$t('Select Work Order')" density="compact" variant="outlined"
                         hide-details clearable></v-autocomplete>
@@ -150,6 +152,9 @@ export default {
             loading: false,
             submitting: false,
             hasSearched: false,
+            // Hide the Status field temporarily; the API still requires a
+            // status, so actionForm.status keeps its 'present' default.
+            showStatus: false,
 
             employeesList: [],
             workOrders: [], 
@@ -336,3 +341,12 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+/* Inputs keep an intrinsic minimum width; without this the datetime field
+   overflows its flex row and runs into the Work Order field. */
+.punch-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+</style>

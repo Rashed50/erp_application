@@ -69,7 +69,7 @@
                     </span>
 
                     <v-btn class="text-none text-white" color="red-darken-3" rounded="0" variant="flat" size="small"
-                        :disabled="!selectedEmployeeIds.length" :loading="submitting" @click="submitBatchOut">
+                        :disabled="!selectedEmployeeIds.length" :loading="previewing" @click="submitBatchOut">
                         <i class="fa-solid fa-check me-1"></i> {{ $t('Submit') }} ({{ selectedEmployeeIds.length }})
                     </v-btn>
                 </div>
@@ -126,12 +126,82 @@
                 </v-table>
             </div>
         </v-card>
+
+        <!-- Pre-save preview: holiday/Friday overtime -->
+        <v-dialog v-model="previewDialog" max-width="820" persistent>
+            <v-card>
+                <v-card-title class="bg-blue-darken-4 text-white px-4 py-3">
+                    {{ $t('Confirm Attendance OUT') }}
+                </v-card-title>
+                <v-card-text class="pt-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <strong>{{ $t('Attendance Date') }}:</strong> {{ searchedDate }}
+                        </div>
+                        <span v-if="preview?.any_full_overtime" class="badge bg-warning text-dark">
+                            {{ $t('Full overtime day') }}
+                        </span>
+                    </div>
+
+                    <p v-if="preview?.any_full_overtime" class="small text-muted mb-3">
+                        {{ $t('All worked hours on flagged days are credited as overtime.') }}
+                    </p>
+                    <p v-else class="small text-muted mb-3">
+                        {{ $t('No holiday or Friday detected; normal overtime rules apply.') }}
+                    </p>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{{ $t('Employee ID') }}</th>
+                                    <th>{{ $t('Name') }}</th>
+                                    <th>{{ $t('IN Time') }}</th>
+                                    <th>{{ $t('OUT Time') }}</th>
+                                    <th class="text-end">{{ $t('Worked hours') }}</th>
+                                    <th class="text-end">{{ $t('Overtime to credit') }}</th>
+                                    <th>{{ $t('Reason') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, index) in (preview?.employees ?? [])" :key="index">
+                                    <td>{{ row.employee_code || row.employee_auto_id }}</td>
+                                    <td>{{ row.name || '-' }}</td>
+                                    <td>{{ timeOnly(row.first_punch_at) }}</td>
+                                    <td>{{ timeOnly(row.last_punch_at) }}</td>
+                                    <td class="text-end">{{ row.error ? '-' : row.worked_hours }}</td>
+                                    <td class="text-end">
+                                        <span :class="row.full_overtime ? 'badge bg-warning text-dark' : ''">
+                                            {{ row.error ? '-' : row.overtime_hours }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span v-if="row.error" class="text-danger small">{{ row.error }}</span>
+                                        <span v-else-if="row.reason" class="small">{{ reasonLabel(row) }}</span>
+                                        <span v-else class="text-muted small">-</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </v-card-text>
+                <v-card-actions class="px-4 pb-3">
+                    <v-spacer></v-spacer>
+                    <v-btn variant="text" class="text-none" :disabled="confirming" @click="closePreview">
+                        {{ $t('Cancel') }}
+                    </v-btn>
+                    <v-btn color="red-darken-3" variant="flat" class="text-none text-white" :loading="confirming"
+                        :disabled="confirming || hasPreviewErrors" @click="confirmCheckOut">
+                        <i class="fa-solid fa-check me-1"></i> {{ $t('Confirm & save') }}
+                    </v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
     </div>
 </template>
 
 <script>
 import axios from 'axios';
-import Swal from 'sweetalert2';
 import { toast } from 'vue3-toastify';
 import { t } from '@/i18n';
 
@@ -144,12 +214,17 @@ export default {
 
         return {
             loading: false,
-            submitting: false,
             hasSearched: false,
 
             employeesList: [],
             selectedEmployeeIds: [],
             searchedDate: '',
+
+            // Pre-save preview modal for holiday/Friday overtime.
+            previewDialog: false,
+            preview: null,
+            previewing: false,
+            confirming: false,
 
             filters: {
                 date: today,
@@ -172,6 +247,10 @@ export default {
                     this.selectedEmployeeIds.includes(emp.emp_auto_id)
                 )
             );
+        },
+
+        hasPreviewErrors() {
+            return (this.preview?.employees ?? []).some(row => !!row.error);
         }
     },
 
@@ -291,34 +370,67 @@ export default {
                 return;
             }
 
-            const confirm = await Swal.fire({
-                title: t('Submit Attendance OUT?'),
-                text: t('{count} employee(s) on {date}', {
-                    count: this.selectedEmployeeIds.length,
-                    date: this.searchedDate
-                }),
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: t('Yes, submit')
-            });
-            if (!confirm.isConfirmed) return;
+            await this.loadPreview();
+        },
 
-            this.submitting = true;
+        buildOutPayload() {
+            const punch = this.actionForm.last_punch_at;
+            const formattedPunch =
+                punch.replace('T', ' ') + (punch.length === 16 ? ':00' : '');
+
+            return {
+                ids: this.selectedEmployeeIds,
+                attendance_date: this.searchedDate,
+                shift_id: this.filters.shift_id || null,
+                last_punch_at: formattedPunch,
+                status: this.actionForm.status
+            };
+        },
+
+        async loadPreview() {
+            this.previewing = true;
 
             try {
-                const punch = this.actionForm.last_punch_at;
-                const formattedPunch =
-                    punch.replace('T', ' ') + (punch.length === 16 ? ':00' : '');
+                const response = await axios.post('/api/attendance/check-out/preview', this.buildOutPayload());
+                this.preview = response.data?.data ?? null;
 
-                const response = await axios.post('/api/attendance/check-out', {
-                    ids: this.selectedEmployeeIds,
-                    attendance_date: this.searchedDate,
-                    shift_id: this.filters.shift_id || null,
-                    last_punch_at: formattedPunch,
-                    status: this.actionForm.status
-                });
+                if (!this.preview) {
+                    toast.error(t('Failed to preview Attendance OUT.'));
+                    return;
+                }
+
+                this.previewDialog = true;
+            } catch (error) {
+                console.error('Attendance OUT preview error:', error);
+
+                const errors = error.response?.data?.errors;
+                toast.error(
+                    errors
+                        ? Object.values(errors).flat().join(' ')
+                        : (error.response?.data?.message || t('Failed to preview Attendance OUT.'))
+                );
+            } finally {
+                this.previewing = false;
+            }
+        },
+
+        closePreview() {
+            if (this.confirming) return;
+
+            this.previewDialog = false;
+            this.preview = null;
+        },
+
+        async confirmCheckOut() {
+            this.confirming = true;
+
+            try {
+                const response = await axios.post('/api/attendance/check-out', this.buildOutPayload());
 
                 toast.success(response.data?.message || t('Attendance OUT saved successfully!'));
+
+                this.previewDialog = false;
+                this.preview = null;
                 await this.fetchEmployees();
             } catch (error) {
                 console.error('Attendance OUT API Error:', error);
@@ -330,8 +442,35 @@ export default {
                         : (error.response?.data?.message || t('Failed to save Attendance OUT.'))
                 );
             } finally {
-                this.submitting = false;
+                this.confirming = false;
             }
+        },
+
+        timeOnly(value) {
+            if (!value) return '-';
+
+            const match = String(value).match(/(\d{2}):(\d{2})/);
+            if (!match) return '-';
+
+            let hour = parseInt(match[1], 10);
+            const period = hour >= 12 ? 'PM' : 'AM';
+            hour = hour % 12 || 12;
+
+            return `${String(hour).padStart(2, '0')}:${match[2]} ${period}`;
+        },
+
+        reasonLabel(row) {
+            const parts = [];
+
+            if (row.reason === 'friday' || row.reason === 'friday_holiday') {
+                parts.push(t('Friday'));
+            }
+
+            if ((row.reason === 'holiday' || row.reason === 'friday_holiday') && row.holiday_names?.length) {
+                parts.push(row.holiday_names.join(', '));
+            }
+
+            return parts.join(' · ') || '-';
         }
     }
 };

@@ -202,5 +202,19 @@ export default {
         'The holidays are fetched from the OfficeHolidays feed. Review the preview before importing; verify moon-sighting dates against the official gazette.': 'The holidays are fetched from the OfficeHolidays feed. Review the preview before importing; verify moon-sighting dates against the official gazette.',
         'Failed to fetch the holiday feed.': 'Failed to fetch the holiday feed.',
         'Failed to sync holidays.': 'Failed to sync holidays.',
+
+        // Attendance OUT preview
+        'Confirm Attendance OUT': 'Confirm Attendance OUT',
+        'Full overtime day': 'Full overtime day',
+        'All worked hours on flagged days are credited as overtime.': 'All worked hours on flagged days are credited as overtime.',
+        'No holiday or Friday detected; normal overtime rules apply.': 'No holiday or Friday detected; normal overtime rules apply.',
+        'Worked hours': 'Worked hours',
+        'Overtime to credit': 'Overtime to credit',
+        'Friday': 'Friday',
+        'Confirm & save': 'Confirm & save',
+        'Failed to preview Attendance OUT.': 'Failed to preview Attendance OUT.',
+        'Attendance Date': 'Attendance Date',
+        'IN Time': 'IN Time',
+        'OUT Time': 'OUT Time',
     },
 }
