@@ -2,6 +2,7 @@
 
 use App\Models\AccountTransaction;
 use App\Models\ChartOfAccount;
+use App\Models\ConcernCompany;
 use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\InventoryUnit;
@@ -654,5 +655,37 @@ describe('previous advance adjustment', function () {
         approvePending();
         expect((float) $sale->fresh()->previous_advance_amount)->toBe(0.0)
             ->and($sale->fresh()->previous_advance_purpose)->toBeNull();
+    });
+});
+
+describe('header fields', function () {
+    it('stores the concern company, subject and signer', function () {
+        $customer = Customer::factory()->create();
+        $concern = ConcernCompany::create([
+            'name' => 'SN Engineering Works',
+            'address' => 'Gazipur',
+            'email' => 'info@example.test',
+            'phone' => '01700000000',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/sales', salePayload($customer->id, [
+                'concern_company_id' => $concern->id,
+                'subject' => 'Tank supply',
+                'signature_by' => 'MD. Sohel Rana',
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('data.concern_company_id', $concern->id)
+            ->assertJsonPath('data.concern_company_name', 'SN Engineering Works')
+            ->assertJsonPath('data.subject', 'Tank supply')
+            ->assertJsonPath('data.signature_by', 'MD. Sohel Rana');
+
+        $this->assertDatabaseHas('sales', [
+            'customer_id' => $customer->id,
+            'concern_company_id' => $concern->id,
+            'subject' => 'Tank supply',
+            'signature_by' => 'MD. Sohel Rana',
+        ]);
     });
 });

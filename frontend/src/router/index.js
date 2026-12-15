@@ -763,6 +763,16 @@ const routes = [
             },
 
             {
+                path: 'other-settings',
+                name: 'admin_other_settings',
+                component: () => import('@/views/settings/OtherSettings.vue'),
+                meta: {
+                    title: 'Other Settings',
+                    permissions: ['settings.update']
+                }
+            },
+
+            {
                 path: 'profile',
                 name: 'admin_profile',
                 component: () => import('@/views/Profile.vue'),

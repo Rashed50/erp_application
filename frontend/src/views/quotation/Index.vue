@@ -18,6 +18,11 @@
                         :variant="activeView === view.key ? 'flat' : 'outlined'" rounded="0" @click="setView(view.key)">
                         <i class="fa-solid me-1" :class="view.icon"></i> {{ $t(view.label) }}
                     </v-btn>
+                    <v-btn v-if="can(['settings.update'])" class="text-none" color="blue-grey-darken-2"
+                        variant="outlined" rounded="0" @click="termsOpen = true">
+                        <i class="fa-solid fa-file-contract me-1"></i>
+                        {{ $t('Quotation T&C') }}
+                    </v-btn>
                 </div>
             </div>
 
@@ -146,6 +151,12 @@
             -->
         </div>
     </div>
+
+    <v-dialog v-model="termsOpen" max-width="1000">
+        <div style="max-height: 90vh; overflow-y: auto;">
+            <TermsSetting closable @close="termsOpen = false" />
+        </div>
+    </v-dialog>
 </template>
 
 <script setup>
@@ -159,9 +170,11 @@ import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
 import { printQuotation } from '@/helpers/printQuotation';
 import { useSettingStore } from '@/stores/settings';
+import { usePermission } from '@/composables/usePermission';
 import { t } from '@/i18n';
 
 import AddQuotationForm from './Add.vue';
+import TermsSetting from '@/views/settings/TermsSetting.vue';
 
 // One entry per view. `key` decides which component is shown.
 const views = [
@@ -174,6 +187,9 @@ const views = [
 const headerViews = computed(() => views.filter((view) => view.key !== 'list'));
 
 const activeView = ref('list');
+const termsOpen = ref(false);
+
+const { can } = usePermission();
 
 const currentView = computed(() => views.find((view) => view.key === activeView.value) ?? views[0]);
 

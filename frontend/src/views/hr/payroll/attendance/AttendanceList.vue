@@ -48,8 +48,8 @@
                             <th>{{ $t('Name') }}</th>
                             <th>{{ $t('Date') }}</th>
                             <th>{{ $t('Status') }}</th>
-                            <th>{{ $t('IN Time') }}</th>
-                            <th>{{ $t('OUT Time') }}</th>
+                            <th>{{ $t('IN Time — OUT Time') }}</th>
+                            <th class="text-end">{{ $t('Overtime Hours') }}</th>
                             <th class="text-center" width="120">{{ $t('Action') }}</th>
                         </tr>
                     </thead>
@@ -76,8 +76,8 @@
                                     {{ item.status ? item.status.replace('_', ' ') : '-' }}
                                 </span>
                             </td>
-                            <td>{{ timeOnly(item.first_punch_at) }}</td>
-                            <td>{{ timeOnly(item.last_punch_at) }}</td>
+                            <td>{{ timeOnly(item.first_punch_at) }} — {{ timeOnly(item.last_punch_at) }}</td>
+                            <td class="text-end">{{ overtimeHours(item.overtime_hours) }}</td>
                             <td class="text-center">
                                 <v-btn class="me-1" color="blue-darken-3" icon size="x-small" variant="tonal"
                                     :title="$t('Edit')" @click="openEdit(item)">
@@ -257,6 +257,12 @@ export default {
             hour = hour % 12 || 12;
 
             return `${String(hour).padStart(2, '0')}:${match[2]} ${period}`;
+        },
+
+        overtimeHours(value) {
+            const hours = Number(value ?? 0);
+
+            return Number.isFinite(hours) ? parseFloat(hours.toFixed(2)) : 0;
         },
 
         toInput(value) {

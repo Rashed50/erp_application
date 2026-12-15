@@ -18,11 +18,13 @@ use App\Http\Controllers\Api\Asset\MaterialRequestController;
 use App\Http\Controllers\Api\Asset\PurchaseOrderController;
 use App\Http\Controllers\Api\Attendance\AdmsController;
 use App\Http\Controllers\Api\Attendance\AttendanceController;
+use App\Http\Controllers\Api\Attendance\AttendanceHolidayController;
 use App\Http\Controllers\Api\Attendance\AttendanceLogController;
 use App\Http\Controllers\Api\Attendance\AttendancePeriodController;
 use App\Http\Controllers\Api\Attendance\AttendanceReportController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CashWithdrawController;
+use App\Http\Controllers\Api\ChallanController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\CompanySettingController;
 use App\Http\Controllers\Api\ConcernCompanyController;
@@ -71,7 +73,19 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::get('/get-employees-for-attendance-out', [AttendanceController::class, 'getEmployeesForAttendanceOUT']);
 
     Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('permission:attendance.check_in');
+    Route::post('/check-out/preview', [AttendanceController::class, 'previewCheckOut'])->middleware('permission:attendance.check_out');
     Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('permission:attendance.check_out');
+
+    // Holiday catalog managed from Settings > Other Settings. It lives under
+    // /attendance because the data feeds attendance/overtime calculations.
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::get('/holidays', [AttendanceHolidayController::class, 'index']);
+        Route::post('/holidays', [AttendanceHolidayController::class, 'store']);
+        Route::post('/holidays/sync/preview', [AttendanceHolidayController::class, 'syncPreview']);
+        Route::post('/holidays/sync', [AttendanceHolidayController::class, 'sync']);
+        Route::put('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'update']);
+        Route::delete('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'destroy']);
+    });
 
     Route::post('/process-logs', [AttendanceController::class, 'processLogs']);
     Route::get('/logs', [AttendanceLogController::class, 'index']);
@@ -196,7 +210,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // The purchase and income/expense forms tag entries with any work order.
     Route::get('/work-orders/options', [WorkOrderController::class, 'options'])
         ->name('work-orders.options')
-        ->middleware('permission:work-orders.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update|account-reports.view');
+        ->middleware('permission:work-orders.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update|account-reports.view|settings.update');
 
     Route::apiResource('work-orders', WorkOrderController::class)
         ->middlewareFor(['index', 'show'], 'permission:work-orders.view')
@@ -321,6 +335,24 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sales/{sale}/payments', [SalePaymentController::class, 'store'])
         ->name('sales.payments.store')
         ->middleware('permission:sale-payments.create');
+
+    // Delivery challans: a draft from the sale form, or a snapshot of a sale.
+    Route::post('/challans', [ChallanController::class, 'store'])
+        ->name('challans.store')
+        ->middleware('permission:sales.create');
+    Route::post('/sales/{sale}/challans', [ChallanController::class, 'storeForSale'])
+        ->name('sales.challans.store')
+        ->middleware('permission:sales.create');
+    Route::middleware('permission:sales.view|sales.create')->group(function () {
+        Route::get('/challans', [ChallanController::class, 'index'])->name('challans.index');
+        Route::get('/challans/{challan}', [ChallanController::class, 'show'])
+            ->whereNumber('challan')
+            ->name('challans.show');
+    });
+    Route::delete('/challans/{challan}', [ChallanController::class, 'destroy'])
+        ->whereNumber('challan')
+        ->name('challans.destroy')
+        ->middleware('permission:sales.delete');
 
     Route::get('/account-types', [AccountTypeController::class, 'index'])
         ->name('account-types.index')

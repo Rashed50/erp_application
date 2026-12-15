@@ -35,7 +35,7 @@ class SaleService
 
     public function find(Sale $sale): Sale
     {
-        return $sale->load(['items.unit', 'customer', 'workOrder', 'creator:id,name']);
+        return $sale->load(['items.unit', 'customer', 'workOrder', 'concernCompany', 'creator:id,name']);
     }
 
     /**
@@ -62,8 +62,11 @@ class SaleService
             $sale = Sale::create([
                 'customer_id' => $data['customer_id'],
                 'work_order_id' => $data['work_order_id'] ?? null,
+                'concern_company_id' => $data['concern_company_id'] ?? null,
                 'invoice_number' => $data['invoice_number'],
                 'description' => $data['description'] ?? null,
+                'subject' => $data['subject'] ?? null,
+                'signature_by' => $data['signature_by'] ?? null,
                 'issue_date' => $data['issue_date'],
                 'due_date' => $data['due_date'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -80,7 +83,7 @@ class SaleService
 
             $sale->items()->createMany($totals['items']);
 
-            return $sale->load(['items.unit', 'customer', 'workOrder']);
+            return $sale->load(['items.unit', 'customer', 'workOrder', 'concernCompany']);
         });
     }
 
@@ -143,7 +146,7 @@ class SaleService
 
             $this->unpost($sale);
 
-            return $sale->load(['items.unit', 'customer', 'workOrder']);
+            return $sale->load(['items.unit', 'customer', 'workOrder', 'concernCompany']);
         });
     }
 
@@ -180,7 +183,7 @@ class SaleService
                 $sale->update(['customer_transaction_id' => $transaction->id]);
             }
 
-            return $sale->load(['items.unit', 'customer', 'workOrder']);
+            return $sale->load(['items.unit', 'customer', 'workOrder', 'concernCompany']);
         });
     }
 
@@ -301,7 +304,7 @@ class SaleService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            return $sale->load(['items.unit', 'customer', 'workOrder']);
+            return $sale->load(['items.unit', 'customer', 'workOrder', 'concernCompany']);
         });
     }
 
