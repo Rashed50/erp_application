@@ -159,7 +159,7 @@
                                     <th>{{ $t('IN Time') }}</th>
                                     <th>{{ $t('OUT Time') }}</th>
                                     <th class="text-end">{{ $t('Worked hours') }}</th>
-                                    <th class="text-end">{{ $t('Overtime Hours') }}</th>
+                                    <th class="text-end">{{ $t('OT(h)') }}</th>
                                     <th>{{ $t('Reason') }}</th>
                                 </tr>
                             </thead>

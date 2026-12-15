@@ -964,6 +964,8 @@ export default {
         'Shift:': 'শিফট',
         'Absent Days': 'অনুপস্থিতির দিন',
         'Overtime Hours': 'ওভারটাইম ঘণ্টা',
+        'Basic Hour': 'বেসিক ঘণ্টা',
+        'OT(h)': 'ওটি(ঘ)',
         'Other Addition': 'অন্যান্য সংযোজন',
         'Other Deduction': 'অন্যান্য কর্তন',
         'Failed to load the work record.': 'কাজের রেকর্ড লোড করা যায়নি।',

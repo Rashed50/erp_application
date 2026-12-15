@@ -212,6 +212,8 @@ export default {
         'No holiday or Friday detected; normal overtime rules apply.': 'No holiday or Friday detected; normal overtime rules apply.',
         'Worked hours': 'Worked hours',
         'Overtime Hours': 'Overtime Hours',
+        'Basic Hour': 'Basic Hour',
+        'OT(h)': 'OT(h)',
         'Friday': 'Friday',
         'Confirm & save': 'Confirm & save',
         'Failed to preview Attendance OUT.': 'Failed to preview Attendance OUT.',
