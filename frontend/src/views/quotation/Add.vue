@@ -334,8 +334,8 @@
                                 variant="flat" :disabled="isSubmitting" :loading="isSubmitting">
                                 {{ $t('Submit') }}
                             </v-btn>
-                            <v-btn type="button" class="text-none text-white" color="orange-darken-3" rounded="0"
-                                variant="flat" :disabled="isSubmitting" @click="handleGenerateChallan">
+                            <v-btn type="button" class="text-none" color="blue-darken-4" rounded="0"
+                                variant="outlined" :disabled="isSubmitting" @click="handleGenerateChallan">
                                 {{ $t('Generate Challan') }}
                             </v-btn>
                             <v-btn type="button" class="text-none" color="grey-lighten-2" rounded="0" variant="flat"
