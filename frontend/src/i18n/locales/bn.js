@@ -83,7 +83,7 @@ export default {
         supplierBalances: 'সরবরাহকারীর বকেয়া ব্যালেন্স',
         settings: 'সেটিংস',
         defaultSettings: 'ডিফল্ট সেটিংস',
-        otherSettings: 'অন্যান্য সেটিংস',
+        otherSettings: 'অ্যাট. সেটিংস',
         quotation: 'সেটিংস',
         quotation: 'Quotation',
         quotationList: 'Search Quotation',
@@ -1527,8 +1527,8 @@ export default {
         'Expense By:': 'ব্যয়কারী:',
         'Expense / Received By': 'ব্যয়কারী / গ্রহণকারী',
 
-        // Settings > Other Settings > Set Holidays
-        'Other Settings': 'অন্যান্য সেটিংস',
+        // Settings > Attendance Settings > Set Holidays
+        'Attendance Settings': 'উপস্থিতি সেটিংস',
         'Set Holidays': 'ছুটির দিন নির্ধারণ',
         'Add Holiday': 'ছুটি যোগ করুন',
         'Edit Holiday': 'ছুটি সম্পাদনা করুন',
@@ -1553,7 +1553,7 @@ export default {
         'Delete holiday "{name}"?': '"{name}" ছুটিটি ডিলিট করবেন?',
         'Failed to delete holiday.': 'ছুটি ডিলিট করা যায়নি।',
 
-        // Settings > Other Settings > Set Holidays > Online sync
+        // Settings > Attendance Settings > Set Holidays > Online sync
         'Sync from Online': 'অনলাইন থেকে সিঙ্ক করুন',
         'Sync Holidays from Online': 'অনলাইন থেকে ছুটি সিঙ্ক করুন',
         'Year to sync': 'সিঙ্ক করার বছর',

@@ -88,7 +88,7 @@ export default {
         logout: 'Logout',
         settings: 'Settings',
         defaultSettings: 'Default Settings',
-        otherSettings: 'Other Settings',
+        otherSettings: 'Att. Settings',
     },
 
     auth: {
@@ -152,8 +152,8 @@ export default {
         'Delete concern company "{name}"?': 'Delete concern company "{name}"?',
         'These are the companies that appear in the "Quotation For" dropdown on quotations.': 'These are the companies that appear in the "Quotation For" dropdown on quotations.',
 
-        // Settings > Other Settings > Set Holidays
-        'Other Settings': 'Other Settings',
+        // Settings > Attendance Settings > Set Holidays
+        'Attendance Settings': 'Attendance Settings',
         'Set Holidays': 'Set Holidays',
         'Add Holiday': 'Add Holiday',
         'Edit Holiday': 'Edit Holiday',
@@ -189,7 +189,7 @@ export default {
         'Failed to delete holiday.': 'Failed to delete holiday.',
         'Close': 'Close',
 
-        // Settings > Other Settings > Set Holidays > Online sync
+        // Settings > Attendance Settings > Set Holidays > Online sync
         'Sync from Online': 'Sync from Online',
         'Sync Holidays from Online': 'Sync Holidays from Online',
         'Year to sync': 'Year to sync',

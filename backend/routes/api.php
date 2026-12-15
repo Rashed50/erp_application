@@ -75,7 +75,7 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::post('/check-out/preview', [AttendanceController::class, 'previewCheckOut'])->middleware('permission:attendance.check_out');
     Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('permission:attendance.check_out');
 
-    // Holiday catalog managed from Settings > Other Settings. It lives under
+    // Holiday catalog managed from Settings > Attendance Settings. It lives under
     // /attendance because the data feeds attendance/overtime calculations.
     Route::middleware('permission:settings.update')->group(function () {
         Route::get('/holidays', [AttendanceHolidayController::class, 'index']);

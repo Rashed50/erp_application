@@ -767,7 +767,7 @@ const routes = [
                 name: 'admin_other_settings',
                 component: () => import('@/views/settings/OtherSettings.vue'),
                 meta: {
-                    title: 'Other Settings',
+                    title: 'Attendance Settings',
                     permissions: ['settings.update']
                 }
             },
