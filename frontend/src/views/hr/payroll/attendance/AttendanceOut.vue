@@ -84,6 +84,7 @@
                             <th>{{ $t('Name') }}</th>
                             <th>{{ $t('Shift') }}</th>
                             <th>{{ $t('Attendance Date') }}</th>
+                            <th>{{ $t('IN Time') }}</th>
                             <th>{{ $t('Status') }}</th>
                             <th class="text-center" width="80">
                                 <input type="checkbox" class="form-check-input" :checked="allSelected"
@@ -95,11 +96,11 @@
 
                     <tbody>
                         <tr v-if="loading">
-                            <td colspan="7" class="text-center py-3">{{ $t('Loading employees...') }}</td>
+                            <td colspan="8" class="text-center py-3">{{ $t('Loading employees...') }}</td>
                         </tr>
 
                         <tr v-else-if="!employeesList.length">
-                            <td colspan="7" class="text-center text-muted py-3">
+                            <td colspan="8" class="text-center text-muted py-3">
                                 {{ $t('No attendance records found.') }}
                             </td>
                         </tr>
@@ -110,6 +111,7 @@
                             <td>{{ emp.name || '-' }}</td>
                             <td>{{ emp.shift?.name || emp.shift_name || '-' }}</td>
                             <td>{{ searchedDate }}</td>
+                            <td>{{ timeOnly(emp.attendance?.first_punch_at) }}</td>
                             <td>
                                 <span v-if="emp.attendance?.status" :class="statusClass(emp.attendance.status)"
                                     class="text-capitalize">
