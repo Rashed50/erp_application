@@ -224,28 +224,16 @@ export default {
         // Delivery challan
         'Generate Challan': 'Generate Challan',
         'Challan': 'Challan',
-        'Failed to create challan.': 'Failed to create challan.',
+        'Challan Print': 'Challan Print',
 
         // Sale header fields
-        'Concern Company:': 'Concern Company:',
         'Select Company': 'Select Company',
         'Subject:': 'Subject:',
         'Signature By:': 'Signature By:',
         'Select Employee': 'Select Employee',
 
-        // Challan history
-        'Previous Challans': 'Previous Challans',
-        'Challan No': 'Challan No',
-        'Search challans': 'Search challans',
-        'Draft': 'Draft',
         'Sale': 'Sale',
         'Print': 'Print',
-        'No challans found.': 'No challans found.',
-        'Failed to load challans.': 'Failed to load challans.',
-        'Failed to delete challan.': 'Failed to delete challan.',
-        'Delete challan {number}?': 'Delete challan {number}?',
-        'This action is permanent and cannot be undone.': 'This action is permanent and cannot be undone.',
-        'Yes, delete permanently': 'Yes, delete permanently',
         'Quotation T&C': 'Quotation T&C',
     },
 }

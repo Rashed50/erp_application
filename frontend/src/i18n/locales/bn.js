@@ -694,7 +694,7 @@ export default {
         'Delete the term "{text}"? Quotations that already include it keep the printed text.': 'শর্ত "{text}" ডিলিট করবেন? যে কোটেশনে এটি আগে থেকেই আছে সেগুলোতে প্রিন্ট হওয়া লেখাটি থাকবে।',
         'e.g. Payment must be made within 30 days of the invoice date.': 'যেমন: ইনভয়েস তারিখের ৩০ দিনের মধ্যে পেমেন্ট করতে হবে।',
         'Choose the terms to print on this quotation.': 'এই কোটেশনে যে শর্তগুলো প্রিন্ট হবে সেগুলো নির্বাচন করুন।',
-        'Back to Quotation List': 'কোটেশন তালিকায় ফিরে যান',
+        'Back': 'ফিরে যান',
         'selected': 'নির্বাচিত',
         'Select all': 'সব নির্বাচন করুন',
         'Clear': 'মুছুন',
@@ -1586,24 +1586,13 @@ export default {
         // Delivery challan
         'Generate Challan': 'চালান তৈরি করুন',
         'Challan': 'চালান',
-        'Failed to create challan.': 'চালান তৈরি করা যায়নি।',
+        'Challan Print': 'চালান প্রিন্ট',
 
         // Sale header fields
-        'Concern Company:': 'কনসার্ন কোম্পানি:',
         'Select Company': 'কোম্পানি নির্বাচন করুন',
         'Subject:': 'বিষয়:',
         'Signature By:': 'স্বাক্ষরকারী:',
 
-        // Challan history
-        'Previous Challans': 'পূর্ববর্তী চালানসমূহ',
-        'Challan No': 'চালান নম্বর',
-        'Search challans': 'চালান খুঁজুন',
-        'No challans found.': 'কোনো চালান পাওয়া যায়নি।',
-        'Failed to load challans.': 'চালান লোড করা যায়নি।',
-        'Failed to delete challan.': 'চালান ডিলিট করা যায়নি।',
-        'Delete challan {number}?': 'চালান {number} ডিলিট করবেন?',
-        'This action is permanent and cannot be undone.': 'এই কাজটি স্থায়ী এবং ফিরিয়ে আনা যাবে না।',
-        'Yes, delete permanently': 'হ্যাঁ, স্থায়ীভাবে ডিলিট করুন',
         'Quotation T&C': 'কোটেশন শর্তাবলী',
     },
 

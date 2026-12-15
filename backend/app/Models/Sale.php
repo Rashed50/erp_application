@@ -75,11 +75,6 @@ class Sale extends Model
         return $this->belongsTo(WorkOrder::class)->withTrashed();
     }
 
-    public function concernCompany(): BelongsTo
-    {
-        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
-    }
-
     public function ledgerTransaction(): BelongsTo
     {
         return $this->belongsTo(CustomerTransaction::class, 'customer_transaction_id');
@@ -107,11 +102,6 @@ class Sale extends Model
     {
         // Product lines are named by their product.
         return $this->hasMany(SaleItem::class)->with('product:id,name');
-    }
-
-    public function challans(): HasMany
-    {
-        return $this->hasMany(Challan::class);
     }
 
     public function creator(): BelongsTo

@@ -116,9 +116,11 @@ const buildHeader = (branding) => {
         </div>`
 }
 
-const buildHtml = (challan, company = {}) => {
+const buildHtml = (challan, company = {}, options = {}) => {
     const items = challan.items ?? []
     const branding = resolveBranding(challan, company || {})
+    const numberLabel = options.numberLabel ?? 'Challan No'
+    const number = options.number ?? challan.challan_number
 
     const rows = items.map((item, index) => {
         const unit = (item.unit || item.unit_name || '').toString()
@@ -137,9 +139,12 @@ const buildHtml = (challan, company = {}) => {
     }).join('')
 
     const subject = challan.subject || challan.description || challan.work_order_title || ''
-    // Until a dedicated PO field exists, a draft challan uses the Notes text
-    // as its Ref. PO.
-    const refPo = challan.work_order_no || challan.notes || ''
+    // Stored challans have no dedicated PO field, so the work-order number or
+    // the Notes text is shown. A quotation print passes `reference: ''` to
+    // suppress that fallback.
+    const refPo = options.reference !== undefined
+        ? options.reference
+        : challan.work_order_no || challan.notes || ''
     const footerEmail = branding.email || SAMPLE_COMPANY.email
     const footerPhone = branding.phone || SAMPLE_COMPANY.phone
 
@@ -147,7 +152,7 @@ const buildHtml = (challan, company = {}) => {
 <html>
 <head>
 <meta charset="utf-8">
-<title>Challan ${escapeHtml(challan.challan_number)}</title>
+<title>Challan ${escapeHtml(number)}</title>
 <style>
     @page { size: A4; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -222,7 +227,7 @@ const buildHtml = (challan, company = {}) => {
         <h3 class="title">Challan</h3>
 
         <div class="meta">
-            <div>Challan No&mdash;${escapeHtml(challan.challan_number)}</div>
+            <div>${escapeHtml(numberLabel)}&mdash;${escapeHtml(number)}</div>
             <div>Date: ${escapeHtml(formatDate(challan.issue_date))}</div>
         </div>
 
@@ -299,10 +304,11 @@ const waitForImages = (doc, timeout = 4000) =>
     )
 
 /**
- * Prints one challan returned by POST /api/challans or
- * POST /api/sales/{sale}/challans.
+ * Prints one challan. A quotation's "Challan Print" / "Generate Challan" and a
+ * sale's "Challan" action pass a challan-shaped object and options; no challan
+ * record is stored.
  */
-export function printChallan(challan, company = null) {
+export function printChallan(challan, company = null, options = {}) {
     const settings = useSettingStore()
     const iframe = document.createElement('iframe')
     iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'
@@ -312,7 +318,7 @@ export function printChallan(challan, company = null) {
     const frameDocument = frameWindow.document
 
     frameDocument.open()
-    frameDocument.write(buildHtml(challan, company ?? settings.company ?? {}))
+    frameDocument.write(buildHtml(challan, company ?? settings.company ?? {}, options))
     frameDocument.close()
 
     const cleanup = () => setTimeout(() => iframe.remove(), 500)

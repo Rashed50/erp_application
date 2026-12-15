@@ -24,7 +24,6 @@ use App\Http\Controllers\Api\Attendance\AttendancePeriodController;
 use App\Http\Controllers\Api\Attendance\AttendanceReportController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CashWithdrawController;
-use App\Http\Controllers\Api\ChallanController;
 use App\Http\Controllers\Api\ChartOfAccountController;
 use App\Http\Controllers\Api\CompanySettingController;
 use App\Http\Controllers\Api\ConcernCompanyController;
@@ -335,24 +334,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sales/{sale}/payments', [SalePaymentController::class, 'store'])
         ->name('sales.payments.store')
         ->middleware('permission:sale-payments.create');
-
-    // Delivery challans: a draft from the sale form, or a snapshot of a sale.
-    Route::post('/challans', [ChallanController::class, 'store'])
-        ->name('challans.store')
-        ->middleware('permission:sales.create');
-    Route::post('/sales/{sale}/challans', [ChallanController::class, 'storeForSale'])
-        ->name('sales.challans.store')
-        ->middleware('permission:sales.create');
-    Route::middleware('permission:sales.view|sales.create')->group(function () {
-        Route::get('/challans', [ChallanController::class, 'index'])->name('challans.index');
-        Route::get('/challans/{challan}', [ChallanController::class, 'show'])
-            ->whereNumber('challan')
-            ->name('challans.show');
-    });
-    Route::delete('/challans/{challan}', [ChallanController::class, 'destroy'])
-        ->whereNumber('challan')
-        ->name('challans.destroy')
-        ->middleware('permission:sales.delete');
 
     Route::get('/account-types', [AccountTypeController::class, 'index'])
         ->name('account-types.index')
