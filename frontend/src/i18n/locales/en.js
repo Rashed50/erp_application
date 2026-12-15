@@ -227,6 +227,8 @@ export default {
         'Challan Print': 'Challan Print',
 
         // Sale header fields
+        'Concern Company:': 'Concern Company:',
+        'Set from the selected quotation.': 'Set from the selected quotation.',
         'Select Company': 'Select Company',
         'Subject:': 'Subject:',
         'Signature By:': 'Signature By:',

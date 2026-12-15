@@ -1589,6 +1589,8 @@ export default {
         'Challan Print': 'চালান প্রিন্ট',
 
         // Sale header fields
+        'Concern Company:': 'কনসার্ন কোম্পানি:',
+        'Set from the selected quotation.': 'নির্বাচিত কোটেশন থেকে নির্ধারিত।',
         'Select Company': 'কোম্পানি নির্বাচন করুন',
         'Subject:': 'বিষয়:',
         'Signature By:': 'স্বাক্ষরকারী:',
