@@ -101,11 +101,11 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotations.view');
-    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotations.view');
-    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
-    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
-    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
+    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotation.view');
+    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotation.view');
+    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotation.create');
+    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotation.update');
+    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotation.delete');
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
@@ -652,7 +652,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:item-names.update');
 
         Route::get('lookups/inventory-units', [InventoryUnitController::class, 'getInventoryUnit'])
-            ->middleware('permission:quotations.create|quotations.update');
+            ->middleware('permission:quotation.create|quotation.update');
 
         /* ---------- Inventory setup ---------- */
         Route::get('/units/options', [InventoryUnitController::class, 'options'])
