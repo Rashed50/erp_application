@@ -9,7 +9,7 @@ return new class extends Migration {
     {
         Schema::create('attendance_leaves', function (Blueprint $table) {
             $table->bigIncrements('id');
-            $table->unsignedBigInteger('employee_auto_id');
+            $table->unsignedBigInteger('employee_auto_id') ->nullable(); // added phme
             $table->date('leave_date');
             $table->enum('leave_type', ['annual', 'sick', 'casual', 'unpaid', 'other'])->default('other');
             $table->enum('status', ['pending', 'approved', 'rejected', 'cancelled'])->default('pending');

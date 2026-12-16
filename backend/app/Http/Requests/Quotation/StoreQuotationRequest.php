@@ -13,7 +13,7 @@ class StoreQuotationRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      *
-     * Authorization is enforced by the `permission:quotations.create` middleware
+     * Authorization is enforced by the `permission:quotation.create` middleware
      * on the route.
      */
     public function authorize(): bool

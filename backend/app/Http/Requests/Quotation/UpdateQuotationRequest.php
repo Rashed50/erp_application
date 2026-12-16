@@ -11,7 +11,7 @@ class UpdateQuotationRequest extends FormRequest
     /**
      * Determine if the user is authorized to make this request.
      *
-     * Authorization is enforced by the `permission:quotations.update` middleware
+     * Authorization is enforced by the `permission:quotation.update` middleware
      * on the route.
      */
     public function authorize(): bool
