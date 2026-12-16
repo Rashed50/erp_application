@@ -18,7 +18,7 @@ class FundTransferController extends Controller
     public function index(Request $request): JsonResponse
     {
         $transfers = $this->transferService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('account_id') ? $request->integer('account_id') : null,
             $request->string('from_date')->value() ?: null,

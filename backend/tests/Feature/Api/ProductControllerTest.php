@@ -50,6 +50,43 @@ describe('index', function () {
     });
 });
 
+describe('options', function () {
+    it('returns 401 when no token is provided', function () {
+        $this->getJson('/api/products/options')->assertStatus(401);
+    });
+
+    it('returns 403 for a user without the products.view permission', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/products/options')
+            ->assertForbidden();
+    });
+
+    it('returns every product, newest first, with only the id, code and name', function () {
+        Product::factory()->count(20)->create(['created_at' => now()->subDay()]);
+        $newest = Product::factory()->create(['code' => 'P-00001', 'name' => 'Steel Pipe']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/products/options')
+            ->assertOk()
+            ->assertJsonCount(21, 'data')
+            ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => ['id', 'code', 'name']]])
+            ->assertJsonPath('data.0', ['id' => $newest->id, 'code' => 'P-00001', 'name' => 'Steel Pipe']);
+    });
+
+    it('applies the same filters as the index', function () {
+        $wanted = Product::factory()->create(['name' => 'Steel Pipe']);
+        Product::factory()->create(['name' => 'Copper Wire']);
+        Product::factory()->inactive()->create(['name' => 'Steel Rod']);
+        Product::factory()->create(['name' => 'Steel Plate'])->delete();
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/products/options?search=Steel&active_status=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $wanted->id);
+    });
+});
+
 describe('store', function () {
     it('requires a name', function () {
         $this->actingAs(adminUser(), 'sanctum')

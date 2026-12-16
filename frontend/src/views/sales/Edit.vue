@@ -173,7 +173,7 @@ const adjustmentPurposes = ['Previous Advance', 'Previous Bill', 'Previous Due A
 const payable = (netTotal) => netTotal - (Number(form.previous_advance_amount) || 0)
 
 // Only active products are offered; a line can still be a free-text custom item.
-const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 })
+const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const handleSubmit = async () => {
     if (!form.previous_advance_amount) form.previous_advance_purpose = ''

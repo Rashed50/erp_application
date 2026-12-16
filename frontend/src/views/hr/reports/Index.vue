@@ -108,6 +108,7 @@
 <script setup>
 import axios from 'axios';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
+import { fetchAllPages } from '@/helpers/fetchAllPages';
 import SearchSelect from '@/components/common/SearchSelect.vue';
 import { usePrintable } from '@/composables/usePrintable';
 import { useRoute } from 'vue-router';
@@ -116,7 +117,6 @@ import { t } from '@/i18n';
 
 const { printTable } = usePrintable()
 
-const ALL = 100000
 
 const moneyColumn = (key, label) => ({ key, label, align: 'right', format: money, sum: true })
 
@@ -333,7 +333,7 @@ const totalRow = computed(() => {
 
 const params = () => {
     const current = report.value
-    const result = { per_page: ALL, ...(current.extraParams || {}) }
+    const result = { ...(current.extraParams || {}) }
     if (current.filters.includes('month')) result.month = filters.month
     if (current.filters.includes('year')) result.year = filters.year
     if (current.filters.includes('dates')) {
@@ -357,8 +357,8 @@ const run = async () => {
 
     loading.value = true
     try {
-        const { data } = await axios.get(report.value.endpoint, { params: params() })
-        rows.value = report.value.rows(data.data ?? {})
+        // Every row of the list-backed reports (employees, works, salaries).
+        rows.value = report.value.rows(await fetchAllPages(report.value.endpoint, params()))
     } catch (e) {
         message.value = e.response?.data?.message || t('Failed to load the report.')
     } finally {
@@ -399,10 +399,10 @@ onMounted(async () => {
     try {
         const [optionsResponse, employeesResponse] = await Promise.all([
             axios.get('/api/hr/employees/options'),
-            axios.get('/api/hr/employees', { params: { per_page: ALL } }),
+            axios.get('/api/hr/employees/lookup'),
         ])
         options.value = optionsResponse.data.data
-        employees.value = employeesResponse.data.data?.employees ?? []
+        employees.value = employeesResponse.data.data ?? []
     } catch (e) {
         console.error(e)
     }

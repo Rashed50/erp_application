@@ -195,8 +195,8 @@ onMounted(async () => {
     fetchData()
     if (!can(['employee-advances.create'])) return
     try {
-        const { data } = await axios.get('/api/hr/employees', { params: { per_page: 1000, status: 'Active' } })
-        employees.value = data.data?.employees ?? []
+        const { data } = await axios.get('/api/hr/employees/lookup', { params: { status: 'Active' } })
+        employees.value = data.data ?? []
     } catch (e) {
         console.error(e)
     }

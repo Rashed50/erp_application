@@ -201,8 +201,7 @@ const attachmentInput = ref(null)
 
 // A balance can move between any two open transaction accounts: asset to asset,
 // expense to expense, expense to liability, and so on.
-const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts/options', {
     approved: 1,
     is_transaction: 1,
     active_status: 1,

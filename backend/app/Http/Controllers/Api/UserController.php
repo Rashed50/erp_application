@@ -18,7 +18,7 @@ class UserController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $users = $this->userService->paginate((int) $request->integer('per_page', 15));
+        $users = $this->userService->paginate($this->perPage($request));
 
         return ApiResponse::success([
             'users' => UserResource::collection($users),

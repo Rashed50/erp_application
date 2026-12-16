@@ -4,6 +4,7 @@ use App\Models\AssetAssignment;
 use App\Models\Employee;
 use App\Models\InventoryAsset;
 use App\Models\InventoryStock;
+use App\Models\InventoryUnit;
 use App\Models\InventoryWarehouse;
 use App\Models\ItemName;
 use App\Models\MaterialRequestItem;
@@ -119,6 +120,23 @@ describe('lookups', function () {
             ->assertJsonPath('data.items.0.track_type', ItemName::TRACK_SERIAL);
     });
 
+    it('returns each item with only its picker fields and unit short name', function () {
+        $unit = InventoryUnit::factory()->create(['short_name' => 'pcs']);
+        $item = ItemName::factory()->nonAsset()->create(['item_name' => 'Cement', 'item_code' => 'I-00001', 'unit_id' => $unit->id]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/asset/lookups')
+            ->assertOk()
+            ->assertJsonPath('data.items', [[
+                'item_id' => $item->item_id,
+                'item_name' => 'Cement',
+                'item_code' => 'I-00001',
+                'itype_id' => ItemName::TYPE_NON_ASSET,
+                'track_type' => $item->track_type,
+                'unit_name' => 'pcs',
+            ]]);
+    });
+
     it('lists the units of an item held in a store', function () {
         $actor = adminUser();
         $store = InventoryWarehouse::factory()->create();
@@ -172,6 +190,64 @@ describe('procurement', function () {
 
         $this->assertDatabaseHas('material_requests', ['id' => $request['id'], 'status' => 'partially_purchased']);
         expect(MaterialRequestItem::find($request['items'][0]['id'])->purchased_qty)->toBe(5.0);
+    });
+
+    it('offers only the requests still open for ordering, with each line\'s approved and ordered quantity', function () {
+        $actor = adminUser();
+        $store = InventoryWarehouse::factory()->projectStore()->create();
+        $item = ItemName::factory()->nonAsset()->create();
+        $raiseRequest = function (?float $approvedQty) use ($actor, $store, $item): array {
+            $request = $this->actingAs($actor, 'sanctum')
+                ->postJson('/api/asset/material-requests', [
+                    'warehouse_id' => $store->id,
+                    'priority' => 'high',
+                    'items' => [['item_id' => $item->item_id, 'requested_qty' => 10]],
+                ])
+                ->json('data');
+            if ($approvedQty !== null) {
+                $this->actingAs($actor, 'sanctum')
+                    ->postJson("/api/asset/material-requests/{$request['id']}/approve", [
+                        'items' => [['id' => $request['items'][0]['id'], 'approved_qty' => $approvedQty]],
+                    ])
+                    ->assertOk();
+            }
+
+            return $request;
+        };
+
+        $partlyOrdered = $raiseRequest(8);
+        $this->actingAs($actor, 'sanctum')
+            ->postJson('/api/asset/purchase-orders', [
+                'supplier_id' => Supplier::factory()->create()->id,
+                'material_request_id' => $partlyOrdered['id'],
+                'purchase_date' => '2026-10-12',
+                'items' => [['item_id' => $item->item_id, 'quantity' => 5, 'unit_price' => 20]],
+            ])
+            ->assertCreated();
+        $approved = $raiseRequest(6);
+        $raiseRequest(null);
+
+        $this->actingAs($actor, 'sanctum')
+            ->getJson('/api/asset/material-requests/open')
+            ->assertOk()
+            ->assertJsonPath('data', [
+                [
+                    'id' => $approved['id'],
+                    'request_no' => $approved['request_no'],
+                    'items' => [['item_id' => $item->item_id, 'approved_qty' => 6, 'purchased_qty' => 0]],
+                ],
+                [
+                    'id' => $partlyOrdered['id'],
+                    'request_no' => $partlyOrdered['request_no'],
+                    'items' => [['item_id' => $item->item_id, 'approved_qty' => 8, 'purchased_qty' => 5]],
+                ],
+            ]);
+    });
+
+    it('refuses the open material requests to a user without material-requests.view', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/asset/material-requests/open')
+            ->assertForbidden();
     });
 
     it('refuses to receive an order that is not approved', function () {

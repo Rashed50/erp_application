@@ -50,6 +50,19 @@ describe('index', function () {
             ->assertOk()
             ->assertJsonCount(1, 'data');
     });
+
+    it('returns only the id and name of each category option, by name', function () {
+        $later = ItemCategory::factory()->create(['icatg_name' => 'Vehicles']);
+        $earlier = ItemCategory::factory()->create(['icatg_name' => 'Electronics']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/asset/item-categories/options')
+            ->assertOk()
+            ->assertJsonPath('data', [
+                ['icatg_id' => $earlier->icatg_id, 'icatg_name' => 'Electronics'],
+                ['icatg_id' => $later->icatg_id, 'icatg_name' => 'Vehicles'],
+            ]);
+    });
 });
 
 describe('store', function () {

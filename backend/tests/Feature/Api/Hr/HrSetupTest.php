@@ -80,6 +80,24 @@ describe('departments and designations', function () {
             ->assertJsonPath('data.designations.0.status', false);
     });
 
+    it('leaves the next employee code off the employee options unless asked for', function () {
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/hr/employees/options')
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['departments', 'designations', 'statuses', 'employment_types', 'genders']])
+            ->assertJsonMissingPath('data.next_employee_code');
+    });
+
+    it('adds the next employee code to the employee options when asked for', function () {
+        Employee::factory()->create(['employee_code' => 'EMP-1007']);
+        Employee::factory()->create(['employee_code' => 'EMP-1012'])->delete();
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/hr/employees/options?with_next_code=1')
+            ->assertOk()
+            ->assertJsonPath('data.next_employee_code', 'EMP-1013');
+    });
+
     it('counts the employees in each department', function () {
         Employee::factory()->count(2)->inDepartment('Accounts')->create();
 

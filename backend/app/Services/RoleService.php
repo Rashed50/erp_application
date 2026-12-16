@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Role;
@@ -16,6 +17,17 @@ class RoleService
             ->addSelect(['created_by_name' => User::query()->select('name')->whereColumn('users.id', 'roles.created_by')])
             ->latest()
             ->paginate($perPage);
+    }
+
+    /**
+     * Every role, newest first like paginate(), with only the id and name a
+     * role dropdown shows (no permissions or creator).
+     *
+     * @return Collection<int, Role>
+     */
+    public function options(): Collection
+    {
+        return Role::query()->latest()->get(['id', 'name']);
     }
 
     public function find(Role $role): Role

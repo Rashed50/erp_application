@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\MaterialRequest;
+use App\Models\MaterialRequestItem;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +25,37 @@ class MaterialRequestService
             ->latest()
             ->latest('id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Approved and partially purchased requests (approved first, then newest),
+     * for the purchase order form's request picker: the request number, plus
+     * each line's item and approved / already ordered quantity so the form
+     * can fill in what is still left to order.
+     *
+     * @return Collection<int, array{id: int, request_no: string, items: array<int, array{item_id: int, approved_qty: float, purchased_qty: float}>}>
+     */
+    public function openForOrdering(): Collection
+    {
+        return MaterialRequest::query()
+            ->select(['id', 'request_no'])
+            ->with(['items' => fn ($query) => $query
+                ->select(['material_request_items.id', 'material_request_items.material_request_id', 'material_request_items.item_id', 'material_request_items.approved_qty'])
+                ->withOrderedQuantity()])
+            ->whereIn('status', [MaterialRequest::STATUS_APPROVED, MaterialRequest::STATUS_PARTIALLY_PURCHASED])
+            ->orderByRaw('case when status = ? then 0 else 1 end', [MaterialRequest::STATUS_APPROVED])
+            ->latest()
+            ->latest('id')
+            ->get()
+            ->map(fn (MaterialRequest $request) => [
+                'id' => $request->id,
+                'request_no' => $request->request_no,
+                'items' => $request->items->map(fn (MaterialRequestItem $line) => [
+                    'item_id' => $line->item_id,
+                    'approved_qty' => (float) $line->approved_qty,
+                    'purchased_qty' => (float) $line->purchased_qty,
+                ])->all(),
+            ]);
     }
 
     /**

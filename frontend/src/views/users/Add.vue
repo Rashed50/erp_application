@@ -110,7 +110,7 @@ const handleSubmit = async () => {
 }
 
 // fetch data property
-const { items, fetchData } = useFetch('/api/roles', { per_page: 100 })
+const { items, fetchData } = useFetch('/api/roles/options')
 
 const loadRole = async () => {
     await fetchData()

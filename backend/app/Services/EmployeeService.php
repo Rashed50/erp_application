@@ -8,9 +8,11 @@ use App\Models\Employee;
 use App\Models\EmployeeBankDetail;
 use App\Models\EmployeeDetail;
 use App\Models\SalaryDetail;
-use Illuminate\Database\Eloquent\{Collection,Builder};
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -28,40 +30,71 @@ class EmployeeService
      */
     public function paginate(int $perPage, array $filters): LengthAwarePaginator
     {
-        return Employee::query()
+        return $this->filtered($filters)
             ->with(['department', 'designation', 'creator:id,name'])
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching employee, unpaginated, with only what an employee
+     * picker shows: code, name and designation name. Takes the same filters
+     * as paginate().
+     *
+     * @param  array{search?: ?string, department?: ?string, designation?: ?string, status?: ?string, employment_type?: ?string}  $filters
+     * @return SupportCollection<int, array{id: int, employee_code: string, name: string, designation: ?string}>
+     */
+    public function lookup(array $filters): SupportCollection
+    {
+        return $this->filtered($filters)
+            ->with('designation:id,name')
+            ->get(['id', 'employee_code', 'name', 'designation_id'])
+            ->map(fn (Employee $employee) => [
+                'id' => $employee->id,
+                'employee_code' => $employee->employee_code,
+                'name' => $employee->name,
+                'designation' => $employee->designation?->name,
+            ]);
+    }
+
+    /**
+     * Employees narrowed by the listing filters, ordered by employee code.
+     *
+     * @param  array{search?: ?string, department?: ?string, designation?: ?string, status?: ?string, employment_type?: ?string}  $filters
+     * @return Builder<Employee>
+     */
+    private function filtered(array $filters): Builder
+    {
+        return Employee::query()
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->search($search))
             ->when($filters['department'] ?? null, fn (Builder $query, string $department) => $query->inDepartment($department))
             ->when($filters['designation'] ?? null, fn (Builder $query, string $designation) => $query->withDesignation($designation))
             ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
             ->when($filters['employment_type'] ?? null, fn (Builder $query, string $type) => $query->where('employment_type', $type))
-            ->orderBy('employee_code')
-            ->paginate($perPage);
+            ->orderBy('employee_code');
     }
 
-
-     
-    public function getActiveEmployeesForAttendanceIN($employee_ids=[]):Collection
+    public function getActiveEmployeesForAttendanceIN($employee_ids = []): Collection
     {
-        if(is_null($employee_ids) || empty($employee_ids)){
+        if (is_null($employee_ids) || empty($employee_ids)) {
             return Employee::query()
-            ->where('status', 'active')
-            ->orderBy('employee_code')
-            ->get();
+                ->where('status', 'active')
+                ->orderBy('employee_code')
+                ->get();
         }
+
         return Employee::query()
             ->whereIn('employee_code', $employee_ids)
             ->orderBy('employee_code')
             ->get();
     }
 
-    public function getActiveEmployees():Collection
+    public function getActiveEmployees(): Collection
     {
         return Employee::
         //    with(['department', 'designation'])
            // ->where('status', 'active')
             orderBy('employee_code')
-             ->get();
+                ->get();
     }
 
     /**

@@ -193,8 +193,7 @@ const isBillPayment = computed(() => form.transaction_type === 'Bill Payment')
 const ASSET = 1
 
 // Only open cash/bank accounts can be selected for a bill payment.
-const { items: paymentAccounts, fetchData: loadPaymentAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: paymentAccounts, fetchData: loadPaymentAccounts } = useFetch('/api/ledger-accounts/options', {
     approved: 1,
     account_type_id: ASSET,
     is_transaction: 1,

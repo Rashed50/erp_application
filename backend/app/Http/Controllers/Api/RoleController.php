@@ -18,7 +18,7 @@ class RoleController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $roles = $this->roleService->paginate((int) $request->integer('per_page', 15));
+        $roles = $this->roleService->paginate($this->perPage($request));
 
         return ApiResponse::success([
             'roles' => RoleResource::collection($roles),
@@ -29,6 +29,15 @@ class RoleController extends Controller
                 'last_page' => $roles->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every role, unpaginated and trimmed to the id and name a role
+     * dropdown needs.
+     */
+    public function options(): JsonResponse
+    {
+        return ApiResponse::success($this->roleService->options());
     }
 
     public function show(Role $role): JsonResponse

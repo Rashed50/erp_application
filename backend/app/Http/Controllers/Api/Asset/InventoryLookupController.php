@@ -24,9 +24,9 @@ class InventoryLookupController extends Controller
         return ApiResponse::success([
             'items' => ItemName::query()
                 ->active()
-                ->with('unit')
+                ->with('unit:id,short_name')
                 ->orderBy('item_name')
-                ->get()
+                ->get(['item_id', 'item_name', 'item_code', 'itype_id', 'track_type', 'unit_id'])
                 ->map(fn (ItemName $item) => [
                     'item_id' => $item->item_id,
                     'item_name' => $item->item_name,

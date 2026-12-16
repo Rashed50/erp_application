@@ -337,6 +337,29 @@ describe('payment tracking', function () {
             ->assertJsonPath('data.0.payments_count', 2);
     });
 
+    it('returns only the fields the sale form\'s work order picker shows', function () {
+        WorkOrder::factory()->for($this->workOrder->customer)->pending()->create();
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/customers/{$this->workOrder->customer_id}/work-orders")
+            ->assertOk()
+            ->assertExactJson([
+                'success' => true,
+                'message' => 'Success',
+                'code' => 200,
+                'data' => [[
+                    'id' => $this->workOrder->id,
+                    'work_order_no' => $this->workOrder->work_order_no,
+                    'work_title' => $this->workOrder->work_title,
+                    'total_amount' => 1000,
+                    'paid_amount' => 0,
+                    'outstanding_amount' => 1000,
+                    'payments_count' => 0,
+                    'status' => $this->workOrder->status,
+                ]],
+            ]);
+    });
+
     it('excludes reversed payments from the paid amount', function () {
         $saleId = $this->actingAs($this->actor, 'sanctum')
             ->postJson('/api/sales', workOrderSalePayload($this->workOrder))
@@ -483,6 +506,26 @@ describe('options', function () {
         $this->actingAs(User::factory()->create(), 'sanctum')
             ->getJson('/api/work-orders/options')
             ->assertStatus(403);
+    });
+
+    it('returns only the number, title and customer name, newest first, filtered by approval', function () {
+        $customer = Customer::factory()->create(['name' => 'Acme Corporation']);
+        $older = WorkOrder::factory()->for($customer)->create(['work_order_no' => 'WO-OLD', 'work_title' => 'Old job', 'issue_date' => '2026-01-01']);
+        $newer = WorkOrder::factory()->for($customer)->create(['work_order_no' => 'WO-NEW', 'work_title' => 'New job', 'issue_date' => '2026-02-01']);
+        WorkOrder::factory()->for($customer)->pending()->create(['issue_date' => '2026-03-01']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/work-orders/options?approved=1')
+            ->assertOk()
+            ->assertExactJson([
+                'success' => true,
+                'message' => 'Success',
+                'code' => 200,
+                'data' => [
+                    ['id' => $newer->id, 'work_order_no' => 'WO-NEW', 'work_title' => 'New job', 'customer_name' => 'Acme Corporation'],
+                    ['id' => $older->id, 'work_order_no' => 'WO-OLD', 'work_title' => 'Old job', 'customer_name' => 'Acme Corporation'],
+                ],
+            ]);
     });
 });
 

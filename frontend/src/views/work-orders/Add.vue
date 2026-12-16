@@ -176,9 +176,10 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     attachment: null,
 })
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
+
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
+const { items: quotations, fetchData: loadQuotations, error: quotationsError } = useFetch('/api/quotations/options')
 const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
-const { items: quotations, fetchData: loadQuotations, error: quotationsError } = useFetch('/api/quotations', { per_page: 500 })
 
 // Picking a quotation locks the concern company to the quotation's company.
 // The customer is left exactly as the user selected it.

@@ -19,7 +19,7 @@ class EmployeeWorkController extends Controller
     public function index(Request $request): JsonResponse
     {
         $works = $this->workService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             [
                 ...$request->only(['month', 'department', 'designation', 'search']),
                 'employee_id' => $request->integer('employee_id') ?: null,

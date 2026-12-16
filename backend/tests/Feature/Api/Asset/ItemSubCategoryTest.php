@@ -44,6 +44,18 @@ describe('index', function () {
             ->assertOk()
             ->assertJsonCount(1, 'data');
     });
+
+    it('returns only the ids and name of each sub category option', function () {
+        $category = ItemCategory::factory()->create();
+        $subCategory = ItemSubCategory::factory()->for($category, 'category')->create(['iscatg_name' => 'Laptops']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson("/api/asset/item-sub-categories/options?icatg_id={$category->icatg_id}")
+            ->assertOk()
+            ->assertJsonPath('data', [
+                ['iscatg_id' => $subCategory->iscatg_id, 'icatg_id' => $category->icatg_id, 'iscatg_name' => 'Laptops'],
+            ]);
+    });
 });
 
 describe('store', function () {

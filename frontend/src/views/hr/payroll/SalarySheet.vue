@@ -297,6 +297,7 @@
 </template>
 
 <script setup>
+import { fetchAllPages } from '@/helpers/fetchAllPages';
 import { formatDateTime } from '@/helpers/formatDateTime';
 import CreatedInfo from '@/components/common/CreatedInfo.vue';
 import axios from 'axios';
@@ -494,10 +495,10 @@ const deletePayment = async (payment) => {
 }
 
 const print = async () => {
-    const { data } = await axios.get('/api/hr/salary-histories', { params: { ...filters, per_page: 100000 } })
+    const data = await fetchAllPages('/api/hr/salary-histories', { ...filters })
     printTable({
         title: t('Salary Sheet - {month}', { month: monthLabel(filters.month) || t('All months') }),
-        items: data.data?.salaries ?? [],
+        items: data.salaries ?? [],
         columns: [
             { key: 'index', label: '#' },
             { key: 'employee_code', label: t('ID') },

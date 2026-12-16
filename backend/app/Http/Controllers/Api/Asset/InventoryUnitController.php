@@ -18,7 +18,7 @@ class InventoryUnitController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $units = $this->unitService->paginate((int) $request->integer('per_page', 15), [
+        $units = $this->unitService->paginate($this->perPage($request), [
             'search' => $request->string('search')->value() ?: null,
             'status' => $request->filled('status') ? $request->boolean('status') : null,
         ]);
@@ -43,6 +43,7 @@ class InventoryUnitController extends Controller
 
         return ApiResponse::success(['units' => $units]);
     }
+
     /**
      * Active units for the item form's dropdown.
      */

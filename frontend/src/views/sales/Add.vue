@@ -158,10 +158,18 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
 const adjustmentPurposes = ['Previous Advance', 'Previous Bill', 'Previous Due Adjustment', 'Other']
 const payable = (netTotal) => netTotal - (Number(form.previous_advance_amount) || 0)
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
+// Same signer list as the quotation form.
+const signatureByOptions = [
+    { id: 1, name: 'MD. Ehsanul Haque Dewan' },
+    { id: 2, name: 'MD. Sohel Rana' },
+]
+
+const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
+
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
 
 // Only active products are offered; a line can still be a free-text custom item.
-const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 })
+const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const handleSubmit = async () => {
     if (!form.due_date) delete form.due_date

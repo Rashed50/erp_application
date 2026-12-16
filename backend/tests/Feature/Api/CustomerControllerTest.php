@@ -3,6 +3,7 @@
 use App\Models\AccountTransaction;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
+use App\Models\User;
 use App\Services\LedgerPostingService;
 use Database\Seeders\ChartOfAccountSeeder;
 
@@ -53,6 +54,46 @@ describe('index', function () {
         $response = $this->actingAs($actor, 'sanctum')->getJson('/api/customers?active_status=');
 
         $response->assertOk()->assertJsonCount(2, 'data.customers');
+    });
+});
+
+describe('options', function () {
+    it('returns 401 when no token is provided', function () {
+        $this->getJson('/api/customers/options')->assertStatus(401);
+    });
+
+    it('returns 403 without the customers.view permission', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/customers/options')
+            ->assertForbidden();
+    });
+
+    it('returns every customer, newest first, with only the id and name', function () {
+        $actor = adminUser();
+        Customer::factory()->count(20)->create(['created_at' => now()->subDay()]);
+        $newest = Customer::factory()->create(['name' => 'Acme Corporation']);
+
+        $response = $this->actingAs($actor, 'sanctum')->getJson('/api/customers/options');
+
+        $response->assertOk()
+            ->assertJsonCount(21, 'data')
+            ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => ['id', 'name']]])
+            ->assertJsonPath('data.0', ['id' => $newest->id, 'name' => 'Acme Corporation']);
+    });
+
+    it('applies the same filters as the index', function () {
+        $actor = adminUser();
+        $wanted = Customer::factory()->create(['name' => 'Acme Corporation']);
+        Customer::factory()->create(['name' => 'Globex Inc']);
+        Customer::factory()->inactive()->create(['name' => 'Acme Dormant']);
+        Customer::factory()->pending()->create(['name' => 'Acme Pending']);
+        Customer::factory()->create(['name' => 'Acme Deleted'])->delete();
+
+        $this->actingAs($actor, 'sanctum')
+            ->getJson('/api/customers/options?search=Acme&active_status=1&approved=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $wanted->id);
     });
 });
 

@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Product;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,13 +15,34 @@ class ProductService
      */
     public function paginate(int $perPage = 15, ?string $search = null, ?bool $active = null): LengthAwarePaginator
     {
-        return Product::query()
+        return $this->filtered($search, $active)
             ->with('creator:id,name')
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching product, unpaginated, with only the id, code and name
+     * a product dropdown shows. Takes the same filters as paginate().
+     *
+     * @return Collection<int, Product>
+     */
+    public function options(?string $search = null, ?bool $active = null): Collection
+    {
+        return $this->filtered($search, $active)->get(['id', 'code', 'name']);
+    }
+
+    /**
+     * Products narrowed by the listing filters, newest first.
+     *
+     * @return Builder<Product>
+     */
+    private function filtered(?string $search, ?bool $active): Builder
+    {
+        return Product::query()
             ->when($search, fn ($query) => $query->search($search))
             ->when(! is_null($active), fn ($query) => $query->where('active_status', $active))
             ->latest()
-            ->latest('id')
-            ->paginate($perPage);
+            ->latest('id');
     }
 
     /**

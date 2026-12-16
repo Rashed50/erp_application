@@ -145,8 +145,7 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
 
 // Load every active account once; the category dropdown is filtered by the
 // selected type client-side rather than refetching on every toggle.
-const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 200,
+const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts/options', {
     approved: 1,
     active_status: 1,
     is_transaction: 1,

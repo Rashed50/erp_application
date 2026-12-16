@@ -4,9 +4,9 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\WorkOrder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Auth;
 
 class WorkOrderService
@@ -36,35 +36,52 @@ class WorkOrderService
 
     /**
      * Every approved work order of a customer with its paid and outstanding
-     * amounts, for picking one on a sale.
+     * amounts, for picking one on a sale. Only the fields the picker shows.
      *
-     * @return Collection<int, WorkOrder>
+     * @return SupportCollection<int, array{id: int, work_order_no: string, work_title: string, total_amount: float, paid_amount: float, outstanding_amount: float, payments_count: int, status: string}>
      */
-    public function forCustomer(Customer $customer): Collection
+    public function forCustomer(Customer $customer): SupportCollection
     {
         return $customer->workOrders()
+            ->select(['work_orders.id', 'work_orders.work_order_no', 'work_orders.work_title', 'work_orders.total_amount', 'work_orders.status'])
             ->approved()
             ->with('concernCompany:id,name')
             ->withPaymentTotals()
             ->latest('issue_date')
             ->latest('id')
-            ->get();
+            ->get()
+            ->map(fn (WorkOrder $workOrder) => [
+                'id' => $workOrder->id,
+                'work_order_no' => $workOrder->work_order_no,
+                'work_title' => $workOrder->work_title,
+                'total_amount' => (float) $workOrder->total_amount,
+                'paid_amount' => (float) $workOrder->paid_amount,
+                'outstanding_amount' => round((float) $workOrder->total_amount - (float) $workOrder->paid_amount, 2),
+                'payments_count' => (int) $workOrder->payments_count,
+                'status' => $workOrder->status,
+            ]);
     }
 
     /**
      * Every work order, newest first, for tagging a purchase or an expense
-     * with the work order it was spent on.
+     * with the work order it was spent on. Only the fields the picker shows.
      *
-     * @return Collection<int, WorkOrder>
+     * @return SupportCollection<int, array{id: int, work_order_no: string, work_title: string, customer_name: ?string}>
      */
-    public function options(?bool $approved = null): Collection
+    public function options(?bool $approved = null): SupportCollection
     {
         return WorkOrder::query()
             ->with('customer:id,name')
             ->approvalStatus($approved)
             ->latest('issue_date')
             ->latest('id')
-            ->get(['id', 'customer_id', 'work_order_no', 'work_title', 'issue_date', 'total_amount', 'retention_percent', 'status', 'approved_by', 'approved_at']);
+            ->get(['id', 'customer_id', 'work_order_no', 'work_title'])
+            ->map(fn (WorkOrder $workOrder) => [
+                'id' => $workOrder->id,
+                'work_order_no' => $workOrder->work_order_no,
+                'work_title' => $workOrder->work_title,
+                'customer_name' => $workOrder->customer?->name,
+            ]);
     }
 
     /**

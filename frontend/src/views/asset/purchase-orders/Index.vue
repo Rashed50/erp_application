@@ -352,12 +352,8 @@ const clearErrors = (target = errors) => {
 const loadOpenRequests = async () => {
     if (!can(['material-requests.view'])) return
     try {
-        const [approved, partial] = await Promise.all(['approved', 'partially_purchased'].map(status =>
-            axios.get('/api/asset/material-requests', { params: { status, per_page: 1000 } })))
-        openRequests.value = [
-            ...(approved.data.data?.material_requests || []),
-            ...(partial.data.data?.material_requests || []),
-        ]
+        const { data } = await axios.get('/api/asset/material-requests/open')
+        openRequests.value = data.data || []
     } catch (err) {
         toast.error(err.response?.data?.message || t('common.failedToLoad'))
     }

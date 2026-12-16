@@ -19,7 +19,7 @@ class QuotationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $quotations = $this->quotationService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->integer('customer_id') ?: null,
         );
@@ -33,6 +33,18 @@ class QuotationController extends Controller
                 'last_page' => $quotations->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every quotation matching the index filters, unpaginated and trimmed to
+     * the invoice number and customer a quotation dropdown needs.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->quotationService->options(
+            $request->string('search')->value() ?: null,
+            $request->integer('customer_id') ?: null,
+        ));
     }
 
     public function show(Quotation $quotation): JsonResponse
@@ -60,6 +72,4 @@ class QuotationController extends Controller
 
         return ApiResponse::success(message: __('Quotation deleted successfully.'));
     }
-
-
 }

@@ -133,6 +133,61 @@ it('filters the employee list by department and status', function () {
         ->assertJsonCount(1, 'data.employees');
 });
 
+it('returns 401 from the employee lookup when no token is provided', function () {
+    $this->getJson('/api/hr/employees/lookup')->assertStatus(401);
+});
+
+it('refuses the employee lookup to a user without an employee picker permission', function () {
+    $this->actingAs(User::factory()->create(), 'sanctum')
+        ->getJson('/api/hr/employees/lookup')
+        ->assertForbidden();
+});
+
+it('lets a purchase entry user load the employee lookup', function () {
+    $buyer = User::factory()->create();
+    $buyer->givePermissionTo(Permission::findOrCreate('purchases.create', 'web'));
+
+    $this->actingAs($buyer, 'sanctum')
+        ->getJson('/api/hr/employees/lookup')
+        ->assertOk();
+});
+
+it('looks up every employee by code with only the picker fields', function () {
+    Employee::factory()->count(20)->create();
+    $first = Employee::factory()->withDesignation('Officer')->create(['employee_code' => 'EMP-1001', 'name' => 'Rahim Uddin']);
+
+    $this->actingAs($this->actor, 'sanctum')
+        ->getJson('/api/hr/employees/lookup')
+        ->assertOk()
+        ->assertJsonCount(21, 'data')
+        ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => ['id', 'employee_code', 'name', 'designation']]])
+        ->assertJsonPath('data.0', [
+            'id' => $first->id,
+            'employee_code' => 'EMP-1001',
+            'name' => 'Rahim Uddin',
+            'designation' => 'Officer',
+        ]);
+});
+
+it('filters the employee lookup like the employee list', function () {
+    $wanted = Employee::factory()->inDepartment('Accounts')->withDesignation('Officer')->create(['status' => 'Active', 'name' => 'Rahim Uddin']);
+    Employee::factory()->inDepartment('Accounts')->withDesignation('Officer')->create(['status' => 'Inactive', 'name' => 'Rahim Khan']);
+    Employee::factory()->inDepartment('Sales')->withDesignation('Officer')->create(['status' => 'Active', 'name' => 'Rahim Ali']);
+    Employee::factory()->inDepartment('Accounts')->withDesignation('Manager')->create(['status' => 'Active', 'name' => 'Rahim Sheikh']);
+    Employee::factory()->inDepartment('Accounts')->withDesignation('Officer')->create(['status' => 'Active', 'name' => 'Karim Mia']);
+
+    $this->actingAs($this->actor, 'sanctum')
+        ->getJson('/api/hr/employees/lookup?'.http_build_query([
+            'search' => 'Rahim',
+            'department' => 'Accounts',
+            'designation' => 'Officer',
+            'status' => 'Active',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $wanted->id);
+});
+
 it('updates employee, detail and bank fields', function () {
     $employee = Employee::factory()->create();
     $manager = Designation::factory()->create(['name' => 'Head of Finance']);

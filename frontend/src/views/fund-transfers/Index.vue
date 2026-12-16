@@ -157,8 +157,7 @@ const {
 })
 
 // Transfers can be between accounts of any type, so any transaction account can be filtered on.
-const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts/options', {
     is_transaction: 1,
 })
 

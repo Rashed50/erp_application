@@ -4,6 +4,7 @@ use App\Models\AccountTransaction;
 use App\Models\AccountType;
 use App\Models\ChartOfAccount;
 use App\Models\IncomeExpenseTransaction;
+use App\Models\User;
 use App\Services\AccountReportService;
 use App\Services\LedgerPostingService;
 use Database\Seeders\ChartOfAccountSeeder;
@@ -72,6 +73,76 @@ describe('index', function () {
         $this->actingAs($actor, 'sanctum')->getJson('/api/ledger-accounts')
             ->assertOk()
             ->assertJsonPath('data.accounts.0.created_by_name', $actor->name);
+    });
+});
+
+describe('options', function () {
+    it('returns 401 when no token is provided', function () {
+        $this->getJson('/api/ledger-accounts/options')->assertStatus(401);
+    });
+
+    it('returns 403 without the ledger-accounts.view permission', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/ledger-accounts/options')
+            ->assertForbidden();
+    });
+
+    it('returns every account with only the dropdown fields', function () {
+        $actor = adminUser();
+        ChartOfAccount::factory()->count(20)->expense()->create();
+        $account = ChartOfAccount::factory()->asset()->closed()->create(['account_number' => '1-001', 'name' => 'Petty Cash']);
+
+        $response = $this->actingAs($actor, 'sanctum')->getJson('/api/ledger-accounts/options');
+
+        $response->assertOk()
+            ->assertJsonCount(21, 'data')
+            ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => [
+                'id', 'account_number', 'name', 'account_type_id', 'account_type', 'is_transaction', 'is_closed',
+            ]]])
+            ->assertJsonPath('data.0', [
+                'id' => $account->id,
+                'account_number' => '1-001',
+                'name' => 'Petty Cash',
+                'account_type_id' => AccountType::ASSET,
+                'account_type' => 'Asset',
+                'is_transaction' => true,
+                'is_closed' => true,
+            ]);
+    });
+
+    it('applies the same filters as the index', function () {
+        $actor = adminUser();
+        $wanted = ChartOfAccount::factory()->asset()->create();
+        ChartOfAccount::factory()->expense()->create();
+        ChartOfAccount::factory()->asset()->group()->create();
+        ChartOfAccount::factory()->asset()->closed()->create();
+        ChartOfAccount::factory()->asset()->inactive()->create();
+        ChartOfAccount::factory()->asset()->pending()->create();
+
+        $this->actingAs($actor, 'sanctum')
+            ->getJson('/api/ledger-accounts/options?'.http_build_query([
+                'account_type_id' => AccountType::ASSET,
+                'is_transaction' => 1,
+                'is_closed' => 0,
+                'active_status' => 1,
+                'approved' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $wanted->id);
+    });
+
+    it('filters by parent and search text', function () {
+        $actor = adminUser();
+        $group = ChartOfAccount::factory()->asset()->group()->create();
+        $child = ChartOfAccount::factory()->asset()->create(['parent_id' => $group->id, 'name' => 'Bank Alpha']);
+        ChartOfAccount::factory()->asset()->create(['parent_id' => $group->id, 'name' => 'Vault']);
+
+        $this->actingAs($actor, 'sanctum')
+            ->getJson("/api/ledger-accounts/options?parent_id={$group->id}&search=Alpha")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $child->id);
     });
 });
 

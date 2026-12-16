@@ -20,7 +20,7 @@ class DesignationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $designations = $this->designationService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('status') ? $request->boolean('status') : null,
         );
