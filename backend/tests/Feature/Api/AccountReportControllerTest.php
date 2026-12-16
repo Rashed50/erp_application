@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\IncomeExpenseTransaction;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -634,6 +635,54 @@ describe('purchase and sales reports', function () {
             ->assertJsonPath('data.totals.paid_amount', 400)
             ->assertJsonPath('data.totals.due_amount', 1100);
     });
+
+    it("lists the chosen suppliers' approved purchases invoice by invoice with approved payments", function () {
+        $first = Supplier::factory()->create();
+        $second = Supplier::factory()->create();
+        $paid = Purchase::factory()->for($first)->withTotal(1000)->create(['purchase_date' => '2026-06-01']);
+        SupplierPayment::factory()->for($first)->create(['purchase_id' => $paid->id, 'bill_amount' => 400]);
+        SupplierPayment::factory()->for($first)->pending()->create(['purchase_id' => $paid->id, 'bill_amount' => 100]);
+        Purchase::factory()->for($second)->withTotal(500)->create(['purchase_date' => '2026-06-15']);
+        Purchase::factory()->for($first)->pending()->withTotal(700)->create(['purchase_date' => '2026-06-10']);
+        Purchase::factory()->for($first)->withTotal(800)->create(['purchase_date' => '2026-07-01']);
+        Purchase::factory()->withTotal(900)->create(['purchase_date' => '2026-06-05']);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/purchases?supplier_ids[]={$first->id}&supplier_ids[]={$second->id}&from_date=2026-06-01&to_date=2026-06-30")
+            ->assertOk()
+            ->assertJsonCount(2, 'data.rows')
+            ->assertJsonPath('data.rows.0.invoice_number', $paid->invoice_number)
+            ->assertJsonPath('data.rows.0.paid_amount', 400)
+            ->assertJsonPath('data.rows.0.due_amount', 600)
+            ->assertJsonPath('data.totals.net_total', 1500)
+            ->assertJsonPath('data.totals.paid_amount', 400)
+            ->assertJsonPath('data.totals.due_amount', 1100);
+    });
+
+    it("lists the line items of the chosen suppliers' approved purchases", function () {
+        $supplier = Supplier::factory()->create();
+        $purchase = Purchase::factory()->for($supplier)
+            ->has(PurchaseItem::factory()->state(['item_name' => 'Cement', 'qty' => 50, 'unit_price' => 520, 'discount' => 0, 'vat' => 0]), 'items')
+            ->has(PurchaseItem::factory()->state(['item_name' => 'Rod', 'qty' => 2, 'unit_price' => 1000, 'discount' => 100, 'vat' => 50]), 'items')
+            ->create(['purchase_date' => '2026-06-01']);
+        Purchase::factory()->for($supplier)->pending()->withTotal(700)->create(['purchase_date' => '2026-06-10']);
+        Purchase::factory()->withTotal(900)->create(['purchase_date' => '2026-06-05']);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/purchase-items?supplier_ids[]={$supplier->id}&from_date=2026-06-01&to_date=2026-06-30")
+            ->assertOk()
+            ->assertJsonCount(2, 'data.rows')
+            ->assertJsonPath('data.rows.0.item_name', 'Cement')
+            ->assertJsonPath('data.rows.0.invoice_number', $purchase->invoice_number)
+            ->assertJsonPath('data.rows.0.total_amount', 26000)
+            ->assertJsonPath('data.rows.1.total_amount', 1950)
+            ->assertJsonPath('data.totals.total_amount', 27950);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchase-items?supplier_ids[]=999999')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['supplier_ids.0']]);
+    });
 });
 
 describe('bank reconciliation', function () {
@@ -843,6 +892,55 @@ describe('sales dashboard', function () {
             ->getJson('/api/accounting/reports/sales-dashboard?status=Unknown')
             ->assertStatus(422)
             ->assertJsonStructure(['data' => ['status']]);
+    });
+
+    it('lists the work orders behind each work order value, adding up to it', function () {
+        $customer = Customer::factory()->create();
+        $completed = WorkOrder::factory()->for($customer)->create(['issue_date' => '2026-05-02', 'total_amount' => 10000, 'status' => 'Completed']);
+        $settled = WorkOrder::factory()->for($customer)->create(['issue_date' => '2026-05-03', 'total_amount' => 4000, 'status' => 'Completed']);
+        WorkOrder::factory()->for($customer)->create(['issue_date' => '2026-05-04', 'total_amount' => 3000, 'status' => 'Pending']);
+        WorkOrder::factory()->for($customer)->create(['issue_date' => '2026-07-04', 'total_amount' => 9999, 'status' => 'Pending']);
+        CustomerTransaction::factory()->for($customer)->create(['work_order_id' => $completed->id, 'debit' => 0, 'credit' => 2500, 'transaction_type' => 'Payment Received', 'transaction_date' => '2026-05-10']);
+        CustomerTransaction::factory()->for($customer)->create(['work_order_id' => $settled->id, 'debit' => 0, 'credit' => 4000, 'transaction_type' => 'Payment Received', 'transaction_date' => '2026-05-12']);
+
+        $details = fn (string $query) => $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/sales-dashboard-details?from_date=2026-05-01&to_date=2026-05-31&{$query}")
+            ->assertOk();
+
+        $details('card=work_orders')
+            ->assertJsonCount(3, 'data.rows')
+            ->assertJsonPath('data.totals.total_amount', 17000);
+        $details('card=work_orders&status=Pending')
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.totals.total_amount', 3000);
+        $details('card=completed')
+            ->assertJsonCount(2, 'data.rows')
+            ->assertJsonPath('data.totals.total_amount', 14000);
+        $details('card=outstanding_due')
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.id', $completed->id)
+            ->assertJsonPath('data.totals.due_amount', 7500);
+    });
+
+    it('lists the invoices behind each sales value and validates the card', function () {
+        $customer = Customer::factory()->create();
+        $paid = Sale::factory()->for($customer)->withTotal(1000)->create(['issue_date' => '2026-05-02']);
+        Sale::factory()->for($customer)->withTotal(600)->create(['issue_date' => '2026-05-03']);
+        CustomerTransaction::factory()->for($customer)->create(['invoice_no' => $paid->invoice_number, 'debit' => 0, 'credit' => 1000, 'transaction_type' => 'Payment Received', 'transaction_date' => '2026-05-10']);
+
+        $details = fn (string $card) => $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/sales-dashboard-details?card={$card}")
+            ->assertOk();
+
+        $details('sales')->assertJsonCount(2, 'data.rows')->assertJsonPath('data.totals.net_total', 1600);
+        $details('received')->assertJsonCount(1, 'data.rows')->assertJsonPath('data.totals.paid_amount', 1000);
+        $details('outstanding')->assertJsonCount(1, 'data.rows')->assertJsonPath('data.totals.outstanding_amount', 600);
+        $details('largest')->assertJsonCount(1, 'data.rows')->assertJsonPath('data.rows.0.id', $paid->id);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/sales-dashboard-details?card=unknown')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['card']]);
     });
 });
 

@@ -42,6 +42,24 @@
 
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
+                                        <label for="concern_company_id">{{ $t('Concern Company:') }}</label>
+                                        <select id="concern_company_id" class="form-select"
+                                            v-model="form.concern_company_id" :disabled="!!form.quotation_id">
+                                            <option value="">{{ $t('Select Company') }}</option>
+                                            <option v-for="company in concernCompanies" :key="company.id"
+                                                :value="company.id">
+                                                {{ company.name }}
+                                            </option>
+                                        </select>
+                                        <div v-if="errors.concern_company_id" class="error-msg">{{ errors.concern_company_id }}</div>
+                                        <small v-if="form.quotation_id" class="text-muted">
+                                            {{ $t('Set from the selected quotation.') }}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
                                         <label for="work_order_no">{{ $t('Work Order No:') }}</label>
                                         <input type="text" id="work_order_no" class="form-control"
                                             v-model="form.work_order_no" required />
@@ -146,6 +164,7 @@ const router = useRouter();
 
 const { form, errors, isSubmitting, submit } = useStoreForm({
     customer_id: '',
+    concern_company_id: '',
     quotation_id: '',
     work_title: '',
     work_order_no: '',
@@ -158,7 +177,17 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
 })
 
 const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
+const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
 const { items: quotations, fetchData: loadQuotations, error: quotationsError } = useFetch('/api/quotations', { per_page: 500 })
+
+// Picking a quotation locks the concern company to the quotation's company.
+// The customer is left exactly as the user selected it.
+watch(() => form.quotation_id, (id) => {
+    const quotation = quotations.value.find((item) => String(item.id) === String(id))
+    if (!quotation) return
+
+    form.concern_company_id = quotation.concern_company_id ?? ''
+})
 
 const retentionAmount = computed(() =>
     ((Number(form.total_amount) || 0) * (Number(form.retention_percent) || 0) / 100).toFixed(2)
@@ -179,6 +208,7 @@ const handleSubmit = async () => {
 
 onMounted(() => {
     loadCustomers()
+    loadConcernCompanies()
     loadQuotations()
 })
 </script>

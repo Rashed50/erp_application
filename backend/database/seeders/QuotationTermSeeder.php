@@ -14,14 +14,14 @@ class QuotationTermSeeder extends Seeder
      * @var array<int, string>
      */
     protected array $terms = [
-        '01. AIT-5% is included as per govt. rule.',
-        '02. Work time-20 days after getting work order.',
-        '03. Payment Term 50% Advanced, 50% after completion of the work.',
-        '04. Price is valid for 30 days from the date of this quotation.',
-        '05. Any additional work outside this scope will be charged separately.',
-        '06. Delivery will start after receiving the confirmed work order.',
-        '07. Materials supplied must be checked and approved by the client.',
-        '08. VAT/Tax as applicable will be borne by the client.',
+        'AIT-5% is included as per govt. rule.',
+        'Work time-20 days after getting work order.',
+        'Payment Term 50% Advanced, 50% after completion of the work.',
+        'Price is valid for 30 days from the date of this quotation.',
+        'Any additional work outside this scope will be charged separately.',
+        'Delivery will start after receiving the confirmed work order.',
+        'Materials supplied must be checked and approved by the client.',
+        'VAT/Tax as applicable will be borne by the client.',
     ];
 
     /**

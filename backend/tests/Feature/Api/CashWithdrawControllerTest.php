@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AccountType;
 use App\Models\CashWithdraw;
 use App\Models\ChartOfAccount;
 use App\Models\Employee;
@@ -77,6 +78,20 @@ describe('store', function () {
             ->postJson('/api/accounting/cash-withdraws', cashWithdrawPayload($this->bank, $this->bank, $this->employee))
             ->assertStatus(422)
             ->assertJsonStructure(['data' => ['credit_account_id']]);
+    });
+
+    it('rejects accounts that are not assets on either side', function () {
+        $expense = ChartOfAccount::factory()->create(['account_type_id' => AccountType::EXPENSE, 'is_transaction' => true]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/accounting/cash-withdraws', cashWithdrawPayload($expense, $this->pettyCash, $this->employee))
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['credit_account_id']]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/accounting/cash-withdraws', cashWithdrawPayload($this->bank, $expense, $this->employee))
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['debit_account_id']]);
     });
 
     it('rejects a future withdraw date', function () {

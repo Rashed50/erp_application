@@ -3,14 +3,25 @@
         <div class="container-fluid">
 
             <!-- Header: page title on the left, view buttons on the right -->
-            <div class="d-flex justify-content-between align-items-center mt-3 mb-3">
-                <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <v-btn v-if="activeView !== 'list'" class="text-none" color="blue-darken-3" variant="outlined"
+                        rounded="0" @click="setView('list')">
+                        <i class="fa-solid fa-arrow-left me-2"></i>{{ $t('Back') }}
+                    </v-btn>
+                    <h4 class="page-title mb-0">{{ $t(currentView.title) }}</h4>
+                </div>
 
                 <div class="d-flex align-center gap-2">
-                    <v-btn v-for="view in views" :key="view.key" class="text-none"
+                    <v-btn v-for="view in headerViews" :key="view.key" class="text-none"
                         :class="{ 'text-white': activeView === view.key }" :color="view.color"
                         :variant="activeView === view.key ? 'flat' : 'outlined'" rounded="0" @click="setView(view.key)">
                         <i class="fa-solid me-1" :class="view.icon"></i> {{ $t(view.label) }}
+                    </v-btn>
+                    <v-btn v-if="can(['settings.update'])" class="text-none" color="blue-grey-darken-2"
+                        variant="outlined" rounded="0" @click="termsOpen = true">
+                        <i class="fa-solid fa-file-contract me-1"></i>
+                        {{ $t('Quotation T&C') }}
                     </v-btn>
                 </div>
             </div>
@@ -35,7 +46,8 @@
                                     <div class="search-wrapper d-flex align-center gap-2">
                                         <v-text-field variant="outlined" density="compact"
                                             :placeholder="$t('Search invoice no...')" v-model="filters.search"
-                                            hide-details class="flex-grow-1"></v-text-field>
+                                            hide-details class="flex-grow-1"
+                                            @keyup.enter="fetchData"></v-text-field>
                                         <v-btn type="button" @click="fetchData" class="text-none text-white"
                                             color="blue-darken-3" rounded="0" variant="flat" min-width="100">
                                             {{ $t('Search') }}
@@ -108,6 +120,12 @@
                                                     </button>
                                                 </li>
                                                 <li class="menu-item">
+                                                    <button type="button" class="menu-link"
+                                                        @click="handlePrintChallan(item)">
+                                                        {{ $t('Challan Print') }}
+                                                    </button>
+                                                </li>
+                                                <li class="menu-item">
                                                     <button type="button" class="menu-link" @click="handleDelete(item)">
                                                         {{ $t('Delete') }}
                                                     </button>
@@ -139,6 +157,12 @@
             -->
         </div>
     </div>
+
+    <v-dialog v-model="termsOpen" max-width="1000">
+        <div style="max-height: 90vh; overflow-y: auto;">
+            <TermsSetting closable @close="termsOpen = false" />
+        </div>
+    </v-dialog>
 </template>
 
 <script setup>
@@ -150,19 +174,29 @@ import { toast } from 'vue3-toastify';
 import BasePagination from '@/components/common/BasePagination.vue';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
+import { printChallan } from '@/helpers/printChallan';
 import { printQuotation } from '@/helpers/printQuotation';
 import { useSettingStore } from '@/stores/settings';
+import { usePermission } from '@/composables/usePermission';
 import { t } from '@/i18n';
 
 import AddQuotationForm from './Add.vue';
+import TermsSetting from '@/views/settings/TermsSetting.vue';
 
-// One entry per button in the header. `key` decides which component is shown.
+// One entry per view. `key` decides which component is shown.
 const views = [
     { key: 'list', label: 'Search', title: 'All Quotation', icon: 'fa-search', color: 'blue-darken-3' },
     { key: 'add', label: 'New', title: 'Add New Quotation', icon: 'fa-plus', color: 'green-darken-3' },
 ];
 
+// The list view is the default screen and the add view has its own Back button,
+// so the "Search" tab is not repeated in the header.
+const headerViews = computed(() => views.filter((view) => view.key !== 'list'));
+
 const activeView = ref('list');
+const termsOpen = ref(false);
+
+const { can } = usePermission();
 
 const currentView = computed(() => views.find((view) => view.key === activeView.value) ?? views[0]);
 
@@ -205,6 +239,43 @@ const handlePrintInvoice = async (item) => {
         if (!data.success) return;
 
         printQuotation(data.data, settings.company);
+    } catch (e) {
+        toast.error(e.response?.data?.message || t('Failed to load the quotation.'));
+    }
+};
+
+// Shape a quotation like a challan sheet. Nothing is stored: the delivery
+// document is printed from the quotation and references its number.
+const toChallanSheet = (quotation) => ({
+    customer_name: quotation.customer_name,
+    customer_address: quotation.customer_address,
+    issue_date: new Date().toISOString().slice(0, 10),
+    subject: quotation.description,
+    signature_by: quotation.signature_by,
+    concern_company_name: quotation.concern_company_name,
+    concern_company_address: quotation.concern_company_address,
+    concern_company_email: quotation.concern_company_email,
+    concern_company_phone: quotation.concern_company_phone,
+    concern_company_logo_url: quotation.concern_company_logo_url,
+    items: (quotation.items ?? []).map((item) => ({
+        item_name: item.item_name,
+        description: item.description,
+        qty: item.qty,
+        unit: item.unit_short_name || item.unit_name,
+    })),
+});
+
+const handlePrintChallan = async (item) => {
+    try {
+        if (!settings.companyLoaded) await settings.fetchCompany();
+        const { data } = await axios.get(`/api/quotations/${item.id}`);
+        if (!data.success) return;
+
+        printChallan(toChallanSheet(data.data), settings.company, {
+            numberLabel: 'Ref. Quotation',
+            number: data.data.invoice_number,
+            reference: '',
+        });
     } catch (e) {
         toast.error(e.response?.data?.message || t('Failed to load the quotation.'));
     }

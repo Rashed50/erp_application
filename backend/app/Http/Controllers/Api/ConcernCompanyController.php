@@ -33,20 +33,20 @@ class ConcernCompanyController extends Controller
     {
         $company = $this->concernCompanyService->create($request->validated());
 
-        return ApiResponse::success(new ConcernCompanyResource($company), __('Sub-company created successfully.'), 201);
+        return ApiResponse::success(new ConcernCompanyResource($company), __('Concern company created successfully.'), 201);
     }
 
     public function update(UpdateConcernCompanyRequest $request, ConcernCompany $concernCompany): JsonResponse
     {
         $company = $this->concernCompanyService->update($concernCompany, $request->validated());
 
-        return ApiResponse::success(new ConcernCompanyResource($company), __('Sub-company updated successfully.'));
+        return ApiResponse::success(new ConcernCompanyResource($company), __('Concern company updated successfully.'));
     }
 
     public function destroy(ConcernCompany $concernCompany): JsonResponse
     {
         $this->concernCompanyService->delete($concernCompany);
 
-        return ApiResponse::success(message: __('Sub-company deleted successfully.'));
+        return ApiResponse::success(message: __('Concern company deleted successfully.'));
     }
 }

@@ -44,7 +44,7 @@ class CustomerWorkOrderSeeder extends Seeder
             ],
             [
                 'name'                    => 'Saudi Build Solutions LLC',
-                'email'                   => 'accounts@saudibuild.sa',
+                'email'                   => 'accounts44@saudibuild.sa',
                 'phone'                   => '+966501234002',
                 'address'                 => 'Al Olaya District, Riyadh 12611, Saudi Arabia',
                 'vat_no'                  => '300223456700003',

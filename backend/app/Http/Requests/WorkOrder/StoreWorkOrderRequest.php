@@ -31,6 +31,7 @@ class StoreWorkOrderRequest extends FormRequest
     {
         return [
             'customer_id' => ['required', Rule::exists('customers', 'id')->withoutTrashed(), new Approved(Customer::class)],
+            'concern_company_id' => ['nullable', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'quotation_id' => ['nullable', 'integer', Rule::exists('quotations', 'id')->withoutTrashed()],
             'work_title' => ['required', 'string', 'max:255'],
             'work_order_no' => ['required', 'string', 'max:255', Rule::unique('work_orders', 'work_order_no')],

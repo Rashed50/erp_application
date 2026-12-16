@@ -5,7 +5,7 @@
             <img :src="settings.company?.logo_url || logoPlaceholder" :data-placeholder="logoPlaceholder"
                 alt="Company Logo" />
             <div class="identity">
-                <p class="mb-1 company-name">{{ settings.company?.company_name || 'SN' }}</p>
+                <p class="company-name">{{ settings.company?.company_name || 'SN' }}</p>
                 <!-- <p><span class="badge rounded-pill bg-success">{{ auth?.user?.roles?.[0] }}</span></p> -->
             </div>
         </div>
@@ -543,14 +543,34 @@
             </v-list-group>
             <!-- Asset Menu END -->
 
-            <v-list-item class="" v-if="can(['settings.update'])">
-                <router-link :to="{ name: 'admin_settings' }" class="custom_router_link">
-                    <span class="sidebar-menu-icon">
-                        <i class="fa-solid fa-gear"></i>
-                    </span>
-                    {{ $t('nav.settings') ?? 'Settings' }}
-                </router-link>
-            </v-list-item>
+            <!-- Settings Menu START -->
+            <v-list-group value="settings" v-if="can(['settings.update'])">
+                <template v-slot:activator="{ props }">
+                    <v-list-item v-bind="props">
+                        <div class="custom_dropdown_router_link custom_mb_10">
+                            <span class="sidebar-menu-icon">
+                                <i class="fa-solid fa-gear"></i>
+                            </span>
+                            {{ $t('nav.settings') ?? 'Settings' }}
+                        </div>
+                    </v-list-item>
+                </template>
+                <div>
+                    <router-link :to="{ name: 'admin_settings' }" class="custom_router_sub_link">
+                        <span class="ml-5">
+                            <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                            {{ $t('nav.defaultSettings') }}
+                        </span>
+                    </router-link>
+                    <router-link :to="{ name: 'admin_other_settings' }" class="custom_router_sub_link">
+                        <span class="ml-5">
+                            <span class="dot_list"><i class="fa-solid fa-circle"></i></span>
+                            {{ $t('nav.otherSettings') }}
+                        </span>
+                    </router-link>
+                </div>
+            </v-list-group>
+            <!-- Settings Menu END -->
 
 
             <v-list-item class="">
@@ -662,6 +682,8 @@ const accountReportLinks = [
     { report: 'customer_collections', label: 'nav.customerCollections' },
     { report: 'customer_payments', label: 'nav.customerPaymentHistory' },
     { report: 'supplier_statement', label: 'nav.supplierTransactionHistory' },
+    { report: 'purchase_register', label: 'nav.purchaseReportInvoiceWise' },
+    { report: 'purchase_items', label: 'nav.purchaseReportProductDetails' },
     { report: 'supplier_payments', label: 'nav.supplierPaymentHistory' },
     { report: 'supplier_balances', label: 'nav.supplierBalances' },
     { report: 'cash_transactions', label: 'nav.otherReports' },
@@ -721,17 +743,6 @@ const toggleDrawer = () => {
 </script>
 
 <style scoped>
-.sidebar__header img {
-    object-fit: contain;
-    background: #fff;
-}
-
-.sidebar__header .identity .company-name {
-    font-size: 15px;
-    font-weight: 600;
-    word-break: break-word;
-}
-
 .header_right_side_wrapper {
     display: flex;
     align-items: center;

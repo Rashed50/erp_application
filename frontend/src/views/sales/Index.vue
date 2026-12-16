@@ -109,6 +109,11 @@
                                                     {{ $t('Print Invoice') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="can(['sales.create'])">
+                                                <button type="button" class="menu-link" @click="handleGenerateChallan(item)">
+                                                    {{ $t('Challan') }}
+                                                </button>
+                                            </li>
                                             <li class="menu-item" v-if="item.attachment_url">
                                                 <a :href="item.attachment_url" target="_blank" class="menu-link">
                                                     {{ $t('Attachment') }}
@@ -123,6 +128,11 @@
                                             <li class="menu-item">
                                                 <button type="button" class="menu-link" @click="handleDelete(item)">
                                                     {{ $t('Delete') }}
+                                                </button>
+                                            </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['sales.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'sale')">
+                                                    {{ $t('permanentDelete.action') }}
                                                 </button>
                                             </li>
                                         </ul>
@@ -157,15 +167,21 @@ import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import PaymentDialog from '@/components/common/PaymentDialog.vue';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { useFetch } from '@/composables/useFetch';
 import { usePermission } from '@/composables/usePermission';
 import { usePrintable } from '@/composables/usePrintable';
+import { printChallan } from '@/helpers/printChallan';
+import { useSettingStore } from '@/stores/settings';
+import { useAuthStore } from '@/stores/auth';
 import { t } from '@/i18n';
 
 const { can } = usePermission()
 const { printInvoice } = usePrintable()
+const settings = useSettingStore()
+const auth = useAuthStore()
 
 const {
     items,
@@ -193,6 +209,7 @@ const openPaymentDialog = (item) => {
 }
 
 const { approve } = useApproval('/api/sales', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/sales', () => fetchData())
 
 // The list rows have no line items, so load the full sale before printing.
 const handlePrintInvoice = async (item) => {
@@ -221,6 +238,51 @@ const handlePrintInvoice = async (item) => {
             signatures: ['Receiver Signature', 'Authorized Signature'],
             createdBy: sale.created_by_name,
             createdAt: sale.created_at,
+        })
+    } catch (e) {
+        toast.error(e.response?.data?.message || t('Failed to load the invoice.'))
+    }
+}
+
+// Challans are printed from the sale's linked quotation when there is one;
+// nothing is stored. Without a quotation, the sale invoice is the reference.
+const toSaleChallanSheet = (sale) => {
+    const quotation = sale.quotation ?? null
+
+    return {
+        customer_name: sale.customer_name,
+        customer_address: sale.customer_address,
+        issue_date: sale.issue_date,
+        subject: quotation?.description || sale.description,
+        signature_by: quotation?.signature_by || auth.user?.name || '',
+        concern_company_name: quotation?.concern_company_name,
+        concern_company_address: quotation?.concern_company_address,
+        concern_company_email: quotation?.concern_company_email,
+        concern_company_phone: quotation?.concern_company_phone,
+        concern_company_logo_url: quotation?.concern_company_logo_url,
+        items: (sale.items ?? []).map((item) => ({
+            item_name: item.item_name,
+            description: item.description,
+            qty: item.qty,
+            unit: item.unit || item.unit_name,
+        })),
+    }
+}
+
+const handleGenerateChallan = async (item) => {
+    try {
+        if (!settings.companyLoaded) await settings.fetchCompany()
+
+        const { data } = await axios.get(`/api/sales/${item.id}`)
+        if (!data.success) return
+
+        const sale = data.data
+        const quotation = sale.quotation ?? null
+
+        printChallan(toSaleChallanSheet(sale), settings.company, {
+            numberLabel: quotation ? 'Ref. Quotation' : 'Ref. Invoice',
+            number: quotation?.invoice_number || sale.invoice_number,
+            reference: '',
         })
     } catch (e) {
         toast.error(e.response?.data?.message || t('Failed to load the invoice.'))

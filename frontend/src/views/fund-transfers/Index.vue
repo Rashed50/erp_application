@@ -101,6 +101,11 @@
                                                     {{ $t('Delete') }}
                                                 </button>
                                             </li>
+                                            <li class="menu-item" v-if="!item.approved_at && can(['fund-transfers.delete'])">
+                                                <button type="button" class="menu-link text-danger" @click="permanentDelete(item, 'transfer')">
+                                                    {{ $t('permanentDelete.action') }}
+                                                </button>
+                                            </li>
                                         </ul>
                                     </v-menu>
                                 </td>
@@ -128,6 +133,7 @@ import ApprovalBadge from '@/components/common/ApprovalBadge.vue';
 import BasePagination from '@/components/common/BasePagination.vue';
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import { useApproval } from '@/composables/useApproval';
+import { usePermanentDelete } from '@/composables/usePermanentDelete';
 import { useFetch } from '@/composables/useFetch';
 import { usePaginatedFetch } from '@/composables/usePaginatedFetch';
 import { usePermission } from '@/composables/usePermission';
@@ -159,6 +165,7 @@ const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFe
 watch(() => [filters.search, filters.account_id, filters.from_date, filters.to_date], fetchData)
 
 const { approve } = useApproval('/api/accounting/internal-fund-transfer', () => fetchData())
+const { permanentDelete } = usePermanentDelete('/api/accounting/internal-fund-transfer', () => fetchData())
 
 const handleDelete = async (item) => {
     const result = await Swal.fire({

@@ -68,8 +68,9 @@ class Quotation extends Model
     public function terms(): BelongsToMany
     {
         return $this->belongsToMany(QuotationTerm::class, 'quotation_term')
+            ->withTrashed()
             ->withTimestamps()
-            ->orderBy('sort_order')
+            ->orderBy('quotation_terms.sort_order')
             ->orderBy('quotation_terms.id');
     }
 

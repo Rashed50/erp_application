@@ -48,18 +48,19 @@
                             <th>{{ $t('Name') }}</th>
                             <th>{{ $t('Date') }}</th>
                             <th>{{ $t('Status') }}</th>
-                            <th>{{ $t('IN Time') }}</th>
-                            <th>{{ $t('OUT Time') }}</th>
+                            <th>{{ $t('IN Time — OUT Time') }}</th>
+                            <th class="text-end">{{ $t('Basic Hour') }}</th>
+                            <th class="text-end">{{ $t('OT(h)') }}</th>
                             <th class="text-center" width="120">{{ $t('Action') }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="loading">
-                            <td colspan="8" class="text-center text-muted py-3">{{ $t('Loading records...') }}</td>
+                            <td colspan="9" class="text-center text-muted py-3">{{ $t('Loading records...') }}</td>
                         </tr>
 
                         <tr v-else-if="!records.length">
-                            <td colspan="8" class="text-center text-muted py-3">
+                            <td colspan="9" class="text-center text-muted py-3">
                                 {{ $t('No attendance records found.') }}
                             </td>
                         </tr>
@@ -76,8 +77,9 @@
                                     {{ item.status ? item.status.replace('_', ' ') : '-' }}
                                 </span>
                             </td>
-                            <td>{{ timeOnly(item.first_punch_at) }}</td>
-                            <td>{{ timeOnly(item.last_punch_at) }}</td>
+                            <td>{{ timeOnly(item.first_punch_at) }} — {{ timeOnly(item.last_punch_at) }}</td>
+                            <td class="text-end">{{ basicHours(item) }}</td>
+                            <td class="text-end">{{ overtimeHours(item.overtime_hours) }}</td>
                             <td class="text-center">
                                 <v-btn class="me-1" color="blue-darken-3" icon size="x-small" variant="tonal"
                                     :title="$t('Edit')" @click="openEdit(item)">
@@ -257,6 +259,20 @@ export default {
             hour = hour % 12 || 12;
 
             return `${String(hour).padStart(2, '0')}:${match[2]} ${period}`;
+        },
+
+        basicHours(item) {
+            const worked = Number(item.worked_hours ?? 0);
+            const overtime = Number(item.overtime_hours ?? 0);
+            const basic = Math.max(0, worked - overtime);
+
+            return Number.isFinite(basic) ? parseFloat(basic.toFixed(2)) : 0;
+        },
+
+        overtimeHours(value) {
+            const hours = Number(value ?? 0);
+
+            return Number.isFinite(hours) ? parseFloat(hours.toFixed(2)) : 0;
         },
 
         toInput(value) {

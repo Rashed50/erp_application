@@ -118,6 +118,7 @@ const loading = ref(false)
 
 const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
     per_page: 500,
+    account_type_id: 1, // Asset: withdrawals only move between cash/bank accounts.
     is_transaction: 1,
 })
 

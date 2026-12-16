@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Asset\MaterialRequestController;
 use App\Http\Controllers\Api\Asset\PurchaseOrderController;
 use App\Http\Controllers\Api\Attendance\AdmsController;
 use App\Http\Controllers\Api\Attendance\AttendanceController;
+use App\Http\Controllers\Api\Attendance\AttendanceHolidayController;
 use App\Http\Controllers\Api\Attendance\AttendanceLogController;
 use App\Http\Controllers\Api\Attendance\AttendancePeriodController;
 use App\Http\Controllers\Api\Attendance\AttendanceReportController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\Api\Hr\PayrollController;
 use App\Http\Controllers\Api\Hr\SalaryDetailController;
 use App\Http\Controllers\Api\IncomeExpenseTransactionController;
 use App\Http\Controllers\Api\LocationController;
+use App\Http\Controllers\Api\PermanentDeleteController;
 use App\Http\Controllers\Api\PermissionCategoryController;
 use App\Http\Controllers\Api\PermissionController;
 use App\Http\Controllers\Api\ProductController;
@@ -70,7 +72,19 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::get('/get-employees-for-attendance-out', [AttendanceController::class, 'getEmployeesForAttendanceOUT']);
 
     Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('permission:attendance.check_in');
+    Route::post('/check-out/preview', [AttendanceController::class, 'previewCheckOut'])->middleware('permission:attendance.check_out');
     Route::post('/check-out', [AttendanceController::class, 'checkOut'])->middleware('permission:attendance.check_out');
+
+    // Holiday catalog managed from Settings > Attendance Settings. It lives under
+    // /attendance because the data feeds attendance/overtime calculations.
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::get('/holidays', [AttendanceHolidayController::class, 'index']);
+        Route::post('/holidays', [AttendanceHolidayController::class, 'store']);
+        Route::post('/holidays/sync/preview', [AttendanceHolidayController::class, 'syncPreview']);
+        Route::post('/holidays/sync', [AttendanceHolidayController::class, 'sync']);
+        Route::put('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'update']);
+        Route::delete('/holidays/{attendance_holiday}', [AttendanceHolidayController::class, 'destroy']);
+    });
 
     Route::post('/process-logs', [AttendanceController::class, 'processLogs']);
     Route::get('/logs', [AttendanceLogController::class, 'index']);
@@ -87,15 +101,11 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotations.view');
-    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotations.view');
-    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
-    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
-    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
-
-    // Terms & conditions offered on the quotation form (active catalog).
-    // Reference data like the /locations dropdowns: any signed-in user may read it.
-    Route::get('quotation-terms', [QuotationTermController::class, 'index']);
+    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotation.view');
+    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotation.view');
+    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotation.create');
+    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotation.update');
+    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotation.delete');
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
@@ -139,6 +149,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/concern-companies', [ConcernCompanyController::class, 'store'])->name('concern-companies.store');
         Route::put('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'update'])->name('concern-companies.update');
         Route::delete('/concern-companies/{concern_company}', [ConcernCompanyController::class, 'destroy'])->name('concern-companies.destroy');
+    });
+
+    // Terms & conditions catalog ("Terms and Conditions" options on quotations).
+    // Reading is open to signed-in users because the quotation form needs the
+    // active list; managing the catalog needs settings.update.
+    Route::get('/quotation-terms', [QuotationTermController::class, 'index'])->name('quotation-terms.index');
+    Route::middleware('permission:settings.update')->group(function () {
+        Route::post('/quotation-terms', [QuotationTermController::class, 'store'])->name('quotation-terms.store');
+        Route::post('/quotation-terms/reorder', [QuotationTermController::class, 'reorder'])->name('quotation-terms.reorder');
+        Route::put('/quotation-terms/{quotation_term}', [QuotationTermController::class, 'update'])->name('quotation-terms.update');
+        Route::patch('/quotation-terms/{quotation_term}/status', [QuotationTermController::class, 'updateStatus'])->name('quotation-terms.status');
+        Route::delete('/quotation-terms/{quotation_term}', [QuotationTermController::class, 'destroy'])->name('quotation-terms.destroy');
     });
 
     Route::apiResource('users', UserController::class)
@@ -187,7 +209,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // The purchase and income/expense forms tag entries with any work order.
     Route::get('/work-orders/options', [WorkOrderController::class, 'options'])
         ->name('work-orders.options')
-        ->middleware('permission:work-orders.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update|account-reports.view');
+        ->middleware('permission:work-orders.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update|account-reports.view|settings.update');
 
     Route::apiResource('work-orders', WorkOrderController::class)
         ->middlewareFor(['index', 'show'], 'permission:work-orders.view')
@@ -351,7 +373,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/expense-details', [AccountReportController::class, 'expenseDetails'])->name('expense-details');
         Route::get('/sales-purchase-summary', [AccountReportController::class, 'salesPurchaseSummary'])->name('sales-purchase-summary');
         Route::get('/sales', [AccountReportController::class, 'salesRegister'])->name('sales');
+        Route::get('/purchases', [AccountReportController::class, 'purchaseRegister'])->name('purchases');
+        Route::get('/purchase-items', [AccountReportController::class, 'purchaseItemDetails'])->name('purchase-items');
         Route::get('/sales-dashboard', [AccountReportController::class, 'salesDashboard'])->name('sales-dashboard');
+        Route::get('/sales-dashboard-details', [AccountReportController::class, 'salesDashboardDetails'])->name('sales-dashboard-details');
         Route::get('/work-order-collections', [AccountReportController::class, 'workOrderCollections'])->name('work-order-collections');
         Route::get('/work-order-profitability', [AccountReportController::class, 'workOrderProfitability'])->name('work-order-profitability');
         Route::get('/work-order-details', [AccountReportController::class, 'workOrderDetails'])->name('work-order-details');
@@ -407,6 +432,47 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/income-expenses/{income_expense}/approve', [ApprovalController::class, 'incomeExpense'])
         ->name('income-expenses.approve')
         ->middleware('permission:income-expenses.approve');
+
+    // Only pending records can be removed for good; approved ones are soft deleted.
+    Route::delete('/customers/{customer}/permanent', [PermanentDeleteController::class, 'customer'])
+        ->name('customers.permanent-delete')
+        ->middleware('permission:customers.delete');
+
+    Route::delete('/work-orders/{work_order}/permanent', [PermanentDeleteController::class, 'workOrder'])
+        ->name('work-orders.permanent-delete')
+        ->middleware('permission:work-orders.delete');
+
+    Route::delete('/suppliers/{supplier}/permanent', [PermanentDeleteController::class, 'supplier'])
+        ->name('suppliers.permanent-delete')
+        ->middleware('permission:suppliers.delete');
+
+    Route::delete('/purchases/{purchase}/permanent', [PermanentDeleteController::class, 'purchase'])
+        ->name('purchases.permanent-delete')
+        ->middleware('permission:purchases.delete');
+
+    Route::delete('/sales/{sale}/permanent', [PermanentDeleteController::class, 'sale'])
+        ->name('sales.permanent-delete')
+        ->middleware('permission:sales.delete');
+
+    Route::delete('/accounting/internal-fund-transfer/{fund_transfer}/permanent', [PermanentDeleteController::class, 'fundTransfer'])
+        ->name('fund-transfers.permanent-delete')
+        ->middleware('permission:fund-transfers.delete');
+
+    Route::delete('/accounting/cash-withdraws/{cash_withdraw}/permanent', [PermanentDeleteController::class, 'cashWithdraw'])
+        ->name('cash-withdraws.permanent-delete')
+        ->middleware('permission:cash-withdraws.delete');
+
+    Route::delete('/accounting/purchase/payment/{supplier_payment}/permanent', [PermanentDeleteController::class, 'supplierPayment'])
+        ->name('supplier-payments.permanent-delete')
+        ->middleware('permission:supplier-payments.delete');
+
+    Route::delete('/ledger-accounts/{ledger_account}/permanent', [PermanentDeleteController::class, 'ledgerAccount'])
+        ->name('ledger-accounts.permanent-delete')
+        ->middleware('permission:ledger-accounts.delete');
+
+    Route::delete('/income-expenses/{income_expense}/permanent', [PermanentDeleteController::class, 'incomeExpense'])
+        ->name('income-expenses.permanent-delete')
+        ->middleware('permission:income-expenses.delete');
 
     /* ====================== HR & Payroll ====================== */
     Route::prefix('/hr')->name('hr.')->group(function () {
@@ -586,7 +652,7 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:item-names.update');
 
         Route::get('lookups/inventory-units', [InventoryUnitController::class, 'getInventoryUnit'])
-            ->middleware('permission:quotations.create|quotations.update');
+            ->middleware('permission:quotation.create|quotation.update');
 
         /* ---------- Inventory setup ---------- */
         Route::get('/units/options', [InventoryUnitController::class, 'options'])
