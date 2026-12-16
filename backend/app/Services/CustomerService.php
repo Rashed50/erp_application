@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Customer;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,14 +21,36 @@ class CustomerService
      */
     public function paginate(int $perPage = 15, ?string $search = null, ?bool $active = null, ?bool $approved = null): LengthAwarePaginator
     {
-        return Customer::query()
+        return $this->filtered($search, $active, $approved)
             ->with(['creator:id,name', 'approver:id,name'])
             ->withCurrentBalance()
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching customer, unpaginated, with only the id and name a
+     * customer dropdown shows (no balance, contact or audit details).
+     * Takes the same filters as paginate().
+     *
+     * @return Collection<int, Customer>
+     */
+    public function options(?string $search = null, ?bool $active = null, ?bool $approved = null): Collection
+    {
+        return $this->filtered($search, $active, $approved)->get(['id', 'name']);
+    }
+
+    /**
+     * Customers narrowed by the listing filters, newest first.
+     *
+     * @return Builder<Customer>
+     */
+    private function filtered(?string $search, ?bool $active, ?bool $approved): Builder
+    {
+        return Customer::query()
             ->when($search, fn ($query) => $query->search($search))
             ->when(! is_null($active), fn ($query) => $query->where('active_status', $active))
             ->approvalStatus($approved)
-            ->latest()
-            ->paginate($perPage);
+            ->latest();
     }
 
     public function find(Customer $customer): Customer

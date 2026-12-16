@@ -20,7 +20,7 @@ class WorkOrderController extends Controller
     public function index(Request $request): JsonResponse
     {
         $workOrders = $this->workOrderService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->integer('customer_id') ?: null,
             $request->string('status')->value() ?: null,
@@ -40,14 +40,14 @@ class WorkOrderController extends Controller
 
     public function forCustomer(Customer $customer): JsonResponse
     {
-        return ApiResponse::success(WorkOrderResource::collection($this->workOrderService->forCustomer($customer)));
+        return ApiResponse::success($this->workOrderService->forCustomer($customer));
     }
 
     public function options(Request $request): JsonResponse
     {
-        return ApiResponse::success(WorkOrderResource::collection($this->workOrderService->options(
+        return ApiResponse::success($this->workOrderService->options(
             $request->filled('approved') ? $request->boolean('approved') : null
-        )));
+        ));
     }
 
     public function show(WorkOrder $workOrder): JsonResponse

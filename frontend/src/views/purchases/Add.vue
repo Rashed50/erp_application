@@ -140,10 +140,10 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     items: [emptyInvoiceItem()],
 })
 
-const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers', { per_page: 100, approved: 1 })
+const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options', { approved: 1 })
 
 // Only active products are offered; a line can still be a free-text custom item.
-const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 })
+const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const handleSubmit = async () => {
     const resp = await submit('/api/purchases', 'post')

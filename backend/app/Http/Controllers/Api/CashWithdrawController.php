@@ -17,7 +17,7 @@ class CashWithdrawController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $withdraws = $this->withdrawService->paginate((int) $request->integer('per_page', 15), [
+        $withdraws = $this->withdrawService->paginate($this->perPage($request), [
             ...$this->filters($request),
             'search' => $request->string('search')->value() ?: null,
             'approved' => $request->filled('approved') ? $request->boolean('approved') : null,

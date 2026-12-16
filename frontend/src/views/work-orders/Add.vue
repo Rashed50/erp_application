@@ -157,8 +157,8 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     attachment: null,
 })
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
-const { items: quotations, fetchData: loadQuotations, error: quotationsError } = useFetch('/api/quotations', { per_page: 500 })
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
+const { items: quotations, fetchData: loadQuotations, error: quotationsError } = useFetch('/api/quotations/options')
 
 const retentionAmount = computed(() =>
     ((Number(form.total_amount) || 0) * (Number(form.retention_percent) || 0) / 100).toFixed(2)

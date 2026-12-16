@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\AccountType;
 use App\Models\Supplier;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -20,14 +22,44 @@ class SupplierService
      */
     public function paginate(int $perPage = 15, ?string $search = null, ?bool $active = null, ?bool $approved = null): LengthAwarePaginator
     {
-        return Supplier::query()
+        return $this->filtered($search, $active, $approved)
             ->with(['creator:id,name', 'approver:id,name'])
             ->withCurrentBalance()
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching supplier, unpaginated, with only the id and name a
+     * supplier dropdown shows, plus what is owed to each supplier when
+     * $withBalance is set. Takes the same filters as paginate().
+     *
+     * @return Collection<int, array{id: int, name: string, current_balance?: float}>
+     */
+    public function options(?string $search = null, ?bool $active = null, ?bool $approved = null, bool $withBalance = false): Collection
+    {
+        return $this->filtered($search, $active, $approved)
+            ->select(['suppliers.id', 'suppliers.name'])
+            ->when($withBalance, fn ($query) => $query->withCurrentBalance())
+            ->get()
+            ->map(fn (Supplier $supplier) => [
+                'id' => $supplier->id,
+                'name' => $supplier->name,
+                ...($withBalance ? ['current_balance' => $supplier->current_balance] : []),
+            ]);
+    }
+
+    /**
+     * Suppliers narrowed by the listing filters, newest first.
+     *
+     * @return Builder<Supplier>
+     */
+    private function filtered(?string $search, ?bool $active, ?bool $approved): Builder
+    {
+        return Supplier::query()
             ->when($search, fn ($query) => $query->search($search))
             ->when(! is_null($active), fn ($query) => $query->where('active_status', $active))
             ->approvalStatus($approved)
-            ->latest()
-            ->paginate($perPage);
+            ->latest();
     }
 
     public function find(Supplier $supplier): Supplier

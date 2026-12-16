@@ -244,8 +244,8 @@ watch([month, scope, employeeId], () => {
 
 const loadEmployees = async () => {
     try {
-        const { data } = await axios.get('/api/hr/employees', { params: { per_page: 1000 } })
-        employees.value = data.data?.employees ?? []
+        const { data } = await axios.get('/api/hr/employees/lookup')
+        employees.value = data.data ?? []
     } catch {
         toast.error(t('Failed to load employees.'))
     }

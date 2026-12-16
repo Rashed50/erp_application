@@ -218,7 +218,7 @@ const {
     customer_id: '',
 });
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100 });
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options');
 
 // Company branding (name, address, contacts, logo) for the printed quotation.
 const settings = useSettingStore();

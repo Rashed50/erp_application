@@ -222,10 +222,10 @@ const signatureByOptions = [
 
 const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
 
 // Only active products are offered; a line can still be a free-text custom item.
-const { items: products, fetchData: loadProducts } = useFetch('/api/products', { per_page: 500, active_status: 1 })
+const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const handleSubmit = async () => {
     if (!form.due_date) delete form.due_date

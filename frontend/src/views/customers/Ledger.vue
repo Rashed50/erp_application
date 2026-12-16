@@ -207,8 +207,7 @@ const isPaymentReceived = computed(() => form.transaction_type === 'Payment Rece
 const ASSET = 1
 
 // Money can only move through an open asset (cash/bank) transaction account.
-const { items: paymentAccounts, fetchData: loadPaymentAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: paymentAccounts, fetchData: loadPaymentAccounts } = useFetch('/api/ledger-accounts/options', {
     approved: 1,
     account_type_id: ASSET,
     is_transaction: 1,

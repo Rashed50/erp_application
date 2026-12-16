@@ -89,7 +89,7 @@ class PayrollController extends Controller
             'include_cancelled' => $request->boolean('include_cancelled'),
         ];
 
-        $salaries = $this->payrollService->paginate((int) $request->integer('per_page', 15), $filters);
+        $salaries = $this->payrollService->paginate($this->perPage($request), $filters);
 
         return ApiResponse::success([
             'salaries' => SalaryHistoryResource::collection($salaries),

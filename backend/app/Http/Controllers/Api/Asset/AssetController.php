@@ -25,7 +25,7 @@ class AssetController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $assets = $this->assetService->paginate((int) $request->integer('per_page', 15), [
+        $assets = $this->assetService->paginate($this->perPage($request), [
             'search' => $request->string('search')->value() ?: null,
             'status' => $request->string('status')->value() ?: null,
             'item_id' => $request->filled('item_id') ? $request->integer('item_id') : null,

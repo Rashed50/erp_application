@@ -19,7 +19,7 @@ class ProductController extends Controller
     public function index(Request $request): JsonResponse
     {
         $products = $this->productService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('active_status') ? $request->boolean('active_status') : null,
         );
@@ -33,6 +33,18 @@ class ProductController extends Controller
                 'last_page' => $products->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every product matching the index filters, unpaginated and trimmed to
+     * the id, code and name a product dropdown needs.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->productService->options(
+            $request->string('search')->value() ?: null,
+            $request->filled('active_status') ? $request->boolean('active_status') : null,
+        ));
     }
 
     public function show(Product $product): JsonResponse

@@ -20,7 +20,7 @@ class ItemCategoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $categories = $this->itemCategoryService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('status') ? $request->boolean('status') : null,
         );
@@ -39,11 +39,14 @@ class ItemCategoryController extends Controller
     /**
      * Active categories for dropdowns on the sub category and item forms.
      */
+    /**
+     * Active categories with only the id and name a category dropdown shows.
+     */
     public function options(): JsonResponse
     {
-        $categories = ItemCategory::query()->active()->orderBy('icatg_name')->get();
-
-        return ApiResponse::success(ItemCategoryResource::collection($categories));
+        return ApiResponse::success(
+            ItemCategory::query()->active()->orderBy('icatg_name')->get(['icatg_id', 'icatg_name']),
+        );
     }
 
     public function show(ItemCategory $itemCategory): JsonResponse

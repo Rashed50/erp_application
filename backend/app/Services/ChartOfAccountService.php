@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\AccountType;
 use App\Models\ChartOfAccount;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -29,9 +31,58 @@ class ChartOfAccountService
         ?bool $closed = null,
         ?bool $approved = null,
     ): LengthAwarePaginator {
-        return ChartOfAccount::query()
+        return $this->filtered($search, $accountTypeId, $parentId, $active, $transactionOnly, $closed, $approved)
             ->with(['accountType:id,name,normal_balance', 'parent:id,name', 'creator:id,name', 'approver:id,name'])
             ->withLedgerTotals()
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching account, unpaginated, with only the fields an account
+     * dropdown shows or filters on (no balances, parent or audit details).
+     * Takes the same filters as paginate().
+     *
+     * @return Collection<int, array{id: int, account_number: ?string, name: string, account_type_id: int, account_type: ?string, is_transaction: bool, is_closed: bool}>
+     */
+    public function options(
+        ?string $search = null,
+        ?int $accountTypeId = null,
+        ?int $parentId = null,
+        ?bool $active = null,
+        ?bool $transactionOnly = null,
+        ?bool $closed = null,
+        ?bool $approved = null,
+    ): Collection {
+        return $this->filtered($search, $accountTypeId, $parentId, $active, $transactionOnly, $closed, $approved)
+            ->with('accountType:id,name')
+            ->get(['id', 'account_number', 'name', 'account_type_id', 'is_transaction', 'is_closed'])
+            ->map(fn (ChartOfAccount $account) => [
+                'id' => $account->id,
+                'account_number' => $account->account_number,
+                'name' => $account->name,
+                'account_type_id' => $account->account_type_id,
+                'account_type' => $account->accountType?->name,
+                'is_transaction' => $account->is_transaction,
+                'is_closed' => $account->is_closed,
+            ]);
+    }
+
+    /**
+     * The chart of accounts narrowed by the listing filters, ordered by type,
+     * then account number, then name.
+     *
+     * @return Builder<ChartOfAccount>
+     */
+    private function filtered(
+        ?string $search,
+        ?int $accountTypeId,
+        ?int $parentId,
+        ?bool $active,
+        ?bool $transactionOnly,
+        ?bool $closed,
+        ?bool $approved,
+    ): Builder {
+        return ChartOfAccount::query()
             ->when($search, fn ($query) => $query->search($search))
             ->when($accountTypeId, fn ($query) => $query->ofType($accountTypeId))
             ->when($parentId, fn ($query) => $query->where('parent_id', $parentId))
@@ -41,8 +92,7 @@ class ChartOfAccountService
             ->approvalStatus($approved)
             ->orderBy('account_type_id')
             ->orderBy('account_number')
-            ->orderBy('name')
-            ->paginate($perPage);
+            ->orderBy('name');
     }
 
     public function find(ChartOfAccount $account): ChartOfAccount

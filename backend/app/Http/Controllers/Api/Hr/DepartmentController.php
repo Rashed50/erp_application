@@ -20,7 +20,7 @@ class DepartmentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $departments = $this->departmentService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('status') ? $request->boolean('status') : null,
         );

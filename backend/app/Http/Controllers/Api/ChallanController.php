@@ -21,7 +21,7 @@ class ChallanController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+        $perPage = min($this->perPage($request), 100);
         $search = $request->string('search')->value() ?: null;
 
         $challans = Challan::query()

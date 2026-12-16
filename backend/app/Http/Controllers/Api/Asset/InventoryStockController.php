@@ -20,7 +20,7 @@ class InventoryStockController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $stocks = $this->stockService->paginateStocks((int) $request->integer('per_page', 15), [
+        $stocks = $this->stockService->paginateStocks($this->perPage($request), [
             'warehouse_id' => $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null,
             'item_id' => $request->filled('item_id') ? $request->integer('item_id') : null,
             'low_stock' => $request->boolean('low_stock'),
@@ -42,7 +42,7 @@ class InventoryStockController extends Controller
      */
     public function transactions(Request $request): JsonResponse
     {
-        $transactions = $this->stockService->paginateTransactions((int) $request->integer('per_page', 15), [
+        $transactions = $this->stockService->paginateTransactions($this->perPage($request), [
             'item_id' => $request->filled('item_id') ? $request->integer('item_id') : null,
             'warehouse_id' => $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null,
             'employee_id' => $request->filled('employee_id') ? $request->integer('employee_id') : null,

@@ -19,7 +19,7 @@ class ItemNameController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $items = $this->itemNameService->paginate((int) $request->integer('per_page', 15), [
+        $items = $this->itemNameService->paginate($this->perPage($request), [
             'search' => $request->string('search')->value() ?: null,
             'status' => $request->filled('status') ? $request->boolean('status') : null,
             'icatg_id' => $request->filled('icatg_id') ? $request->integer('icatg_id') : null,

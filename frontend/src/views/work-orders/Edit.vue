@@ -138,7 +138,7 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     remove_attachment: 0,
 })
 
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100, approved: 1 })
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
 const attachmentUrl = ref('')
 
 const retentionAmount = computed(() =>

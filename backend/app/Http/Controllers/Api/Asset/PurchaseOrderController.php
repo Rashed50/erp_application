@@ -19,7 +19,7 @@ class PurchaseOrderController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $orders = $this->purchaseOrderService->paginate((int) $request->integer('per_page', 15), [
+        $orders = $this->purchaseOrderService->paginate($this->perPage($request), [
             'status' => $request->string('status')->value() ?: null,
             'supplier_id' => $request->filled('supplier_id') ? $request->integer('supplier_id') : null,
             'material_request_id' => $request->filled('material_request_id') ? $request->integer('material_request_id') : null,

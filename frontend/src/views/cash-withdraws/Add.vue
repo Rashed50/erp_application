@@ -150,8 +150,7 @@ const isSubmitting = ref(false)
 // Cash moves between asset (cash/bank) accounts only, on both sides.
 const ASSET = 1
 
-const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts/options', {
     account_type_id: ASSET,
     approved: 1,
     is_transaction: 1,

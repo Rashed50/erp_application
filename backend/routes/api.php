@@ -103,6 +103,8 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotations.view');
+    // Same permission as the index it replaces in the work order form's quotation dropdown.
+    Route::get('quotations/options', [QuotationController::class, 'options'])->name('quotations.options')->middleware('permission:quotations.view');
     Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotations.view');
     Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
     Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
@@ -177,6 +179,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('users.roles.destroy')
         ->middleware('permission:users.update');
 
+    // Same permission as the index it replaces in the user form's role dropdown.
+    Route::get('/roles/options', [RoleController::class, 'options'])
+        ->name('roles.options')
+        ->middleware('permission:roles.view');
+
     Route::apiResource('roles', RoleController::class)
         ->middlewareFor(['index', 'show'], 'permission:roles.view')
         ->middlewareFor('store', 'permission:roles.create')
@@ -200,6 +207,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/permission-categories/{permission_category}/permissions', [PermissionCategoryController::class, 'storePermission'])
         ->name('permission-categories.permissions.store')
         ->middleware('permission:permissions.create');
+
+    // Same permission as the index it replaces in the customer dropdowns.
+    Route::get('/customers/options', [CustomerController::class, 'options'])
+        ->name('customers.options')
+        ->middleware('permission:customers.view');
 
     Route::apiResource('customers', CustomerController::class)
         ->middlewareFor(['index', 'show'], 'permission:customers.view')
@@ -225,6 +237,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('customers.work-orders.index')
         ->middleware('permission:work-orders.view|sales.create|sales.update');
 
+    // Same permission as the index it replaces in the product dropdowns.
+    Route::get('/products/options', [ProductController::class, 'options'])
+        ->name('products.options')
+        ->middleware('permission:products.view');
+
     Route::apiResource('products', ProductController::class)
         ->middlewareFor(['index', 'show'], 'permission:products.view')
         ->middlewareFor('store', 'permission:products.create')
@@ -241,6 +258,11 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('customers.transactions.destroy')
         ->middleware('permission:customer-transactions.delete');
 
+    // Same permission as the index it replaces in the supplier dropdowns.
+    Route::get('/suppliers/options', [SupplierController::class, 'options'])
+        ->name('suppliers.options')
+        ->middleware('permission:suppliers.view');
+
     Route::apiResource('suppliers', SupplierController::class)
         ->middlewareFor(['index', 'show'], 'permission:suppliers.view')
         ->middlewareFor('store', 'permission:suppliers.create')
@@ -256,6 +278,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/suppliers/{supplier}/transactions/{transaction}', [SupplierTransactionController::class, 'destroy'])
         ->name('suppliers.transactions.destroy')
         ->middleware('permission:supplier-transactions.delete');
+
+    // Same permission as the purchase index it replaces in the bill payment form.
+    Route::get('/suppliers/{supplier}/due-purchases', [PurchaseController::class, 'dueForSupplier'])
+        ->name('suppliers.due-purchases.index')
+        ->middleware('permission:purchases.view');
 
     Route::apiResource('purchases', PurchaseController::class)
         ->middlewareFor(['index', 'show'], 'permission:purchases.view')
@@ -356,6 +383,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/account-types', [AccountTypeController::class, 'index'])
         ->name('account-types.index')
+        ->middleware('permission:ledger-accounts.view');
+
+    // Same permission as the index it replaces in the account dropdowns.
+    Route::get('/ledger-accounts/options', [ChartOfAccountController::class, 'options'])
+        ->name('ledger-accounts.options')
         ->middleware('permission:ledger-accounts.view');
 
     Route::get('/ledger-accounts/children', [ChartOfAccountController::class, 'children'])
@@ -521,7 +553,12 @@ Route::middleware('auth:sanctum')->group(function () {
             ->name('employees.options')
             ->middleware('permission:employees.view|employee-works.view|payroll.view|hr-reports.view');
 
-        // Employee pickers on the work, advance, payroll, report, purchase and income/expense screens use the list too.
+        // Employee pickers on the work, advance, payroll, report, purchase and income/expense
+        // screens; same permissions as the index they used to load.
+        Route::get('/employees/lookup', [EmployeeController::class, 'lookup'])
+            ->name('employees.lookup')
+            ->middleware('permission:employees.view|employee-works.view|employee-advances.create|hr-reports.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update');
+
         Route::get('/employees', [EmployeeController::class, 'index'])
             ->name('employees.index')
             ->middleware('permission:employees.view|employee-works.view|employee-advances.create|hr-reports.view|purchases.create|purchases.update|income-expenses.create|income-expenses.update');
@@ -702,6 +739,10 @@ Route::middleware('auth:sanctum')->group(function () {
             });
 
         /* ---------- Procurement ---------- */
+        // Same permission as the index it replaces in the purchase order form's request picker.
+        Route::get('/material-requests/open', [MaterialRequestController::class, 'open'])
+            ->name('material-requests.open')
+            ->middleware('permission:material-requests.view');
         Route::apiResource('material-requests', MaterialRequestController::class)
             ->only(['index', 'show', 'store'])
             ->middlewareFor(['index', 'show'], 'permission:material-requests.view')

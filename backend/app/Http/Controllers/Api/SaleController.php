@@ -19,7 +19,7 @@ class SaleController extends Controller
     public function index(Request $request): JsonResponse
     {
         $sales = $this->saleService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->integer('customer_id') ?: null,
             $request->filled('approved') ? $request->boolean('approved') : null,

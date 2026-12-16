@@ -18,7 +18,7 @@ class SupplierPaymentController extends Controller
     public function index(Request $request): JsonResponse
     {
         $payments = $this->paymentService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('supplier_id') ? $request->integer('supplier_id') : null,
             $request->string('from_date')->value() ?: null,

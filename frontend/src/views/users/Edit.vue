@@ -128,7 +128,7 @@ const loadEditData = async () => {
     try {
         const [userResp, rolesResp] = await Promise.all([
             axios.get(`/api/users/${route.params.id}`),
-            axios.get('/api/roles', { params: { per_page: 100 } }),
+            axios.get('/api/roles/options'),
         ])
 
         if (userResp.data.success) {
@@ -138,7 +138,7 @@ const loadEditData = async () => {
             form.role = user.roles?.[0] ?? ''
         }
 
-        roles.value = rolesResp.data.data?.roles ?? []
+        roles.value = rolesResp.data.data ?? []
     } catch (e) {
         console.error(e)
     }

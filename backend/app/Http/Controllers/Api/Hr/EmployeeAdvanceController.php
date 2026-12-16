@@ -25,7 +25,7 @@ class EmployeeAdvanceController extends Controller
             'employee_id' => $request->integer('employee_id') ?: null,
         ];
 
-        $advances = $this->advanceService->paginate((int) $request->integer('per_page', 15), $filters);
+        $advances = $this->advanceService->paginate($this->perPage($request), $filters);
 
         return ApiResponse::success([
             'advances' => EmployeeAdvanceResource::collection($advances),

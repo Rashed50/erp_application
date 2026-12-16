@@ -20,7 +20,7 @@ class ItemSubCategoryController extends Controller
     public function index(Request $request): JsonResponse
     {
         $subCategories = $this->itemSubCategoryService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('status') ? $request->boolean('status') : null,
             $request->filled('icatg_id') ? $request->integer('icatg_id') : null,
@@ -40,15 +40,19 @@ class ItemSubCategoryController extends Controller
     /**
      * Active sub categories, optionally of one category, for the item form dropdown.
      */
+    /**
+     * Active sub categories (of one category when `icatg_id` is given) with
+     * only the ids and name a sub category dropdown needs.
+     */
     public function options(Request $request): JsonResponse
     {
-        $subCategories = ItemSubCategory::query()
-            ->active()
-            ->when($request->filled('icatg_id'), fn ($query) => $query->where('icatg_id', $request->integer('icatg_id')))
-            ->orderBy('iscatg_name')
-            ->get();
-
-        return ApiResponse::success(ItemSubCategoryResource::collection($subCategories));
+        return ApiResponse::success(
+            ItemSubCategory::query()
+                ->active()
+                ->when($request->filled('icatg_id'), fn ($query) => $query->where('icatg_id', $request->integer('icatg_id')))
+                ->orderBy('iscatg_name')
+                ->get(['iscatg_id', 'icatg_id', 'iscatg_name']),
+        );
     }
 
     public function show(ItemSubCategory $itemSubCategory): JsonResponse
