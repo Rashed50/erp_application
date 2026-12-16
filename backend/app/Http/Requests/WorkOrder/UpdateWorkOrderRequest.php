@@ -31,6 +31,7 @@ class UpdateWorkOrderRequest extends FormRequest
     {
         return [
             'customer_id' => ['sometimes', 'required', Rule::exists('customers', 'id')->withoutTrashed(), new Approved(Customer::class)],
+            'concern_company_id' => ['sometimes', 'nullable', Rule::exists('concern_companies', 'id')->whereNull('deleted_at')],
             'quotation_id' => ['sometimes', 'nullable', 'integer', Rule::exists('quotations', 'id')->withoutTrashed()],
             'work_title' => ['sometimes', 'required', 'string', 'max:255'],
             'work_order_no' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('work_orders', 'work_order_no')->ignore($this->route('work_order'))],

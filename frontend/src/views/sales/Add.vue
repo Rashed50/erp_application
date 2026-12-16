@@ -5,8 +5,7 @@
     <div class="main-content-wrapper mt-4">
         <div class="container-fluid">
             <div class="row">
-                <div class="col-md-1"></div>
-                <div class="col-md-10">
+                <div class="col-md-12">
                     <v-card style="padding: 5px; margin: 15px 0px;">
                         <form @submit.prevent="handleSubmit">
                             <div class="row">
@@ -55,7 +54,7 @@
                                     </div>
                                 </div>
 
-                                <div class="col-md-4">
+                                <div class="col-md-6">
                                     <div class="form-group mb-3">
                                         <label for="description">{{ $t('Description:') }}</label>
                                         <input type="text" id="description" class="form-control"
@@ -63,15 +62,15 @@
                                     </div>
                                 </div>
 
+                                <div class="col-md-6">
+                                    <AttachmentInput v-model="form.attachment" :error="errors.attachment" />
+                                </div>
+
                                 <div class="col-md-12">
                                     <div class="form-group mb-3">
                                         <label for="notes">{{ $t('Notes:') }}</label>
                                         <textarea id="notes" class="form-control" rows="2" v-model="form.notes"></textarea>
                                     </div>
-                                </div>
-
-                                <div class="col-md-6">
-                                    <AttachmentInput v-model="form.attachment" :error="errors.attachment" />
                                 </div>
                             </div>
 
@@ -111,8 +110,8 @@
                             </InvoiceLineItems>
 
                             <div class="row">
-                                <div class="col-md-12">
-                                    <v-btn type="submit" class="text-none text-white mr-2" color="blue-darken-4"
+                                <div class="col-md-12 d-flex flex-wrap gap-2">
+                                    <v-btn type="submit" class="text-none text-white" color="blue-darken-4"
                                         rounded="0" variant="flat" :disabled="isSubmitting" :loading="isSubmitting">
                                         {{ $t('Submit') }}
                                     </v-btn>
@@ -124,7 +123,6 @@
             </div>
         </div>
     </div>
-
 </template>
 <script setup>
 import Breadcrumb from '@/components/common/Breadcrumb.vue';

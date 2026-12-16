@@ -6,7 +6,9 @@ use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\InventoryUnit;
 use App\Models\Product;
+use App\Models\Quotation;
 use App\Models\Sale;
+use App\Models\WorkOrder;
 use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -59,6 +61,31 @@ describe('index', function () {
         $response = $this->actingAs($actor, 'sanctum')->getJson("/api/sales?customer_id={$customer->id}");
 
         $response->assertOk()->assertJsonCount(1, 'data.sales');
+    });
+});
+
+describe('show', function () {
+    it('includes the linked quotation used by the challan print', function () {
+        $customer = Customer::factory()->create();
+        $quotation = Quotation::create([
+            'customer_id' => $customer->id,
+            'invoice_number' => 'QTN-0001',
+            'description' => 'Tank supply',
+            'issue_date' => now()->toDateString(),
+            'signature_by' => 'MD. Sohel Rana',
+        ]);
+        $workOrder = WorkOrder::factory()->for($customer)->create([
+            'quotation_id' => $quotation->id,
+        ]);
+        $sale = Sale::factory()->for($customer)->create([
+            'work_order_id' => $workOrder->id,
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson("/api/sales/{$sale->id}")
+            ->assertOk()
+            ->assertJsonPath('data.quotation.invoice_number', 'QTN-0001')
+            ->assertJsonPath('data.quotation.signature_by', 'MD. Sohel Rana');
     });
 });
 

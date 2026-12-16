@@ -12,6 +12,7 @@
 
                 <!-- Buttons -->
                 <div class="col-md-6 d-flex justify-content-end align-items-center gap-2">
+                    <slot name="actions" />
                     <template v-if="displayButtons.length">
                         <router-link v-for="(button, index) in displayButtons" :key="`${button.text}-${index}`"
                             :to="button.link" class="primary-button">

@@ -35,7 +35,7 @@ class SaleService
 
     public function find(Sale $sale): Sale
     {
-        return $sale->load(['items.unit', 'customer', 'workOrder', 'creator:id,name']);
+        return $sale->load(['items.unit', 'customer', 'workOrder.quotation.concernCompany', 'creator:id,name']);
     }
 
     /**

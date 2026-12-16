@@ -3,15 +3,15 @@
 namespace App\Providers;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Queue;
-use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
- 
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -34,14 +34,12 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasRole('Super Admin') ? true : null;
         });
 
-
-
         Queue::after(function (JobProcessed $event) {
             // This runs after any job finishes successfully
             Log::info('Job finished successfully', [
                 'connection' => $event->connectionName,
-                'queue'      => $event->job->getQueue(),
-                'job'        => $event->job->resolveName(),
+                'queue' => $event->job->getQueue(),
+                'job' => $event->job->resolveName(),
             ]);
         });
 
@@ -52,7 +50,11 @@ class AppServiceProvider extends ServiceProvider
                 'exception' => $event->exception->getMessage(),
             ]);
         });
-        
+
+        // Attendance migrations live in their own folder so they can be reviewed
+        // separately. Registering the path keeps `migrate`, `migrate:fresh`,
+        // tests, and fresh installs from silently skipping them.
+        $this->loadMigrationsFrom(database_path('migrations/attendance'));
 
         $this->usePublicStorageUrlOfCurrentHost();
         $this->expireIdleAccessTokens();
