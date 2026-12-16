@@ -334,6 +334,10 @@
                                 variant="flat" :disabled="isSubmitting" :loading="isSubmitting">
                                 {{ $t('Submit') }}
                             </v-btn>
+                            <v-btn type="button" class="text-none" color="blue-darken-4" rounded="0"
+                                variant="outlined" :disabled="isSubmitting" @click="handleGenerateChallan">
+                                {{ $t('Generate Challan') }}
+                            </v-btn>
                             <v-btn type="button" class="text-none" color="grey-lighten-2" rounded="0" variant="flat"
                                 @click="$emit('cancel')">
                                 {{ $t('Cancel') }}
@@ -352,9 +356,12 @@ import { watch,computed, onMounted, reactive, ref } from 'vue';
  
 import { useFetch } from '@/composables/useFetch';
 import { setToast } from '@/helpers/toast';
+import { printChallan } from '@/helpers/printChallan';
+import { useSettingStore } from '@/stores/settings';
 import { t } from '@/i18n';
 
 const emit = defineEmits(['saved', 'cancel']);
+const settings = useSettingStore();
 const discountPercent = ref(0);
 const vatPercent = ref(10);
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -605,6 +612,43 @@ const handleSubmit = async () => {
     } finally {
         isSubmitting.value = false;
     }
+};
+
+// Prints a delivery challan from the form without saving anything. The
+// quotation number is the reference shown on the sheet.
+const handleGenerateChallan = async () => {
+    if (!form.customer_id) {
+        setToast('error', t('Select a Customer'));
+        return;
+    }
+
+    if (!settings.companyLoaded) await settings.fetchCompany();
+
+    const customer = customers.value.find((item) => String(item.id) === String(form.customer_id));
+    const company = quotationForOptions.value.find((item) => String(item.id) === String(form.quotation_for));
+
+    printChallan({
+        customer_name: customer?.name ?? '',
+        customer_address: customer?.address ?? '',
+        issue_date: today(),
+        subject: form.description,
+        signature_by: form.signature_by,
+        concern_company_name: company?.name,
+        concern_company_address: company?.address,
+        concern_company_email: company?.email,
+        concern_company_phone: company?.phone,
+        concern_company_logo_url: company?.logo_url,
+        items: form.items.map((item) => ({
+            item_name: item.item_name,
+            description: item.description,
+            qty: item.qty,
+            unit: units.value.find((unit) => String(unit.id) === String(item.unit_id))?.short_name ?? '',
+        })),
+    }, settings.company, {
+        numberLabel: 'Ref. Quotation',
+        number: form.invoice_number,
+        reference: '',
+    });
 };
 
 const resetForm = () => {

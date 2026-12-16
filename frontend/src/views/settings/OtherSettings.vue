@@ -1,7 +1,7 @@
 <template lang="html">
     <div class="settings-header">
         <div class="container-fluid">
-            <Breadcrumb title="Other Settings" />
+            <Breadcrumb title="Attendance Settings" />
         </div>
     </div>
 
@@ -27,14 +27,18 @@
 <script setup>
 import Breadcrumb from '@/components/common/Breadcrumb.vue'
 import HolidaySetting from './HolidaySetting.vue'
+import WorkingSetting from './WorkingSetting.vue'
+import LeaveSetting from './LeaveSetting.vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
 const router = useRouter()
 
-// More "Other Settings" sections will be added here over time.
+// Attendance-related sections: holidays, working days/hours and leave.
 const sections = [
     { key: 'holidays', label: 'Set Holidays', icon: 'mdi-calendar-star', component: HolidaySetting },
+    { key: 'working', label: 'Working Setting', icon: 'mdi-briefcase-clock-outline', component: WorkingSetting },
+    { key: 'leave', label: 'Leave Setting', icon: 'mdi-calendar-account-outline', component: LeaveSetting },
 ]
 
 const activeSection = computed(() =>

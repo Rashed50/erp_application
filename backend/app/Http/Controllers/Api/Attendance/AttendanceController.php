@@ -89,7 +89,7 @@ class AttendanceController extends Controller
         $pendingEmployees = $service->getDailyAttendancePunchOutPendingEmployees($employee_ids, $request->date);
 
         return ApiResponse::success([
-            'employees' => EmployeeResource::collection($pendingEmployees),
+            'employees' => $pendingEmployees,
             'form_data' => $request->all(),
             'ids' => $employee_ids,
         ]);

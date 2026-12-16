@@ -23,16 +23,32 @@ class SaleResource extends JsonResource
             'work_order_id' => $this->work_order_id,
             'work_order_no' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->work_order_no),
             'work_order_title' => $this->whenLoaded('workOrder', fn () => $this->workOrder?->work_title),
-            'concern_company_id' => $this->concern_company_id,
-            'concern_company_name' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->name),
-            'concern_company_address' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->address),
-            'concern_company_email' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->email),
-            'concern_company_phone' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->phone),
-            'concern_company_logo_url' => $this->whenLoaded('concernCompany', fn () => resolve(FileStorageService::class)->url($this->concernCompany?->logo)),
+            // Read-only snapshot of the quotation behind the sale's work order,
+            // used to print a delivery challan without storing one.
+            'quotation' => $this->when(
+                $this->relationLoaded('workOrder') && $this->workOrder?->relationLoaded('quotation'),
+                function () {
+                    $quotation = $this->workOrder?->quotation;
+
+                    if (! $quotation) {
+                        return null;
+                    }
+
+                    return [
+                        'id' => $quotation->id,
+                        'invoice_number' => $quotation->invoice_number,
+                        'description' => $quotation->description,
+                        'signature_by' => $quotation->signature_by,
+                        'concern_company_name' => $quotation->concernCompany?->name,
+                        'concern_company_address' => $quotation->concernCompany?->address,
+                        'concern_company_email' => $quotation->concernCompany?->email,
+                        'concern_company_phone' => $quotation->concernCompany?->phone,
+                        'concern_company_logo_url' => resolve(FileStorageService::class)->url($quotation->concernCompany?->logo),
+                    ];
+                }
+            ),
             'invoice_number' => $this->invoice_number,
             'description' => $this->description,
-            'subject' => $this->subject,
-            'signature_by' => $this->signature_by,
             'attachment_url' => resolve(FileStorageService::class)->url($this->attachment),
             'issue_date' => $this->issue_date?->toDateString(),
             'due_date' => $this->due_date?->toDateString(),

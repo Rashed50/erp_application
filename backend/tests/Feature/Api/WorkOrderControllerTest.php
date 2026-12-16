@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ChartOfAccount;
+use App\Models\ConcernCompany;
 use App\Models\Customer;
 use App\Models\Purchase;
 use App\Models\Quotation;
@@ -101,6 +102,25 @@ describe('store', function () {
             ->assertJsonPath('data.created_by', $actor->id)
             ->assertJsonPath('data.approved_by', null);
         approvePending();
+    });
+
+    it('stores the concern company', function () {
+        $customer = Customer::factory()->create();
+        $company = ConcernCompany::create([
+            'name' => 'SN Engineering Works',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/work-orders', workOrderPayload($customer->id, [
+                'concern_company_id' => $company->id,
+            ]))
+            ->assertCreated()
+            ->assertJsonPath('data.concern_company_id', $company->id)
+            ->assertJsonPath('data.concern_company_name', 'SN Engineering Works');
+        approvePending();
+
+        $this->assertDatabaseHas('work_orders', ['concern_company_id' => $company->id]);
     });
 
     it('links an optional quotation to the work order', function () {

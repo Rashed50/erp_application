@@ -83,7 +83,7 @@ export default {
         supplierBalances: 'সরবরাহকারীর বকেয়া ব্যালেন্স',
         settings: 'সেটিংস',
         defaultSettings: 'ডিফল্ট সেটিংস',
-        otherSettings: 'অন্যান্য সেটিংস',
+        otherSettings: 'অ্যাট. সেটিংস',
         quotation: 'সেটিংস',
         quotation: 'Quotation',
         quotationList: 'Search Quotation',
@@ -694,7 +694,7 @@ export default {
         'Delete the term "{text}"? Quotations that already include it keep the printed text.': 'শর্ত "{text}" ডিলিট করবেন? যে কোটেশনে এটি আগে থেকেই আছে সেগুলোতে প্রিন্ট হওয়া লেখাটি থাকবে।',
         'e.g. Payment must be made within 30 days of the invoice date.': 'যেমন: ইনভয়েস তারিখের ৩০ দিনের মধ্যে পেমেন্ট করতে হবে।',
         'Choose the terms to print on this quotation.': 'এই কোটেশনে যে শর্তগুলো প্রিন্ট হবে সেগুলো নির্বাচন করুন।',
-        'Back to Quotation List': 'কোটেশন তালিকায় ফিরে যান',
+        'Back': 'ফিরে যান',
         'selected': 'নির্বাচিত',
         'Select all': 'সব নির্বাচন করুন',
         'Clear': 'মুছুন',
@@ -964,6 +964,8 @@ export default {
         'Shift:': 'শিফট',
         'Absent Days': 'অনুপস্থিতির দিন',
         'Overtime Hours': 'ওভারটাইম ঘণ্টা',
+        'Basic Hour': 'বেসিক ঘণ্টা',
+        'OT(h)': 'ওটি(ঘ)',
         'Other Addition': 'অন্যান্য সংযোজন',
         'Other Deduction': 'অন্যান্য কর্তন',
         'Failed to load the work record.': 'কাজের রেকর্ড লোড করা যায়নি।',
@@ -1527,8 +1529,8 @@ export default {
         'Expense By:': 'ব্যয়কারী:',
         'Expense / Received By': 'ব্যয়কারী / গ্রহণকারী',
 
-        // Settings > Other Settings > Set Holidays
-        'Other Settings': 'অন্যান্য সেটিংস',
+        // Settings > Attendance Settings > Set Holidays
+        'Attendance Settings': 'উপস্থিতি সেটিংস',
         'Set Holidays': 'ছুটির দিন নির্ধারণ',
         'Add Holiday': 'ছুটি যোগ করুন',
         'Edit Holiday': 'ছুটি সম্পাদনা করুন',
@@ -1553,7 +1555,7 @@ export default {
         'Delete holiday "{name}"?': '"{name}" ছুটিটি ডিলিট করবেন?',
         'Failed to delete holiday.': 'ছুটি ডিলিট করা যায়নি।',
 
-        // Settings > Other Settings > Set Holidays > Online sync
+        // Settings > Attendance Settings > Set Holidays > Online sync
         'Sync from Online': 'অনলাইন থেকে সিঙ্ক করুন',
         'Sync Holidays from Online': 'অনলাইন থেকে ছুটি সিঙ্ক করুন',
         'Year to sync': 'সিঙ্ক করার বছর',
@@ -1586,24 +1588,15 @@ export default {
         // Delivery challan
         'Generate Challan': 'চালান তৈরি করুন',
         'Challan': 'চালান',
-        'Failed to create challan.': 'চালান তৈরি করা যায়নি।',
+        'Challan Print': 'চালান প্রিন্ট',
 
         // Sale header fields
         'Concern Company:': 'কনসার্ন কোম্পানি:',
+        'Set from the selected quotation.': 'নির্বাচিত কোটেশন থেকে নির্ধারিত।',
         'Select Company': 'কোম্পানি নির্বাচন করুন',
         'Subject:': 'বিষয়:',
         'Signature By:': 'স্বাক্ষরকারী:',
 
-        // Challan history
-        'Previous Challans': 'পূর্ববর্তী চালানসমূহ',
-        'Challan No': 'চালান নম্বর',
-        'Search challans': 'চালান খুঁজুন',
-        'No challans found.': 'কোনো চালান পাওয়া যায়নি।',
-        'Failed to load challans.': 'চালান লোড করা যায়নি।',
-        'Failed to delete challan.': 'চালান ডিলিট করা যায়নি।',
-        'Delete challan {number}?': 'চালান {number} ডিলিট করবেন?',
-        'This action is permanent and cannot be undone.': 'এই কাজটি স্থায়ী এবং ফিরিয়ে আনা যাবে না।',
-        'Yes, delete permanently': 'হ্যাঁ, স্থায়ীভাবে ডিলিট করুন',
         'Quotation T&C': 'কোটেশন শর্তাবলী',
     },
 

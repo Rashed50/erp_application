@@ -1,124 +1,31 @@
 // src/helpers/printChallan.js
 //
-// Prints a delivery challan on an A4 sheet reproducing samples/Challan-sample.pdf:
-// letterhead (logo + wordmark + address) with a blue rule, underlined blue
-// "Challan" title, Challan No / date line, To / Sub / Ref. PO block, a bordered
-// SL / Description of Item / Unit / Qty table, Receiver + Authorized signatures
-// and the blue contact footer bar.
-//
-// Branding comes from Settings (company name, address, email, phone, logo);
-// the sample letterhead is used only when nothing is configured.
+// Prints a delivery challan on A4 using the same shared letterhead, blue rules,
+// footer and signatures as the quotation sheet. The body follows
+// samples/Challan-sample.pdf.
 
-import quotationLogo from '@/assets/quotation-logo.png'
-import quotationLetterhead from '@/assets/quotation-letterhead.png'
 import { useSettingStore } from '@/stores/settings'
+import {
+    CHALLAN_TITLE_BLUE,
+    CHALLAN_UNDERLINE_BLUE,
+    SAMPLE_COMPANY,
+    buildFooter,
+    buildLetterhead,
+    buildSignatures,
+    escapeHtml,
+    formatDate,
+    qtyFormat,
+    resolveBranding,
+    sharedSheetStyles,
+    waitForImages,
+    withBreaks,
+} from '@/helpers/printShared'
 
-// Colours sampled from the sample PDF.
-const BLUE = '#0070c0'
-const TITLE_BLUE = '#0563c1'
-const COMPANY_BLUE = '#1f6fb2'
-
-const SAMPLE_COMPANY = {
-    company_name: 'SN ENGINEERING WORKS',
-    address: 'BLUE SEA MARKET, NAUJOR, GAZIPUR',
-    email: 'SNENGINEERINGW@GMAIL.COM',
-    phone: '01721393543',
-}
-
-const API_ORIGIN = (() => {
-    try {
-        return new URL(import.meta.env.VITE_API_BASE_URL || window.location.origin).origin
-    } catch {
-        return window.location.origin
-    }
-})()
-
-const resolveFileUrl = (value) => {
-    if (!value) return ''
-    try {
-        const url = new URL(value, API_ORIGIN)
-        if (url.pathname.startsWith('/storage/')) {
-            return `${API_ORIGIN}${url.pathname}${url.search}`
-        }
-        return url.href
-    } catch {
-        return value
-    }
-}
-
-const absoluteAsset = (value) => new URL(value, window.location.origin).href
-const FALLBACK_LOGO = absoluteAsset(quotationLogo)
-const FALLBACK_LETTERHEAD = absoluteAsset(quotationLetterhead)
-
-const escapeHtml = (value) =>
-    String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-
-const withBreaks = (value) => escapeHtml(value).replace(/\r?\n/g, '<br>')
-
-const qtyFormat = (value) =>
-    Number(value || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })
-
-// "2026-12-09" -> "09.12.2026"
-const formatDate = (value) => {
-    if (!value) return ''
-    const [year, month, day] = String(value).slice(0, 10).split('-')
-    return `${day}.${month}.${year}`
-}
-
-const resolveBranding = (challan = {}, company = {}) => {
-    const concern = {
-        name: challan.concern_company_name,
-        address: challan.concern_company_address,
-        email: challan.concern_company_email,
-        phone: challan.concern_company_phone,
-        logo: challan.concern_company_logo_url,
-    }
-    const main = {
-        name: company.company_name,
-        address: company.address,
-        email: company.email,
-        phone: company.phone,
-        logo: company.logo_url,
-    }
-    const pick = (key) => concern[key] || main[key] || ''
-
-    return {
-        name: pick('name'),
-        address: pick('address'),
-        email: pick('email'),
-        phone: pick('phone'),
-        logo: resolveFileUrl(pick('logo')),
-        useSampleLetterhead: !concern.name && !main.name && !concern.logo && !main.logo,
-    }
-}
-
-const buildHeader = (branding) => {
-    if (branding.useSampleLetterhead) {
-        return `<div class="letterhead"><img src="${FALLBACK_LETTERHEAD}" alt="Letterhead"></div>`
-    }
-
-    const name = branding.name || SAMPLE_COMPANY.company_name
-    const address = branding.address || SAMPLE_COMPANY.address
-    const logo = branding.logo || FALLBACK_LOGO
-
-    return `
-        <div class="letterhead">
-            <img class="logo" src="${escapeHtml(logo)}" alt="Logo"
-                onerror="this.onerror=null;this.src='${escapeHtml(FALLBACK_LOGO)}'">
-            <div class="identity">
-                <div class="wordmark">${escapeHtml(name)}</div>
-                <div class="address">${escapeHtml(address)}</div>
-            </div>
-        </div>`
-}
-
-const buildHtml = (challan, company = {}) => {
+const buildHtml = (challan, company = {}, options = {}) => {
     const items = challan.items ?? []
     const branding = resolveBranding(challan, company || {})
+    const numberLabel = options.numberLabel ?? 'Challan No'
+    const number = options.number ?? challan.challan_number
 
     const rows = items.map((item, index) => {
         const unit = (item.unit || item.unit_name || '').toString()
@@ -126,20 +33,23 @@ const buildHtml = (challan, company = {}) => {
 
         return `
             <tr>
-                <td class="c">${index + 1}</td>
+                <td class="c sl">${index + 1}</td>
                 <td class="desc">
                     ${escapeHtml(name)}
                     ${item.description && item.item_name ? `<br>${withBreaks(item.description)}` : ''}
                 </td>
-                <td class="c">${escapeHtml(unit)}</td>
-                <td class="c">${qtyFormat(item.qty)}</td>
+                <td class="c unit">${escapeHtml(unit)}</td>
+                <td class="c qty">${qtyFormat(item.qty)}</td>
             </tr>`
     }).join('')
 
     const subject = challan.subject || challan.description || challan.work_order_title || ''
-    // Until a dedicated PO field exists, a draft challan uses the Notes text
-    // as its Ref. PO.
-    const refPo = challan.work_order_no || challan.notes || ''
+    // Stored challans have no dedicated PO field, so the work-order number or
+    // the Notes text is shown. A quotation print passes `reference: ''` to
+    // suppress that fallback.
+    const refPo = options.reference !== undefined
+        ? options.reference
+        : challan.work_order_no || challan.notes || ''
     const footerEmail = branding.email || SAMPLE_COMPANY.email
     const footerPhone = branding.phone || SAMPLE_COMPANY.phone
 
@@ -147,71 +57,63 @@ const buildHtml = (challan, company = {}) => {
 <html>
 <head>
 <meta charset="utf-8">
-<title>Challan ${escapeHtml(challan.challan_number)}</title>
+<title>Challan ${escapeHtml(number)}</title>
 <style>
-    @page { size: A4; margin: 0; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    html, body { margin: 0; padding: 0; }
-    body { font-family: 'Times New Roman', Times, serif; font-size: 14px; color: #000; line-height: 1.35; }
+    ${sharedSheetStyles}
+
+    body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.2; color: #000; }
 
     /* Repeating header/footer; content stays clear of both. */
-    table.layout { width: 100%; border-collapse: collapse; }
+    table.layout { width: 595.32pt; border-collapse: collapse; }
     table.layout > thead > tr > td,
     table.layout > tbody > tr > td,
-    table.layout > tfoot > tr > td { padding: 0 14mm; }
-    .header-space { height: 42mm; }
-    .footer-space { height: 26mm; }
+    table.layout > tfoot > tr > td { padding: 0 39.41pt 0 43.33pt; }
+    .header-space { height: 145.33pt; }
+    .footer-space { height: 67.75pt; }
 
-    /* ---------- Letterhead ---------- */
-    .page-header { position: fixed; top: 0; left: 0; right: 0; padding: 8mm 14mm 0; background: #fff; }
-    .letterhead { display: flex; align-items: center; gap: 10px; }
-    .letterhead img.logo { height: 18mm; width: auto; object-fit: contain; }
-    .letterhead img { max-width: 100%; }
-    .letterhead .identity { flex: 1; text-align: center; }
-    .wordmark {
-        font-size: 30px; font-style: italic; font-weight: bold; letter-spacing: 2px;
-        color: ${COMPANY_BLUE}; text-shadow: 0.5px 0.5px 0 rgba(0,0,0,0.15); white-space: nowrap;
+    /* ---------- Content ---------- */
+    .content { min-height: 628pt; display: flex; flex-direction: column; }
+
+    .title { margin: 0 0 16.67pt; text-align: center; }
+    .title span {
+        display: inline-block; padding-bottom: 1pt;
+        border-bottom: 1.44pt solid ${CHALLAN_UNDERLINE_BLUE};
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 18pt; line-height: 20pt; color: ${CHALLAN_TITLE_BLUE};
     }
-    .address { font-size: 11px; font-weight: bold; font-style: italic; letter-spacing: 1px; margin-top: 2mm; text-transform: uppercase; }
-    .rule { height: 4px; background: ${BLUE}; margin-top: 4mm; }
 
-    .content { min-height: 214mm; display: flex; flex-direction: column; }
-
-    /* ---------- Title & meta ---------- */
-    .title { text-align: center; color: ${TITLE_BLUE}; text-decoration: underline; font-size: 18px; font-weight: bold; letter-spacing: 1px; margin: 8mm 0 6mm; }
-    .meta { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 5mm; }
-    .to p { margin: 1px 0; }
-    .to .name { font-weight: normal; }
-    .sub { margin: 2mm 0 4mm; }
-    .ref { margin: 0 0 4mm; }
-    .notes { margin-top: 6mm; page-break-inside: avoid; }
+    .meta { display: flex; justify-content: space-between; line-height: 25.33pt; font-weight: bold; }
+    .doc-block { line-height: 24pt; }
+    .doc-block p { margin: 0; }
+    .sub { margin-top: 2pt; line-height: 27.33pt; }
+    .ref { line-height: 27.33pt; }
+    .notes { margin-top: 6pt; page-break-inside: avoid; }
 
     /* ---------- Items table ---------- */
-    table.items { width: 100%; border-collapse: collapse; margin-top: 4mm; }
-    table.items th, table.items td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; overflow-wrap: anywhere; }
+    table.items {
+        width: 499.69pt; margin-left: 8.57pt; margin-top: 13.65pt;
+        table-layout: fixed; border-collapse: collapse;
+    }
+    table.items th, table.items td {
+        border: 0.48pt solid #000;
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 12pt;
+        line-height: 14.38pt;
+        height: 14.38pt;
+        vertical-align: middle;
+    }
     table.items th { text-align: center; font-weight: bold; }
+    table.items td { padding: 0 3pt; }
+    table.items td.desc { text-align: left; padding: 0 5.38pt; }
+    table.items .c { text-align: center; }
     table.items tr { page-break-inside: avoid; }
-    table.items td.desc { vertical-align: top; }
-    .c { text-align: center; }
-
-    /* ---------- Signatures ---------- */
-    .signs { display: flex; justify-content: space-between; align-items: flex-end; margin-top: auto; padding-top: 16mm; page-break-inside: avoid; }
-    .sign { width: 210px; text-align: center; }
-    .sign .signer { height: 20px; font-weight: bold; }
-    .sign .line { border-top: 1px solid ${BLUE}; }
-    .sign .label { padding-top: 3px; font-style: italic; font-weight: bold; color: ${BLUE}; font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
-
-    /* ---------- Fixed blue footer ---------- */
-    .page-footer { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 14mm 8mm; background: #fff; }
-    .page-footer .bar { border-top: 4px solid ${BLUE}; padding-top: 6px; display: flex; justify-content: space-between;
-        font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 0.5px; color: ${BLUE}; }
 </style>
 </head>
 <body>
 
 <div class="page-header">
-    ${buildHeader(branding)}
-    <div class="rule"></div>
+    ${buildLetterhead(branding)}
+    <div class="blue-bar top-rule"></div>
 </div>
 
 <table class="layout">
@@ -219,90 +121,61 @@ const buildHtml = (challan, company = {}) => {
 
     <tbody><tr><td>
         <div class="content">
-        <h3 class="title">Challan</h3>
+            <h3 class="title"><span>Challan</span></h3>
 
-        <div class="meta">
-            <div>Challan No&mdash;${escapeHtml(challan.challan_number)}</div>
-            <div>Date: ${escapeHtml(formatDate(challan.issue_date))}</div>
-        </div>
-
-        <div class="to">
-            <p>To</p>
-            <p class="name">${escapeHtml(challan.customer_name)}</p>
-            ${challan.customer_address ? `<p class="name">${withBreaks(challan.customer_address)}</p>` : ''}
-        </div>
-
-        ${subject ? `<div class="sub"><strong>Sub:</strong> ${withBreaks(subject)}</div>` : ''}
-        ${refPo ? `<div class="ref"><strong>Ref. PO:</strong> ${withBreaks(refPo)}</div>` : ''}
-
-        <table class="items">
-            <thead>
-                <tr>
-                    <th style="width: 6%;">SL</th>
-                    <th style="width: 54%;">Description of Item</th>
-                    <th style="width: 20%;">Unit</th>
-                    <th style="width: 20%;">Qty</th>
-                </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-        </table>
-
-        ${challan.notes && challan.work_order_no ? `<div class="notes"><strong>Note:</strong> ${withBreaks(challan.notes)}</div>` : ''}
-
-        <div class="signs">
-            <div class="sign">
-                <div class="signer"></div>
-                <div class="line"></div>
-                <div class="label">Receiver's Signature</div>
+            <div class="meta">
+                <div>${escapeHtml(numberLabel)}&mdash;${escapeHtml(number)}</div>
+                <div>Date: ${escapeHtml(formatDate(challan.issue_date))}</div>
             </div>
-            <div class="sign">
-                <div class="signer">${escapeHtml(challan.signature_by)}</div>
-                <div class="line"></div>
-                <div class="label">Authorized Signature</div>
+
+            <div class="doc-block">
+                <p>To</p>
+                <p>${escapeHtml(challan.customer_name)}</p>
+                ${challan.customer_address ? `<p>${withBreaks(challan.customer_address)}</p>` : ''}
             </div>
-        </div>
+
+            ${subject ? `<div class="sub"><strong>Sub:</strong> ${withBreaks(subject)}</div>` : ''}
+            ${refPo ? `<div class="ref"><strong>Ref. PO:</strong> ${withBreaks(refPo)}</div>` : ''}
+
+            <table class="items">
+                <colgroup>
+                    <col style="width: 6.41%;">
+                    <col style="width: 52.01%;">
+                    <col style="width: 21.23%;">
+                    <col style="width: 20.35%;">
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>SL</th>
+                        <th>Description of Item</th>
+                        <th>Unit</th>
+                        <th>Qty</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+
+            ${challan.notes && challan.work_order_no ? `<div class="notes"><strong>Note:</strong> ${withBreaks(challan.notes)}</div>` : ''}
+
+            ${buildSignatures(challan.signature_by)}
         </div>
     </td></tr></tbody>
 
     <tfoot><tr><td><div class="footer-space"></div></td></tr></tfoot>
 </table>
 
-<div class="page-footer">
-    <div class="bar">
-        <span>EMAIL: ${escapeHtml(footerEmail)}</span>
-        <span>CELL PHN NO: ${escapeHtml(footerPhone)}</span>
-    </div>
-</div>
+${buildFooter(footerEmail, footerPhone)}
 
 </body>
 </html>`
 }
 
-// Poll each image until it has loaded (or failed), so the logo is painted
-// before the browser snapshots the page for printing.
-const waitForImages = (doc, timeout = 4000) =>
-    Promise.all(
-        Array.from(doc.images).map(
-            (image) =>
-                new Promise((resolve) => {
-                    const deadline = Date.now() + timeout
-                    const check = () => {
-                        if (image.complete || Date.now() >= deadline) {
-                            resolve()
-                            return
-                        }
-                        setTimeout(check, 50)
-                    }
-                    check()
-                })
-        )
-    )
-
 /**
- * Prints one challan returned by POST /api/challans or
- * POST /api/sales/{sale}/challans.
+ * Prints one challan. A quotation's "Challan Print" / "Generate Challan" and a
+ * sale's "Challan" action pass a challan-shaped object and options; no challan
+ * record is stored.
  */
-export function printChallan(challan, company = null) {
+export function printChallan(challan, company = null, options = {}) {
     const settings = useSettingStore()
     const iframe = document.createElement('iframe')
     iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;'
@@ -312,7 +185,7 @@ export function printChallan(challan, company = null) {
     const frameDocument = frameWindow.document
 
     frameDocument.open()
-    frameDocument.write(buildHtml(challan, company ?? settings.company ?? {}))
+    frameDocument.write(buildHtml(challan, company ?? settings.company ?? {}, options))
     frameDocument.close()
 
     const cleanup = () => setTimeout(() => iframe.remove(), 500)
@@ -325,3 +198,6 @@ export function printChallan(challan, company = null) {
         setTimeout(() => iframe.remove(), 60000)
     }, 300)
 }
+
+
+

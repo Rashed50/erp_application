@@ -137,8 +137,121 @@ class QuotationSampleSeeder extends Seeder
                     $quotation->terms()->sync($termIds);
                 }
             }
+
+            $this->seedPdfSample($author);
         });
 
-        $this->command?->info('Quotation sample data seeded (3 quotations with items, sub-company and terms).');
+        $this->command?->info('Quotation sample data seeded (3 demo quotations + the AKJQ-2629 PDF sample).');
+    }
+
+    /**
+     * The quotation shown on page 1 of samples/quotation pdf.pdf. Re-seeding
+     * refreshes its customer, sub-company, items and terms so the printed sheet
+     * can be compared against the reference at any time.
+     */
+    private function seedPdfSample(?User $author): void
+    {
+        $customer = Customer::query()->firstOrCreate(
+            ['name' => 'AKIJ Bicycle & Engineering Ltd.'],
+            ['active_status' => true],
+        );
+        $customer->fill([
+            'address' => '35W9+GC2, Dhaka - Tangail Hwy.',
+            'active_status' => true,
+        ])->save();
+
+        $concernCompany = ConcernCompany::query()->firstOrCreate(
+            ['name' => 'SN ENGINEERING WORKS'],
+            ['is_active' => true],
+        );
+        $concernCompany->fill([
+            'address' => 'BLUE SEA MARKET, NAUJOR, GAZIPUR',
+            'email' => 'SNENGINEERINGW@GMAIL.COM',
+            'phone' => '01717671536',
+            'is_active' => true,
+        ])->save();
+
+        $unit = InventoryUnit::query()->firstOrCreate(
+            ['short_name' => 'job'],
+            ['name' => 'Job', 'status' => true],
+        );
+
+        $items = [
+            [
+                'item_name' => 'Manual polish M/C unit:',
+                'description' => "2-set Manual polish machine,  polishing dust exhaust hood with\npositive suction blower with water MS tank Installation job .",
+                'unit_price' => 117600,
+            ],
+            [
+                'item_name' => 'Auto polishing M/S unit:',
+                'description' => "4-Gang auto polish  dust collector m/c Supply & Installation with\nsuction hose pipe as per installation length and outside diameter\n(OD).    3-Gangl auto polish  dust collector m/c Supply &\nInstallation with suction hose pipe as per installation length and\noutside diameter (OD).",
+                'unit_price' => 558600,
+            ],
+            [
+                'item_name' => 'TIG M/c line ducting hood:',
+                'description' => "7-set new ducting hood making & installation with axial Blower\nfan  supply and installation .",
+                'unit_price' => 220500,
+            ],
+            [
+                'item_name' => 'MIG-M/e Line Ducting Hood,',
+                'description' => "9-Set Ducting Hood Re-arrange Axial blower fam supply\ninstallation.",
+                'unit_price' => 165900,
+            ],
+            [
+                'item_name' => 'Brazing  unit Ducting Hood',
+                'description' => "10 Nos Auto Brazing   M/c New Duct with Hood Making supply &\nInstallation Job. (with Exhaust suction Blower)",
+                'unit_price' => 369600,
+            ],
+        ];
+
+        $total = array_sum(array_column($items, 'unit_price'));
+
+        $quotation = Quotation::withTrashed()->updateOrCreate(
+            ['invoice_number' => 'AKJQ-2629'],
+            [
+                'customer_id' => $customer->id,
+                'concern_company_id' => $concernCompany->id,
+                'signature_by' => 'E. H Nahid',
+                'description' => 'Duct Supply, Making & Installation Work..',
+                'issue_date' => '2026-12-06',
+                'total_amount' => $total,
+                'discount_amount' => 0,
+                'vat_amount' => 143220,
+                'profit_percent' => 0,
+                'net_total' => 1575420,
+                'notes' => null,
+                'created_by' => $author?->id,
+                'updated_by' => $author?->id,
+            ],
+        );
+
+        if ($quotation->trashed()) {
+            $quotation->restore();
+        }
+
+        $quotation->items()->delete();
+        $quotation->items()->createMany(collect($items)->map(fn (array $item) => [
+            'item_name' => $item['item_name'],
+            'description' => $item['description'],
+            'unit_id' => $unit->id,
+            'count' => 1,
+            'weight' => 1,
+            'qty' => 1,
+            'unit_price' => $item['unit_price'],
+            'discount' => 0,
+            'vat' => 0,
+            'total_amount' => $item['unit_price'],
+        ])->all());
+
+        $termIds = collect([
+            'AIT-5% is included as per govt. rule.',
+            'Work time-20 days after getting work order.',
+            'Payment Term 50% Advanced, 50% after completion of the work.',
+        ])->map(fn (string $text, int $index) => QuotationTerm::query()->firstOrCreate(
+            ['text' => $text],
+            ['sort_order' => $index + 1, 'is_active' => true],
+        )->id)->all();
+
+        $quotation->terms()->sync($termIds);
     }
 }

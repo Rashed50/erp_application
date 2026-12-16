@@ -165,6 +165,18 @@ describe('preview', function () {
     });
 });
 
+describe('pending out list', function () {
+    it('returns the attendance IN time for each pending employee', function () {
+        pendingAttendance('2026-12-15');
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/attendance/get-employees-for-attendance-out?date=2026-12-15')
+            ->assertOk()
+            ->assertJsonPath('data.employees.0.attendance.status', 'present')
+            ->assertJsonPath('data.employees.0.attendance.first_punch_at', '2026-12-15 09:00:00');
+    });
+});
+
 describe('check-out', function () {
     it('returns 403 without the attendance.check_out permission', function () {
         $attendance = pendingAttendance('2026-12-11');

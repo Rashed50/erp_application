@@ -88,7 +88,7 @@ export default {
         logout: 'Logout',
         settings: 'Settings',
         defaultSettings: 'Default Settings',
-        otherSettings: 'Other Settings',
+        otherSettings: 'Att. Settings',
     },
 
     auth: {
@@ -152,8 +152,8 @@ export default {
         'Delete concern company "{name}"?': 'Delete concern company "{name}"?',
         'These are the companies that appear in the "Quotation For" dropdown on quotations.': 'These are the companies that appear in the "Quotation For" dropdown on quotations.',
 
-        // Settings > Other Settings > Set Holidays
-        'Other Settings': 'Other Settings',
+        // Settings > Attendance Settings > Set Holidays
+        'Attendance Settings': 'Attendance Settings',
         'Set Holidays': 'Set Holidays',
         'Add Holiday': 'Add Holiday',
         'Edit Holiday': 'Edit Holiday',
@@ -189,7 +189,7 @@ export default {
         'Failed to delete holiday.': 'Failed to delete holiday.',
         'Close': 'Close',
 
-        // Settings > Other Settings > Set Holidays > Online sync
+        // Settings > Attendance Settings > Set Holidays > Online sync
         'Sync from Online': 'Sync from Online',
         'Sync Holidays from Online': 'Sync Holidays from Online',
         'Year to sync': 'Year to sync',
@@ -212,6 +212,8 @@ export default {
         'No holiday or Friday detected; normal overtime rules apply.': 'No holiday or Friday detected; normal overtime rules apply.',
         'Worked hours': 'Worked hours',
         'Overtime Hours': 'Overtime Hours',
+        'Basic Hour': 'Basic Hour',
+        'OT(h)': 'OT(h)',
         'Friday': 'Friday',
         'Confirm & save': 'Confirm & save',
         'Failed to preview Attendance OUT.': 'Failed to preview Attendance OUT.',
@@ -224,28 +226,18 @@ export default {
         // Delivery challan
         'Generate Challan': 'Generate Challan',
         'Challan': 'Challan',
-        'Failed to create challan.': 'Failed to create challan.',
+        'Challan Print': 'Challan Print',
 
         // Sale header fields
         'Concern Company:': 'Concern Company:',
+        'Set from the selected quotation.': 'Set from the selected quotation.',
         'Select Company': 'Select Company',
         'Subject:': 'Subject:',
         'Signature By:': 'Signature By:',
         'Select Employee': 'Select Employee',
 
-        // Challan history
-        'Previous Challans': 'Previous Challans',
-        'Challan No': 'Challan No',
-        'Search challans': 'Search challans',
-        'Draft': 'Draft',
         'Sale': 'Sale',
         'Print': 'Print',
-        'No challans found.': 'No challans found.',
-        'Failed to load challans.': 'Failed to load challans.',
-        'Failed to delete challan.': 'Failed to delete challan.',
-        'Delete challan {number}?': 'Delete challan {number}?',
-        'This action is permanent and cannot be undone.': 'This action is permanent and cannot be undone.',
-        'Yes, delete permanently': 'Yes, delete permanently',
         'Quotation T&C': 'Quotation T&C',
     },
 }
