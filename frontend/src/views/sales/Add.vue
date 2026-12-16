@@ -1,13 +1,6 @@
 <template lang="html">
     <Breadcrumb title="Add New Sale" buttonText="Back Sales" :buttonLink="{ name: 'admin_sales_list' }"
-        buttonIcon="list">
-        <template #actions>
-            <button type="button" class="primary-button" style="border: 0;" @click="historyOpen = true">
-                <i class="fa-solid fa-clock-rotate-left me-1"></i>
-                {{ $t('Previous Challans') }}
-            </button>
-        </template>
-    </Breadcrumb>
+        buttonIcon="list" />
 
     <div class="main-content-wrapper mt-4">
         <div class="container-fluid">
@@ -36,34 +29,6 @@
 
                                 <div class="col-md-4">
                                     <div class="form-group mb-3">
-                                        <label for="concern_company_id">{{ $t('Concern Company:') }}</label>
-                                        <select id="concern_company_id" class="form-select"
-                                            v-model="form.concern_company_id">
-                                            <option value="">{{ $t('Select Company') }}</option>
-                                            <option v-for="company in concernCompanies" :key="company.id"
-                                                :value="company.id">
-                                                {{ company.name }}
-                                            </option>
-                                        </select>
-                                        <div v-if="errors.concern_company_id" class="error-msg">{{ errors.concern_company_id }}</div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4">
-                                    <div class="form-group mb-3">
-                                        <label for="signature_by">{{ $t('Signature By:') }}</label>
-                                        <select id="signature_by" class="form-select" v-model="form.signature_by">
-                                            <option value="">{{ $t('Select Employee') }}</option>
-                                            <option v-for="emp in signatureByOptions" :key="emp.id" :value="emp.name">
-                                                {{ emp.name }}
-                                            </option>
-                                        </select>
-                                        <div v-if="errors.signature_by" class="error-msg">{{ errors.signature_by }}</div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4">
-                                    <div class="form-group mb-3">
                                         <label for="invoice_number">{{ $t('Invoice Number:') }}</label>
                                         <input type="text" id="invoice_number" class="form-control"
                                             v-model="form.invoice_number" required />
@@ -86,14 +51,6 @@
                                         <input type="date" id="due_date" class="form-control"
                                             v-model="form.due_date" />
                                         <div v-if="errors.due_date" class="error-msg">{{ errors.due_date }}</div>
-                                    </div>
-                                </div>
-
-                                <div class="col-md-4">
-                                    <div class="form-group mb-3">
-                                        <label for="subject">{{ $t('Subject:') }}</label>
-                                        <input type="text" id="subject" class="form-control" v-model="form.subject" />
-                                        <div v-if="errors.subject" class="error-msg">{{ errors.subject }}</div>
                                     </div>
                                 </div>
 
@@ -158,11 +115,6 @@
                                         rounded="0" variant="flat" :disabled="isSubmitting" :loading="isSubmitting">
                                         {{ $t('Submit') }}
                                     </v-btn>
-                                    <v-btn type="button" class="text-none text-white" color="orange-darken-3"
-                                        rounded="0" variant="flat" :disabled="isSubmitting" :loading="isSubmitting"
-                                        @click="handleGenerateChallan">
-                                        {{ $t('Generate Challan') }}
-                                    </v-btn>
                                 </div>
                             </div>
                         </form>
@@ -171,36 +123,28 @@
             </div>
         </div>
     </div>
-
-    <ChallanHistoryDialog v-model="historyOpen" />
 </template>
 <script setup>
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import AttachmentInput from '@/components/common/AttachmentInput.vue';
 import InvoiceLineItems, { emptyInvoiceItem } from '@/components/common/InvoiceLineItems.vue';
 import WorkOrderSelect from '@/components/common/WorkOrderSelect.vue';
-import ChallanHistoryDialog from './ChallanHistoryDialog.vue';
 import { useFetch } from '@/composables/useFetch';
 import { useStoreForm } from '@/composables/useStoreForm';
 import { setToast } from "@/helpers/toast";
-import { printChallan } from '@/helpers/printChallan';
 import { useRouter } from 'vue-router';
 import { computed, onMounted, ref, watch } from 'vue';
 const autoGenerateInvoiceNumber = ref(true);
 
 const router = useRouter();
-const historyOpen = ref(false);
 
 const { form, errors, isSubmitting, submit } = useStoreForm({
     customer_id: '',
     work_order_id: '',
-    concern_company_id: '',
-    signature_by: '',
     invoice_number: '',
     issue_date: new Date().toISOString().slice(0, 10),
     due_date: '',
     description: '',
-    subject: '',
     notes: '',
     attachment: null,
     overall_discount: 0,
@@ -239,25 +183,10 @@ const handleSubmit = async () => {
     }
 }
 
-// Draft delivery document: stores in `challans` and prints; the sale itself
-// is still created separately by Submit.
-const handleGenerateChallan = async () => {
-    if (!form.due_date) delete form.due_date
-    if (!form.previous_advance_amount) form.previous_advance_purpose = ''
-
-    const resp = await submit('/api/challans', 'post')
-
-    if (resp && resp.success) {
-        setToast('success', resp.message)
-        printChallan(resp.data)
-    }
-}
-
 onMounted(() => {
     form.invoice_number = generateInvoiceNumber();
     loadCustomers()
     loadProducts()
-    loadConcernCompanies()
 })
 
 const generateInvoiceNumber = (customerName, workOrderName) => {

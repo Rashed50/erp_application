@@ -45,6 +45,11 @@ class WorkOrder extends Model
         return $this->belongsTo(Quotation::class);
     }
 
+    public function concernCompany(): BelongsTo
+    {
+        return $this->belongsTo(ConcernCompany::class, 'concern_company_id')->withTrashed();
+    }
+
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);

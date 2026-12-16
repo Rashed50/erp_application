@@ -174,10 +174,14 @@ import { useFetch } from '@/composables/useFetch';
 import { usePermission } from '@/composables/usePermission';
 import { usePrintable } from '@/composables/usePrintable';
 import { printChallan } from '@/helpers/printChallan';
+import { useSettingStore } from '@/stores/settings';
+import { useAuthStore } from '@/stores/auth';
 import { t } from '@/i18n';
 
 const { can } = usePermission()
 const { printInvoice } = usePrintable()
+const settings = useSettingStore()
+const auth = useAuthStore()
 
 const {
     items,
@@ -240,15 +244,48 @@ const handlePrintInvoice = async (item) => {
     }
 }
 
+// Challans are printed from the sale's linked quotation when there is one;
+// nothing is stored. Without a quotation, the sale invoice is the reference.
+const toSaleChallanSheet = (sale) => {
+    const quotation = sale.quotation ?? null
+
+    return {
+        customer_name: sale.customer_name,
+        customer_address: sale.customer_address,
+        issue_date: sale.issue_date,
+        subject: quotation?.description || sale.description,
+        signature_by: quotation?.signature_by || auth.user?.name || '',
+        concern_company_name: quotation?.concern_company_name,
+        concern_company_address: quotation?.concern_company_address,
+        concern_company_email: quotation?.concern_company_email,
+        concern_company_phone: quotation?.concern_company_phone,
+        concern_company_logo_url: quotation?.concern_company_logo_url,
+        items: (sale.items ?? []).map((item) => ({
+            item_name: item.item_name,
+            description: item.description,
+            qty: item.qty,
+            unit: item.unit || item.unit_name,
+        })),
+    }
+}
+
 const handleGenerateChallan = async (item) => {
     try {
-        const { data } = await axios.post(`/api/sales/${item.id}/challans`)
-        if (data.success) {
-            toast.success(data.message)
-            printChallan(data.data)
-        }
+        if (!settings.companyLoaded) await settings.fetchCompany()
+
+        const { data } = await axios.get(`/api/sales/${item.id}`)
+        if (!data.success) return
+
+        const sale = data.data
+        const quotation = sale.quotation ?? null
+
+        printChallan(toSaleChallanSheet(sale), settings.company, {
+            numberLabel: quotation ? 'Ref. Quotation' : 'Ref. Invoice',
+            number: quotation?.invoice_number || sale.invoice_number,
+            reference: '',
+        })
     } catch (e) {
-        toast.error(e.response?.data?.message || t('Failed to create challan.'))
+        toast.error(e.response?.data?.message || t('Failed to load the invoice.'))
     }
 }
 

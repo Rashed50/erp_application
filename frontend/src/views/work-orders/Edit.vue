@@ -43,6 +43,21 @@
 
                                 <div class="col-md-6">
                                     <div class="form-group mb-3">
+                                        <label for="concern_company_id">{{ $t('Concern Company:') }}</label>
+                                        <select id="concern_company_id" class="form-select"
+                                            v-model="form.concern_company_id">
+                                            <option value="">{{ $t('Select Company') }}</option>
+                                            <option v-for="company in concernCompanies" :key="company.id"
+                                                :value="company.id">
+                                                {{ company.name }}
+                                            </option>
+                                        </select>
+                                        <div v-if="errors.concern_company_id" class="error-msg">{{ errors.concern_company_id }}</div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="form-group mb-3">
                                         <label for="issue_date">{{ $t('Issue Date:') }}</label>
                                         <input type="date" id="issue_date" class="form-control" v-model="form.issue_date"
                                             required />
@@ -127,6 +142,7 @@ const route = useRoute();
 
 const { form, errors, isSubmitting, submit } = useStoreForm({
     customer_id: '',
+    concern_company_id: '',
     work_title: '',
     work_order_no: '',
     issue_date: '',
@@ -139,6 +155,7 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
 })
 
 const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options', { approved: 1 })
+const { items: concernCompanies, fetchData: loadConcernCompanies } = useFetch('/api/concern-companies', { active: 1 })
 const attachmentUrl = ref('')
 
 const retentionAmount = computed(() =>
@@ -160,6 +177,7 @@ const loadWorkOrder = async () => {
         if (data.success) {
             const workOrder = data.data
             form.customer_id = workOrder.customer_id
+            form.concern_company_id = workOrder.concern_company_id ?? ''
             form.work_title = workOrder.work_title
             form.work_order_no = workOrder.work_order_no
             form.issue_date = workOrder.issue_date
@@ -176,6 +194,7 @@ const loadWorkOrder = async () => {
 
 onMounted(() => {
     loadCustomers()
+    loadConcernCompanies()
     loadWorkOrder()
 })
 </script>

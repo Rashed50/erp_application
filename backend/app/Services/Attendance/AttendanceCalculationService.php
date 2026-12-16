@@ -544,13 +544,19 @@ class AttendanceCalculationService
         });
     }
 
-    public function getDailyAttendancePunchOutPendingEmployees(array $employeeIds, string $date, ?string $workOrderId = null)
+    /**
+     * Employees waiting for OUT, with the attendance row (IN time and status)
+     * the OUT screen lists beside each employee.
+     *
+     * @param  array<int, string>  $employeeIds
+     */
+    public function getDailyAttendancePunchOutPendingEmployees(array $employeeIds, string $date, ?string $workOrderId = null): Collection
     {
         $query = DailyAttendance::query()
             ->whereDate('attendance_date', $date)
             ->where('status', 'present')
             ->whereNull('last_punch_at')
-            ->with('employee');
+            ->with(['employee', 'shift']);
 
         if (! empty($employeeIds)) {
             $query->whereHas('employee', function ($q) use ($employeeIds) {
@@ -561,8 +567,34 @@ class AttendanceCalculationService
             $query->where('work_order_id', $workOrderId);
         }
 
-        // returns a collection of Employee models by plucking the 'employee' relationship from the DailyAttendance records
         return $query->get()
-            ->pluck('employee');
+            ->map(function (DailyAttendance $attendance): ?array {
+                $employee = $attendance->employee;
+
+                if (! $employee) {
+                    return null;
+                }
+
+                return [
+                    'id' => $employee->id,
+                    'emp_auto_id' => $employee->id,
+                    'employee_code' => $employee->employee_code,
+                    'name' => $employee->name,
+                    'shift' => $attendance->shift ? [
+                        'id' => $attendance->shift->id,
+                        'name' => $attendance->shift->name,
+                    ] : null,
+                    'shift_name' => $attendance->shift?->name,
+                    'attendance' => [
+                        'id' => $attendance->id,
+                        'status' => $attendance->status,
+                        'attendance_date' => $attendance->attendance_date?->toDateString(),
+                        'first_punch_at' => $attendance->first_punch_at?->format('Y-m-d H:i:s'),
+                        'last_punch_at' => $attendance->last_punch_at?->format('Y-m-d H:i:s'),
+                    ],
+                ];
+            })
+            ->filter()
+            ->values();
     }
 }

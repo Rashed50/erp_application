@@ -20,6 +20,8 @@ class WorkOrderResource extends JsonResource
             'customer_id' => $this->customer_id,
             'quotation_id' => $this->quotation_id,
             'customer_name' => $this->whenLoaded('customer', fn () => $this->customer?->name),
+            'concern_company_id' => $this->concern_company_id,
+            'concern_company_name' => $this->whenLoaded('concernCompany', fn () => $this->concernCompany?->name),
             'quotation_number' => $this->whenLoaded('quotation', fn () => $this->quotation?->invoice_number),
             'work_title' => $this->work_title,
             'work_order_no' => $this->work_order_no,

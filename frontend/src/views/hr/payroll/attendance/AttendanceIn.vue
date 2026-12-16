@@ -72,7 +72,7 @@
                 <div :class="showStatus ? 'col-md-3' : 'col-md-5'">
                     <v-autocomplete v-model="actionForm.work_order_id" :items="workOrders" item-title="work_order_no"
                         item-value="id" :label="$t('Select Work Order')" density="compact" variant="outlined"
-                        :error="workOrderError"
+                        hide-details="auto" :error="workOrderError"
                         :error-messages="workOrderError ? $t('Please select a work order.') : ''"
                         @update:model-value="workOrderError = false" clearable></v-autocomplete>
                 </div>

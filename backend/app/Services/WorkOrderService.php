@@ -16,7 +16,7 @@ class WorkOrderService
     public function paginate(int $perPage = 15, ?string $search = null, ?int $customerId = null, ?string $status = null, ?bool $approved = null): LengthAwarePaginator
     {
         return WorkOrder::query()
-            ->with(['customer:id,name', 'creator:id,name', 'approver:id,name'])
+            ->with(['customer:id,name', 'concernCompany:id,name', 'creator:id,name', 'approver:id,name'])
             ->withPaymentTotals()
             ->when($search, fn ($query) => $query->search($search))
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
@@ -30,7 +30,7 @@ class WorkOrderService
     public function find(WorkOrder $workOrder): WorkOrder
     {
         return $workOrder
-            ->load(['customer', 'creator:id,name', 'approver:id,name', 'quotation:id,invoice_number'])
+            ->load(['customer', 'concernCompany', 'creator:id,name', 'approver:id,name', 'quotation:id,invoice_number'])
             ->loadPaymentTotals();
     }
 
@@ -45,6 +45,7 @@ class WorkOrderService
         return $customer->workOrders()
             ->select(['work_orders.id', 'work_orders.work_order_no', 'work_orders.work_title', 'work_orders.total_amount', 'work_orders.status'])
             ->approved()
+            ->with('concernCompany:id,name')
             ->withPaymentTotals()
             ->latest('issue_date')
             ->latest('id')
@@ -97,7 +98,7 @@ class WorkOrderService
             'updated_by' => Auth::id(),
         ]);
 
-        return $workOrder->load('customer')->loadPaymentTotals();
+        return $workOrder->load(['customer', 'concernCompany:id,name'])->loadPaymentTotals();
     }
 
     /**
@@ -116,7 +117,7 @@ class WorkOrderService
         $workOrder->updated_by = Auth::id();
         $workOrder->save();
 
-        return $workOrder->load('customer')->loadPaymentTotals();
+        return $workOrder->load(['customer', 'concernCompany:id,name'])->loadPaymentTotals();
     }
 
     public function delete(WorkOrder $workOrder): void
