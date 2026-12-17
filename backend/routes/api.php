@@ -101,13 +101,13 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
 });
 
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotations.view');
+    Route::get('quotations', [QuotationController::class, 'index'])->middleware('permission:quotation.view');
     // Same permission as the index it replaces in the work order form's quotation dropdown.
-    Route::get('quotations/options', [QuotationController::class, 'options'])->name('quotations.options')->middleware('permission:quotations.view');
-    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotations.view');
-    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotations.create');
-    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations.update');
-    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations.delete');
+    Route::get('quotations/options', [QuotationController::class, 'options'])->name('quotations.options')->middleware('permission:quotation.view');
+    Route::get('quotations/{quotation}', [QuotationController::class, 'show'])->middleware('permission:quotation.view');
+    Route::post('quotations', [QuotationController::class, 'store'])->middleware('permission:quotation.create');
+    Route::put('quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotation.update');
+    Route::delete('quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotation.delete');
 });
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');

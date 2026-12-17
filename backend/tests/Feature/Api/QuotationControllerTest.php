@@ -93,7 +93,7 @@ describe('options', function () {
         $this->getJson('/api/quotations/options')->assertStatus(401);
     });
 
-    it('returns 403 without the quotations.view permission', function () {
+    it('returns 403 without the quotation.view permission', function () {
         $this->actingAs(User::factory()->create(), 'sanctum')
             ->getJson('/api/quotations/options')
             ->assertForbidden();

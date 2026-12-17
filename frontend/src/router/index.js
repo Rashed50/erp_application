@@ -337,7 +337,7 @@ const routes = [
                 component: () => import('@/views/hr/payroll/attendance/Index.vue'),
                 meta: {
                     title: 'HR Attendance',
-                    permissions: ['hr-attendance.view']
+                    permissions: ['attendance.view']
                 }
             },
             /* ====================== HR Route END ====================== */
@@ -608,10 +608,8 @@ const routes = [
                 name: 'admin_quotation',
                 component: () => import('@/views/quotation/Index.vue'),
                 meta: {
-                    title: 'quoation',
-                  permissions: ['quotation.view']
-
-                    
+                    title: 'Quotation',
+                    permissions: ['quotation.view']
                 }
             },
             /* ====================== Ledger Account Route START ====================== */
