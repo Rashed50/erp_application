@@ -67,4 +67,24 @@ describe('check-in', function () {
             ->assertStatus(422)
             ->assertJsonValidationErrors(['work_order_id'], 'data');
     });
+
+    it('records weekly_off status when checking in on a weekly off day', function () {
+        $employee = Employee::factory()->create();
+        $workOrder = WorkOrder::factory()->create();
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/attendance/check-in', [
+                ...checkInPayload($employee, $workOrder),
+                'attendance_date' => '2026-12-11',
+                'first_punch_at' => '2026-12-11 09:00:00',
+            ])
+            ->assertStatus(201);
+
+        $attendance = DailyAttendance::query()
+            ->where('employee_auto_id', $employee->id)
+            ->whereDate('attendance_date', '2026-12-11')
+            ->first();
+
+        expect($attendance?->status)->toBe('weekly_off');
+    });
 });

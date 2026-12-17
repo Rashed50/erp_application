@@ -15,6 +15,95 @@ use Illuminate\Support\Facades\DB;
 
 class AttendanceCalculationService
 {
+    private const BREAK_MINIMUM_HOURS = 5.0;
+
+    /** @var list<string> */
+    private const DEFAULT_WEEKEND_DAYS = ['Friday', 'Saturday'];
+
+    /**
+     * Work out how much of the elapsed shift counts as worked time.
+     *
+     * The configured break is only deducted once the employee has been present
+     * for at least 5 hours. Short shifts keep the full elapsed time.
+     *
+     * @return array{break_minutes: int, worked_hours: float}
+     */
+    private function workHours(float $grossHours, int $breakMinutes): array
+    {
+        $gross = max(0, $grossHours);
+        $applyBreak = $gross >= self::BREAK_MINIMUM_HOURS;
+        $effectiveBreak = $applyBreak ? max(0, $breakMinutes) : 0;
+
+        return [
+            'break_minutes' => $effectiveBreak,
+            'worked_hours' => max(0, $gross - ($effectiveBreak / 60)),
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function weekendDays(?AttendanceSetting $settings): array
+    {
+        $configured = $settings?->rules['weekend_days'] ?? self::DEFAULT_WEEKEND_DAYS;
+        $days = is_array($configured) ? $configured : self::DEFAULT_WEEKEND_DAYS;
+
+        return collect($days)
+            ->filter(fn ($day) => is_string($day) && trim($day) !== '')
+            ->map(fn (string $day) => strtolower(trim($day)))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  Collection<int, AttendanceHoliday>|null  $holidays
+     * @return array{is_holiday: bool, is_weekly_off: bool, holiday_names: list<string>, status: string, reason: ?string}
+     */
+    private function dayContext(
+        string $date,
+        ?int $workOrderId,
+        ?AttendanceSetting $settings,
+        ?Collection $holidays = null,
+    ): array {
+        $day = Carbon::parse($date);
+
+        $holidays ??= AttendanceHoliday::query()
+            ->whereDate('holiday_date', $day->toDateString())
+            ->get();
+
+        $holidayNames = $holidays
+            ->filter(fn (AttendanceHoliday $holiday): bool => $holiday->project_id === null
+                || ($workOrderId !== null && (int) $holiday->project_id === (int) $workOrderId))
+            ->pluck('name')
+            ->values()
+            ->all();
+
+        $isHoliday = $holidayNames !== [];
+        $isWeeklyOff = in_array(strtolower($day->englishDayOfWeek), $this->weekendDays($settings), true);
+
+        $status = match (true) {
+            $isHoliday => 'holiday',
+            $isWeeklyOff => 'weekly_off',
+            default => 'present',
+        };
+
+        $reason = match (true) {
+            $isHoliday && $isWeeklyOff => 'weekly_off_holiday',
+            $isHoliday => 'holiday',
+            $isWeeklyOff => 'weekly_off',
+            default => null,
+        };
+
+        return [
+            'is_holiday' => $isHoliday,
+            'is_weekly_off' => $isWeeklyOff,
+            'holiday_names' => $holidayNames,
+            'status' => $status,
+            'reason' => $reason,
+        ];
+    }
+
     public function processDate(string $date, ?string $deviceSerialNumber = null): array
     {
         $settings = AttendanceSetting::query()->where('name', 'default')->first();
@@ -32,6 +121,7 @@ class AttendanceCalculationService
 
         $logs = $query->orderBy('event_time')->get();
         $groups = $logs->groupBy(fn ($log) => trim((string) $log->pin));
+        $holidays = AttendanceHoliday::query()->whereDate('holiday_date', $date)->get();
 
         $processed = 0;
         $unmapped = 0;
@@ -68,16 +158,21 @@ class AttendanceCalculationService
             }
 
             $breakMinutes = $attendance?->break_minutes ?? $settings?->default_break_minutes ?? 60;
-            $standardHours = (float) ($attendance?->standard_work_hours ?? $settings?->standard_work_hours ?? 8);
-            $overtimeThreshold = (float) ($attendance?->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 8);
+            $standardHours = (float) ($attendance?->standard_work_hours ?? $settings?->standard_work_hours ?? 9);
+            $overtimeThreshold = (float) ($attendance?->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 9);
 
             $firstAt = Carbon::parse($first, $tz);
             $lastAt = Carbon::parse($last, $tz);
             $grossHours = max(0, $firstAt->diffInSeconds($lastAt, false) / 3600);
-            $workedHours = max(0, $grossHours - ($breakMinutes / 60));
+            $hours = $this->workHours($grossHours, (int) $breakMinutes);
+            $breakMinutes = $hours['break_minutes'];
+            $workedHours = $hours['worked_hours'];
             $isSinglePunch = $firstAt->equalTo($lastAt);
-            $status = $isSinglePunch ? 'incomplete' : 'present';
-            $overtimeHours = max(0, $workedHours - $overtimeThreshold);
+            $context = $this->dayContext($date, $attendance?->work_order_id, $settings, $holidays);
+            $status = $isSinglePunch ? 'incomplete' : $context['status'];
+            $fullOvertime = ! $isSinglePunch && ($context['is_holiday'] || $context['is_weekly_off']);
+            $overtimeHours = $fullOvertime ? $workedHours : max(0, $workedHours - $overtimeThreshold);
+            $approvedOvertimeHours = $fullOvertime ? $workedHours : 0;
 
             DB::transaction(function () use (
                 $employee,
@@ -90,6 +185,7 @@ class AttendanceCalculationService
                 $standardHours,
                 $overtimeThreshold,
                 $overtimeHours,
+                $approvedOvertimeHours,
                 $status,
                 $dayLogs,
                 &$processed
@@ -107,9 +203,8 @@ class AttendanceCalculationService
                         'standard_work_hours' => $standardHours,
                         'overtime_threshold_hours' => $overtimeThreshold,
                         'overtime_hours' => round($overtimeHours, 2),
-                        // Never auto-approve overtime.
-                        'approved_overtime_hours' => 0,
-                        'payable_day_fraction' => $status === 'present' ? 1 : 0,
+                        'approved_overtime_hours' => round($approvedOvertimeHours, 2),
+                        'payable_day_fraction' => $status === 'incomplete' ? 0 : 1,
                     ]
                 );
 
@@ -136,8 +231,10 @@ class AttendanceCalculationService
     {
         $employee = Employee::query()->where('id', $employeeId)->firstOrFail();
         $settings = AttendanceSetting::query()->where('name', 'default')->first();
+        $context = $this->dayContext($date, $workOrderId, $settings);
+        $effectiveStatus = $status === 'present' ? $context['status'] : $status;
 
-        return DB::transaction(function () use ($employee, $date, $inTime, $actorId, $settings, $status, $workOrderId) {
+        return DB::transaction(function () use ($employee, $date, $inTime, $actorId, $settings, $effectiveStatus, $workOrderId) {
             $row = DailyAttendance::query()->where('employee_auto_id', $employee->id)
                 ->whereDate('attendance_date', $date)->lockForUpdate()->first();
 
@@ -155,14 +252,14 @@ class AttendanceCalculationService
                 ['employee_auto_id' => $employee->id, 'attendance_date' => $date],
                 [
                     'source' => 'manual',
-                    'status' => $status,
+                    'status' => $effectiveStatus,
                     'first_punch_at' => Carbon::parse($inTime),
                     'last_punch_at' => null,
                     'break_minutes' => $settings?->default_break_minutes ?? 60,
                     'gross_hours' => 0,
                     'worked_hours' => 0,
-                    'standard_work_hours' => $settings?->standard_work_hours ?? 8,
-                    'overtime_threshold_hours' => $settings?->overtime_threshold_hours ?? 8,
+                    'standard_work_hours' => $settings?->standard_work_hours ?? 9,
+                    'overtime_threshold_hours' => $settings?->overtime_threshold_hours ?? 9,
                     'overtime_hours' => 0,
                     'approved_overtime_hours' => 0,
                     'payable_day_fraction' => 0,
@@ -209,6 +306,7 @@ class AttendanceCalculationService
                 'overtime_hours' => 0,
                 'approved_overtime_hours' => 0,
                 'full_overtime' => false,
+                'status' => null,
                 'reason' => null,
                 'holiday_names' => [],
                 'error' => null,
@@ -281,12 +379,12 @@ class AttendanceCalculationService
 
             $row->fill([
                 'source' => 'manual',
-                'status' => 'present',
+                'status' => $calculation['status'],
                 'last_punch_at' => $out,
                 'break_minutes' => $calculation['break_minutes'],
                 'gross_hours' => $calculation['gross_hours'],
                 'worked_hours' => $calculation['worked_hours'],
-                'standard_work_hours' => $row->standard_work_hours ?? $settings?->standard_work_hours ?? 8,
+                'standard_work_hours' => $row->standard_work_hours ?? $settings?->standard_work_hours ?? 9,
                 'overtime_threshold_hours' => $calculation['overtime_threshold_hours'],
                 'overtime_hours' => $calculation['overtime_hours'],
                 'approved_overtime_hours' => $calculation['approved_overtime_hours'],
@@ -302,7 +400,7 @@ class AttendanceCalculationService
     }
 
     /**
-     * Shared OUT math. Holiday and Friday work counts every worked hour as
+     * Shared OUT math. Weekly-off and holiday work counts every worked hour as
      * overtime and is auto-approved so payroll picks it up.
      *
      * @param  Collection<int, AttendanceHoliday>  $holidays
@@ -313,19 +411,18 @@ class AttendanceCalculationService
         $in = Carbon::parse($row->first_punch_at);
         $break = $breakMinutes ?? (int) ($row->break_minutes ?? $settings?->default_break_minutes ?? 60);
         $gross = max(0, $in->diffInSeconds($out, false) / 3600);
-        $worked = max(0, $gross - ($break / 60));
-        $threshold = (float) ($row->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 8);
+        $hours = $this->workHours($gross, $break);
+        $break = $hours['break_minutes'];
+        $worked = $hours['worked_hours'];
+        $threshold = (float) ($row->overtime_threshold_hours ?? $settings?->overtime_threshold_hours ?? 9);
 
-        $holidayNames = $holidays
-            ->filter(fn (AttendanceHoliday $holiday): bool => $holiday->project_id === null
-                || ($row->work_order_id !== null && (int) $holiday->project_id === (int) $row->work_order_id))
-            ->pluck('name')
-            ->values()
-            ->all();
-
-        $isFriday = Carbon::parse($row->attendance_date)->isFriday();
-        $isHoliday = $holidayNames !== [];
-        $fullOvertime = $isFriday || $isHoliday;
+        $context = $this->dayContext(
+            $row->attendance_date instanceof Carbon ? $row->attendance_date->toDateString() : (string) $row->attendance_date,
+            $row->work_order_id,
+            $settings,
+            $holidays,
+        );
+        $fullOvertime = $context['is_holiday'] || $context['is_weekly_off'];
 
         return [
             'break_minutes' => $break,
@@ -336,13 +433,9 @@ class AttendanceCalculationService
             'approved_overtime_hours' => round($fullOvertime ? $worked : 0, 2),
             'payable_day_fraction' => 1,
             'full_overtime' => $fullOvertime,
-            'reason' => match (true) {
-                $isFriday && $isHoliday => 'friday_holiday',
-                $isFriday => 'friday',
-                $isHoliday => 'holiday',
-                default => null,
-            },
-            'holiday_names' => $holidayNames,
+            'status' => $context['status'],
+            'reason' => $context['reason'],
+            'holiday_names' => $context['holiday_names'],
         ];
     }
 
@@ -354,13 +447,15 @@ class AttendanceCalculationService
         $first = ! empty($data['first_punch_at']) ? Carbon::parse($data['first_punch_at']) : null;
         $last = ! empty($data['last_punch_at']) ? Carbon::parse($data['last_punch_at']) : null;
         $breakMinutes = (int) ($data['break_minutes'] ?? $settings?->default_break_minutes ?? 60);
-        $standardHours = (float) ($settings?->standard_work_hours ?? 8);
-        $threshold = (float) ($settings?->overtime_threshold_hours ?? 8);
+        $standardHours = (float) ($settings?->standard_work_hours ?? 9);
+        $threshold = (float) ($settings?->overtime_threshold_hours ?? 9);
 
         $gross = ($first && $last && $last->greaterThanOrEqualTo($first))
             ? $first->diffInSeconds($last, false) / 3600
             : 0;
-        $worked = max(0, $gross - $breakMinutes / 60);
+        $hours = $this->workHours($gross, $breakMinutes);
+        $breakMinutes = $hours['break_minutes'];
+        $worked = $hours['worked_hours'];
         $status = $data['status'] ?? (($first && $last && ! $first->equalTo($last)) ? 'present' : 'incomplete');
 
         return DB::transaction(function () use (
@@ -375,7 +470,8 @@ class AttendanceCalculationService
             $threshold,
             $gross,
             $worked,
-            $status
+            $status,
+            $settings
         ) {
             $existing = DailyAttendance::query()
                 ->where('employee_auto_id', $employeeAutoId)
@@ -386,10 +482,23 @@ class AttendanceCalculationService
                 abort(422, 'This attendance record is locked and cannot be edited.');
             }
 
-            $overtime = max(0, $worked - $threshold);
+            $context = $this->dayContext($date, $existing?->work_order_id, $settings);
+            $effectiveStatus = ($status === 'present' && $first && $last)
+                ? $context['status']
+                : $status;
+            $fullOvertime = in_array($effectiveStatus, ['holiday', 'weekly_off'], true);
+            $overtime = $fullOvertime ? $worked : max(0, $worked - $threshold);
+            $approvedOvertime = $fullOvertime ? $worked : 0;
+            $payableFraction = $data['payable_day_fraction']
+                ?? match ($effectiveStatus) {
+                    'present', 'holiday', 'weekly_off' => 1,
+                    'half_day' => 0.5,
+                    default => 0,
+                };
+
             $values = [
                 'source' => 'manual',
-                'status' => $status,
+                'status' => $effectiveStatus,
                 'first_punch_at' => $first,
                 'last_punch_at' => $last,
                 'break_minutes' => $breakMinutes,
@@ -398,10 +507,10 @@ class AttendanceCalculationService
                 'standard_work_hours' => $standardHours,
                 'overtime_threshold_hours' => $threshold,
                 'overtime_hours' => round($overtime, 2),
-                'payable_day_fraction' => (float) ($data['payable_day_fraction'] ?? ($status === 'present' ? 1 : ($status === 'half_day' ? 0.5 : 0))),
+                'payable_day_fraction' => (float) $payableFraction,
                 'notes' => $data['notes'] ?? null,
                 'entered_by_employee_auto_id' => $actorEmployeeAutoId,
-                'approved_overtime_hours' => 0,
+                'approved_overtime_hours' => round($approvedOvertime, 2),
             ];
 
             if ($existing) {
@@ -554,7 +663,7 @@ class AttendanceCalculationService
     {
         $query = DailyAttendance::query()
             ->whereDate('attendance_date', $date)
-            ->where('status', 'present')
+            ->whereIn('status', ['present', 'holiday', 'weekly_off'])
             ->whereNull('last_punch_at')
             ->with(['employee', 'shift']);
 

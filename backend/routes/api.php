@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\Attendance\AttendanceHolidayController;
 use App\Http\Controllers\Api\Attendance\AttendanceLogController;
 use App\Http\Controllers\Api\Attendance\AttendancePeriodController;
 use App\Http\Controllers\Api\Attendance\AttendanceReportController;
+use App\Http\Controllers\Api\Attendance\AttendanceSettingController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CashWithdrawController;
 use App\Http\Controllers\Api\ChartOfAccountController;
@@ -78,6 +79,8 @@ Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     // Holiday catalog managed from Settings > Attendance Settings. It lives under
     // /attendance because the data feeds attendance/overtime calculations.
     Route::middleware('permission:settings.update')->group(function () {
+        Route::get('/settings', [AttendanceSettingController::class, 'show'])->name('attendance.settings.show');
+        Route::put('/settings', [AttendanceSettingController::class, 'update'])->name('attendance.settings.update');
         Route::get('/holidays', [AttendanceHolidayController::class, 'index']);
         Route::post('/holidays', [AttendanceHolidayController::class, 'store']);
         Route::post('/holidays/sync/preview', [AttendanceHolidayController::class, 'syncPreview']);

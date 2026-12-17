@@ -64,7 +64,7 @@ class AttendanceController extends Controller
 
         $presentIds = DailyAttendance::query()
             ->whereDate('attendance_date', $request->date)
-            ->where('status', 'present')
+            ->whereIn('status', ['present', 'late', 'half_day', 'offsite', 'holiday', 'weekly_off'])
             ->pluck('employee_auto_id')
             ->toArray();
 
@@ -173,6 +173,7 @@ class AttendanceController extends Controller
                 'overtime_hours' => $calculation['overtime_hours'],
                 'approved_overtime_hours' => $calculation['approved_overtime_hours'],
                 'full_overtime' => $calculation['full_overtime'],
+                'status' => $attendance->status,
                 'reason' => $calculation['reason'],
                 'holiday_names' => $calculation['holiday_names'],
             ];
@@ -207,7 +208,7 @@ class AttendanceController extends Controller
         return ApiResponse::success($result);
     }
 
-    public function update(Request $request, int $id): JsonResponse
+    public function update(Request $request, int $id, AttendanceCalculationService $service): JsonResponse
     {
         $attendance = DailyAttendance::findOrFail($id);
 
@@ -236,11 +237,18 @@ class AttendanceController extends Controller
             ], 422);
         }
 
-        $attendance->update($data);
+        $updated = $service->recalculateManual([
+            'attendance_date' => $attendance->attendance_date->toDateString(),
+            'status' => $data['status'],
+            'first_punch_at' => $data['first_punch_at'] ?? null,
+            'last_punch_at' => $data['last_punch_at'] ?? null,
+            'notes' => $attendance->notes,
+            'break_minutes' => $attendance->break_minutes,
+        ], $attendance->employee_auto_id, $request->user()?->emp_auto_id);
 
         return response()->json([
             'message' => 'Attendance updated successfully.',
-            'data' => $attendance->load('employee'),
+            'data' => $updated->load('employee'),
         ]);
     }
 

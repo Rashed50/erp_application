@@ -50,19 +50,8 @@
                     </div>
                 </div>
 
-                <div class="col-md-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <label class="mb-0 text-nowrap">{{ $t('Status:') }}</label>
-                        <select class="form-select" v-model="actionForm.status">
-                            <option value="present">{{ $t('Present') }}</option>
-                            <option value="early_leave">{{ $t('Early Leave') }}</option>
-                            <option value="overtime">{{ $t('Overtime') }}</option>
-                        </select>
-                    </div>
-                </div>
-
                 <!-- Total / selected sits right beside the Submit button -->
-                <div class="col-md-5 d-flex justify-content-end align-items-center gap-3">
+                <div class="col-md-8 d-flex justify-content-end align-items-center gap-3">
                     <span class="text-muted small">
                         {{ $t('Total {count} employees', { count: employeesList.length }) }} ·
                         <!-- <strong>{{ $t('{count} selected', { count: selectedEmployeeIds.length }) }}</strong> -->
@@ -149,7 +138,7 @@
                         {{ $t('All worked hours on flagged days are credited as overtime.') }}
                     </p>
                     <p v-else class="small text-muted mb-3">
-                        {{ $t('No holiday or Friday detected; normal overtime rules apply.') }}
+                        {{ $t('No weekly off or holiday detected; normal overtime rules apply.') }}
                     </p>
 
                     <div class="table-responsive">
@@ -160,6 +149,7 @@
                                     <th>{{ $t('Name') }}</th>
                                     <th>{{ $t('IN Time') }}</th>
                                     <th>{{ $t('OUT Time') }}</th>
+                                    <th>{{ $t('Status') }}</th>
                                     <th class="text-end">{{ $t('Worked hours') }}</th>
                                     <th class="text-end">{{ $t('OT(h)') }}</th>
                                     <th>{{ $t('Reason') }}</th>
@@ -171,6 +161,13 @@
                                     <td>{{ row.name || '-' }}</td>
                                     <td>{{ timeOnly(row.first_punch_at) }}</td>
                                     <td>{{ timeOnly(row.last_punch_at) }}</td>
+                                    <td>
+                                        <span v-if="row.status && !row.error" :class="statusClass(row.status)"
+                                            class="text-capitalize">
+                                            {{ row.status.replace('_', ' ') }}
+                                        </span>
+                                        <span v-else class="text-muted">-</span>
+                                    </td>
                                     <td class="text-end">{{ row.error ? '-' : row.worked_hours }}</td>
                                     <td class="text-end">
                                         <span :class="row.full_overtime ? 'badge bg-warning text-dark' : ''">
@@ -295,6 +292,8 @@ export default {
                 case 'half_day': return 'badge bg-info text-dark';
                 case 'leave': return 'badge bg-secondary';
                 case 'absent': return 'badge bg-danger';
+                case 'weekly_off': return 'badge bg-warning text-dark';
+                case 'holiday': return 'badge bg-primary';
                 default: return 'badge bg-light text-dark border';
             }
         },
@@ -470,12 +469,12 @@ export default {
         reasonLabel(row) {
             const parts = [];
 
-            if (row.reason === 'friday' || row.reason === 'friday_holiday') {
-                parts.push(t('Friday'));
+            if (row.reason === 'weekly_off' || row.reason === 'weekly_off_holiday') {
+                parts.push(t('Weekly Off'));
             }
 
-            if ((row.reason === 'holiday' || row.reason === 'friday_holiday') && row.holiday_names?.length) {
-                parts.push(row.holiday_names.join(', '));
+            if ((row.reason === 'holiday' || row.reason === 'weekly_off_holiday')) {
+                parts.push(row.holiday_names?.length ? row.holiday_names.join(', ') : t('Holiday'));
             }
 
             return parts.join(' · ') || '-';
