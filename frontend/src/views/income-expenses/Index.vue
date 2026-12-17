@@ -6,7 +6,7 @@
         <div class="container-fluid">
 
             <!-- Table Card -->
-            <v-card style="padding: 5px; margin-top: 15px;">
+            <v-card style="padding: 5px; margin-top: 15px; min-height: calc(100vh - 210px);">
                 <div class="row">
                     <div class="col-md-12 mb-2">
                         <div class="row align-items-center">
