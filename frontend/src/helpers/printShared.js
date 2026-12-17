@@ -135,8 +135,9 @@ export const buildFooter = (email, phone) => `
     <div class="page-footer">
         <div class="blue-bar footer-bar"></div>
         <div class="footer-text">
-            <span>EMAIL:${escapeHtml(email)}</span>
-            <span>CELL PHN NO:${escapeHtml(phone)}</span>
+            <span class="footer-email">EMAIL:${escapeHtml(email)}</span>
+            <span class="footer-sep">,</span>
+            <span class="footer-phone">CELL PHN NO:${escapeHtml(phone)}</span>
         </div>
     </div>`
 
@@ -175,13 +176,17 @@ export const sharedSheetStyles = `
     .page-footer { position: fixed; left: 0; right: 0; bottom: 0; height: 67.75pt; background: #fff; }
     .footer-bar { top: 0; }
     .footer-text {
-        position: absolute; left: 43.33pt; top: 11.83pt; width: 508.67pt;
-        display: flex; justify-content: space-between; align-items: center;
-        font-family: 'BankGothicBT-Medium', 'BankGothicBT', 'Bank Gothic', 'URW Gothic',
+        position: absolute; left: 24.93pt; top: 11.83pt; width: 558.09pt;
+        display: flex; align-items: center; padding: 0 12pt;
+        font-family: 'Microgramma Extended', 'Microgramma Extd', 'MicrogrammaExtd', 'Microgramma',
+            'BankGothicBT-Medium', 'BankGothicBT', 'Bank Gothic', 'URW Gothic',
             'Liberation Sans', sans-serif;
-        font-size: 14pt; font-weight: 900; letter-spacing: 0.4pt;
+        font-size: 14pt; font-weight: 700; letter-spacing: 0.4pt;
         color: ${BLUE}; text-transform: uppercase; white-space: nowrap;
     }
+    .footer-text .footer-email { flex: 1 1 0; text-align: left; }
+    .footer-text .footer-sep { flex: 0 0 auto; padding: 0 6pt; }
+    .footer-text .footer-phone { flex: 1 1 0; text-align: right; }
 
     /* ---------- Signatures ---------- */
     .signs {
@@ -194,8 +199,8 @@ export const sharedSheetStyles = `
     .sign.receiver { width: 87.9pt; }
     .sign.authorized { width: 100.25pt; text-align: center; }
     .sign .signer {
-        height: 20pt; font-family: Calibri, Carlito, 'Liberation Sans', Arial, sans-serif;
-        font-size: 10pt; line-height: 12pt;
+        min-height: 20pt; font-family: Calibri, Carlito, 'Liberation Sans', Arial, sans-serif;
+        font-size: 10pt; line-height: 12pt; overflow-wrap: break-word;
     }
     .sign .line { border-top: 0.75pt solid ${BLUE}; }
     .sign.authorized .line { border-top-color: ${AUTHORIZED_LINE_BLUE}; }

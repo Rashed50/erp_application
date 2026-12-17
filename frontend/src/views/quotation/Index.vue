@@ -125,7 +125,7 @@
                                                         {{ $t('Challan Print') }}
                                                     </button>
                                                 </li>
-                                                <li class="menu-item">
+                                                <li class="menu-item" v-if="can(['quotation.delete'])">
                                                     <button type="button" class="menu-link" @click="handleDelete(item)">
                                                         {{ $t('Delete') }}
                                                     </button>
@@ -186,21 +186,26 @@ import TermsSetting from '@/views/settings/TermsSetting.vue';
 // One entry per view. `key` decides which component is shown.
 const views = [
     { key: 'list', label: 'Search', title: 'All Quotation', icon: 'fa-search', color: 'blue-darken-3' },
-    { key: 'add', label: 'New', title: 'Add New Quotation', icon: 'fa-plus', color: 'green-darken-3' },
+    { key: 'add', label: 'New', title: 'Add New Quotation', icon: 'fa-plus', color: 'green-darken-3', permission: 'quotation.create' },
 ];
-
-// The list view is the default screen and the add view has its own Back button,
-// so the "Search" tab is not repeated in the header.
-const headerViews = computed(() => views.filter((view) => view.key !== 'list'));
 
 const activeView = ref('list');
 const termsOpen = ref(false);
 
 const { can } = usePermission();
 
+// The list view is the default screen and the add view has its own Back button,
+// so the "Search" tab is not repeated in the header.
+const headerViews = computed(() => views.filter(
+    (view) => view.key !== 'list' && (!view.permission || can([view.permission]))
+));
+
 const currentView = computed(() => views.find((view) => view.key === activeView.value) ?? views[0]);
 
 const setView = (key) => {
+    const target = views.find((view) => view.key === key);
+    if (target?.permission && !can([target.permission])) return;
+
     activeView.value = key;
 
     // The list may be stale after adding a record, so reload it when coming back

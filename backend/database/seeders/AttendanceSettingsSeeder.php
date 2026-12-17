@@ -14,10 +14,10 @@ class AttendanceSettingsSeeder extends Seeder
          // Insert a default global attendance setting
         DB::table('attendance_settings')->insert([
             'name' => 'default',
-            'standard_work_hours' => 8.00,
-            'overtime_threshold_hours' => 8.00,
+            'standard_work_hours' => 9.00,
+            'overtime_threshold_hours' => 9.00,
             'default_break_minutes' => 60,
-            'default_shift_start' => '09:00:00',
+            'default_shift_start' => '08:00:00',
             'default_shift_end' => '18:00:00',
             'late_grace_minutes' => 10,
             'early_leave_grace_minutes' => 5,
@@ -27,7 +27,7 @@ class AttendanceSettingsSeeder extends Seeder
             'allow_manual_override_of_device_logs' => false,
             'default_daily_status' => 'present',
             'rules' => json_encode([
-                'weekend_days' => ['Saturday', 'Friday'],
+                'weekend_days' => ['Friday', 'Saturday'],
                 'holiday_policy' => 'paid',
                 'grace_period_enabled' => true
             ]),
@@ -41,11 +41,11 @@ class AttendanceSettingsSeeder extends Seeder
         DB::table('attendance_shifts')->insert([
             'name' => 'Standard Day Shift',
             'code' => 'DAY_STD',
-            'start_time' => '09:00:00',
+            'start_time' => '08:00:00',
             'end_time' => '18:00:00',
             'break_minutes' => 60,
-            'standard_work_hours' => 8.00,
-            'overtime_threshold_hours' => 8.00,
+            'standard_work_hours' => 9.00,
+            'overtime_threshold_hours' => 9.00,
             'late_grace_minutes' => 10,
             'early_leave_grace_minutes' => 5,
             'crosses_midnight' => false,

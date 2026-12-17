@@ -5,8 +5,7 @@
     <div class="main-content-wrapper mt-4">
         <div class="container-fluid">
             <div class="row">
-                <div class="col-md-2"></div>
-                <div class="col-md-8">
+                <div class="col-md-12">
                     <v-card style="padding: 5px; margin: 15px 0px;">
                         <form @submit.prevent="handleSubmit">
                             <div class="row">

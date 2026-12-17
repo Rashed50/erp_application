@@ -87,8 +87,8 @@ export default {
         profile: 'Profile',
         logout: 'Logout',
         settings: 'Settings',
-        defaultSettings: 'Default Settings',
-        otherSettings: 'Att. Settings',
+        defaultSettings: 'Profile',
+        otherSettings: 'Attendance',
     },
 
     auth: {

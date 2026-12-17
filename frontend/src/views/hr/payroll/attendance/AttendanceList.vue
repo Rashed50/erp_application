@@ -291,6 +291,8 @@ export default {
                 case 'half_day': return 'badge bg-info text-dark';
                 case 'leave': return 'badge bg-secondary';
                 case 'absent': return 'badge bg-danger';
+                case 'weekly_off': return 'badge bg-warning text-dark';
+                case 'holiday': return 'badge bg-primary';
                 default: return 'badge bg-light text-dark border';
             }
         },

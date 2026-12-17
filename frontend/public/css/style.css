@@ -31,6 +31,21 @@ a:hover {
 /* ======================= Sidebar Design ======================= */
 .navigation__drawer {
     background-color: var(--primary) !important;
+    position: fixed !important;
+    top: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+}
+
+.navigation__drawer .v-navigation-drawer__content {
+    background-color: var(--primary);
+}
+
+.v-navigation-drawer__scrim {
+    position: fixed !important;
+    inset: 0 !important;
+    height: 100vh !important;
+    height: 100dvh !important;
 }
 
 .navigation__drawer .sidebar__header {
