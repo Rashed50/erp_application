@@ -146,8 +146,7 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     employee_id: '',
 })
 
-const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 200,
+const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts/options', {
     approved: 1,
     active_status: 1,
     is_transaction: 1,

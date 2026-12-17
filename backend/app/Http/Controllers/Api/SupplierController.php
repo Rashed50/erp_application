@@ -19,7 +19,7 @@ class SupplierController extends Controller
     public function index(Request $request): JsonResponse
     {
         $suppliers = $this->supplierService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('active_status') ? $request->boolean('active_status') : null,
             $request->filled('approved') ? $request->boolean('approved') : null,
@@ -34,6 +34,21 @@ class SupplierController extends Controller
                 'last_page' => $suppliers->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every supplier matching the index filters, unpaginated and trimmed to
+     * the id and name a supplier dropdown needs; `with_balance=1` adds what
+     * is owed to each supplier.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->supplierService->options(
+            $request->string('search')->value() ?: null,
+            $request->filled('active_status') ? $request->boolean('active_status') : null,
+            $request->filled('approved') ? $request->boolean('approved') : null,
+            $request->boolean('with_balance'),
+        ));
     }
 
     public function show(Supplier $supplier): JsonResponse

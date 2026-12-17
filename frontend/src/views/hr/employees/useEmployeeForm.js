@@ -57,7 +57,8 @@ export function useEmployeeForm() {
 
     const loadOptions = async () => {
         try {
-            const { data } = await axios.get('/api/hr/employees/options')
+            // The code field's "Auto: EMP-xxxx" placeholder needs the next code.
+            const { data } = await axios.get('/api/hr/employees/options', { params: { with_next_code: 1 } })
             if (data.success) options.value = data.data
         } catch (e) {
             console.error(e)

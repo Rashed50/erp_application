@@ -194,7 +194,7 @@ const {
 })
 
 // supplier dropdown for the filter
-const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers', { per_page: 100 })
+const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options')
 
 const paymentDialogOpen = ref(false)
 const selectedPurchase = ref(null)

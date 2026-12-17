@@ -156,7 +156,7 @@ const {
     to_date: '',
 })
 
-const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers', { per_page: 500 })
+const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options')
 
 watch(() => [filters.search, filters.supplier_id, filters.from_date, filters.to_date], fetchData)
 

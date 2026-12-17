@@ -19,7 +19,7 @@ class CustomerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $customers = $this->customerService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             // `filled` (not `has`) so a query string like `?active_status=` from a
             // reset dropdown is treated as "no filter" rather than "false".
@@ -36,6 +36,19 @@ class CustomerController extends Controller
                 'last_page' => $customers->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every customer matching the index filters, unpaginated and trimmed to
+     * the id and name a customer dropdown needs.
+     */
+    public function options(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->customerService->options(
+            $request->string('search')->value() ?: null,
+            $request->filled('active_status') ? $request->boolean('active_status') : null,
+            $request->filled('approved') ? $request->boolean('approved') : null,
+        ));
     }
 
     public function show(Customer $customer): JsonResponse

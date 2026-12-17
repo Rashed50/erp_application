@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\AccountTransaction;
 use App\Models\Purchase;
+use App\Models\Supplier;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,6 +32,31 @@ class PurchaseService
             ->approvalStatus($approved)
             ->latest('purchase_date')
             ->paginate($perPage);
+    }
+
+    /**
+     * A supplier's approved purchases that still have something due, newest
+     * purchase date first, with only what the bill payment form's invoice
+     * dropdown shows. Totals and payments are summed in SQL as in paginate().
+     *
+     * @return Collection<int, array{id: int, invoice_number: string, due_amount: float}>
+     */
+    public function dueForSupplier(Supplier $supplier): Collection
+    {
+        return $supplier->purchases()
+            ->select(['purchases.id', 'purchases.invoice_number', 'purchases.overall_discount', 'purchases.overall_vat'])
+            ->withLineTotals()
+            ->withPaidAmount()
+            ->approved()
+            ->latest('purchase_date')
+            ->get()
+            ->map(fn (Purchase $purchase) => [
+                'id' => $purchase->id,
+                'invoice_number' => $purchase->invoice_number,
+                'due_amount' => round($purchase->due_amount, 2),
+            ])
+            ->filter(fn (array $purchase) => $purchase['due_amount'] > 0)
+            ->values();
     }
 
     public function find(Purchase $purchase): Purchase

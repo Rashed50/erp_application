@@ -7,6 +7,8 @@ use App\Models\InventoryUnit;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
+use App\Models\User;
 use App\Models\WorkOrder;
 use Database\Seeders\ChartOfAccountSeeder;
 use Illuminate\Http\UploadedFile;
@@ -52,6 +54,52 @@ describe('index', function () {
         $response = $this->actingAs($actor, 'sanctum')->getJson("/api/purchases?supplier_id={$supplier->id}");
 
         $response->assertOk()->assertJsonCount(1, 'data.purchases');
+    });
+});
+
+describe('due purchases for a supplier', function () {
+    it('returns 401 when no token is provided', function () {
+        $supplier = Supplier::factory()->create();
+
+        $this->getJson("/api/suppliers/{$supplier->id}/due-purchases")->assertStatus(401);
+    });
+
+    it('returns 403 without the purchases.view permission', function () {
+        $supplier = Supplier::factory()->create();
+
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson("/api/suppliers/{$supplier->id}/due-purchases")
+            ->assertForbidden();
+    });
+
+    it('returns 404 for a supplier that does not exist', function () {
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson('/api/suppliers/99999/due-purchases')
+            ->assertNotFound();
+    });
+
+    it('lists only the approved purchases with something due, newest first, with the invoice and due amount', function () {
+        $supplier = Supplier::factory()->create();
+        $older = Purchase::factory()->for($supplier)->withTotal(100)->create(['invoice_number' => 'PINV-OLD', 'purchase_date' => '2026-02-01']);
+        $partlyPaid = Purchase::factory()->for($supplier)->withTotal(200)->create(['invoice_number' => 'PINV-NEW', 'purchase_date' => '2026-03-01']);
+        SupplierPayment::factory()->for($supplier)->create(['purchase_id' => $partlyPaid->id, 'bill_amount' => 50]);
+        $paidOff = Purchase::factory()->for($supplier)->withTotal(80)->create(['purchase_date' => '2026-04-01']);
+        SupplierPayment::factory()->for($supplier)->create(['purchase_id' => $paidOff->id, 'bill_amount' => 80]);
+        Purchase::factory()->for($supplier)->withTotal(300)->pending()->create(['purchase_date' => '2026-05-01']);
+        Purchase::factory()->withTotal(400)->create(['purchase_date' => '2026-06-01']);
+
+        $this->actingAs(adminUser(), 'sanctum')
+            ->getJson("/api/suppliers/{$supplier->id}/due-purchases")
+            ->assertOk()
+            ->assertExactJson([
+                'success' => true,
+                'message' => 'Success',
+                'code' => 200,
+                'data' => [
+                    ['id' => $partlyPaid->id, 'invoice_number' => 'PINV-NEW', 'due_amount' => 150],
+                    ['id' => $older->id, 'invoice_number' => 'PINV-OLD', 'due_amount' => 100],
+                ],
+            ]);
     });
 });
 

@@ -17,7 +17,7 @@ class InventoryTransferController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $transfers = $this->transferService->paginate((int) $request->integer('per_page', 15), [
+        $transfers = $this->transferService->paginate($this->perPage($request), [
             'status' => $request->string('status')->value() ?: null,
             'from_warehouse_id' => $request->filled('from_warehouse_id') ? $request->integer('from_warehouse_id') : null,
             'to_warehouse_id' => $request->filled('to_warehouse_id') ? $request->integer('to_warehouse_id') : null,

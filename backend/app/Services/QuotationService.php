@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Quotation;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -14,18 +16,48 @@ class QuotationService
 {
     public function paginate(int $perPage = 15, ?string $search = null, ?int $customerId = null): LengthAwarePaginator
     {
+        return $this->filtered($search, $customerId)
+            ->with(['customer:id,name', 'concernCompany:id,name', 'creator:id,name'])
+            // ->with(['customer:id,name', 'creator:id,name'])
+            ->paginate($perPage);
+    }
+
+    /**
+     * Every matching quotation, unpaginated, with only the invoice number and
+     * customer a quotation dropdown shows (no amounts, notes, items or
+     * sub-company branding). Takes the same filters as paginate().
+     *
+     * @return Collection<int, array{id: int, invoice_number: string, customer_id: int, customer_name: ?string}>
+     */
+    public function options(?string $search = null, ?int $customerId = null): Collection
+    {
+        return $this->filtered($search, $customerId)
+            ->with('customer:id,name')
+            ->get(['id', 'customer_id', 'invoice_number'])
+            ->map(fn (Quotation $quotation) => [
+                'id' => $quotation->id,
+                'invoice_number' => $quotation->invoice_number,
+                'customer_id' => $quotation->customer_id,
+                'customer_name' => $quotation->customer?->name,
+            ]);
+    }
+
+    /**
+     * Quotations narrowed by the listing filters, latest issue date first.
+     *
+     * @return Builder<Quotation>
+     */
+    private function filtered(?string $search, ?int $customerId): Builder
+    {
         return Quotation::query()
-            ->with(['customer:id,name', 'concernCompany:id,name','creator:id,name'])
-            //->with(['customer:id,name', 'creator:id,name'])
             ->when($search, fn ($query) => $query->where('invoice_number', 'like', "%{$search}%"))
             ->when($customerId, fn ($query) => $query->where('customer_id', $customerId))
-            ->latest('issue_date')
-            ->paginate($perPage);
+            ->latest('issue_date');
     }
 
     public function find(Quotation $quotation): Quotation
     {
-        return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany','creator:id,name']);
+        return $quotation->load(['items.unit', 'customer', 'terms', 'concernCompany', 'creator:id,name']);
 
     }
 

@@ -8,6 +8,7 @@ use App\Http\Requests\Purchase\UpdatePurchaseRequest;
 use App\Http\Resources\PurchaseResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Purchase;
+use App\Models\Supplier;
 use App\Services\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class PurchaseController extends Controller
     public function index(Request $request): JsonResponse
     {
         $purchases = $this->purchaseService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->integer('supplier_id') ?: null,
             $request->filled('approved') ? $request->boolean('approved') : null,
@@ -34,6 +35,15 @@ class PurchaseController extends Controller
                 'last_page' => $purchases->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * The supplier's approved purchases with something still due, for the
+     * bill payment form's invoice dropdown.
+     */
+    public function dueForSupplier(Supplier $supplier): JsonResponse
+    {
+        return ApiResponse::success($this->purchaseService->dueForSupplier($supplier));
     }
 
     public function show(Purchase $purchase): JsonResponse

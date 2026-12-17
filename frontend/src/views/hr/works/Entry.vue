@@ -248,8 +248,8 @@ const handleDelete = async () => {
 onMounted(async () => {
     try {
         // Anyone who may be on some payroll: active staff plus those who left recently.
-        const { data } = await axios.get('/api/hr/employees', { params: { per_page: 1000 } })
-        employees.value = data.data?.employees ?? []
+        const { data } = await axios.get('/api/hr/employees/lookup')
+        employees.value = data.data ?? []
     } catch (e) {
         console.error(e)
     }

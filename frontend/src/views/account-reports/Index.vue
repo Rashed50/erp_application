@@ -185,7 +185,6 @@ const { can } = usePermission()
 const route = useRoute()
 const router = useRouter()
 
-const ALL = 100000
 const BASE = '/api/accounting/reports'
 const ASSET = 1
 const WORK_ORDER_STATUSES = ['Pending', 'In Progress', 'Completed', 'Cancelled']
@@ -698,9 +697,9 @@ const rows = computed(() => (data.value ? report.value.rows(data.value) : []))
 const totalRow = computed(() => (data.value && report.value.totals ? report.value.totals(data.value) : null))
 const note = computed(() => (data.value && report.value.note ? report.value.note(data.value) : null))
 
-const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts', { per_page: ALL })
-const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers', { per_page: ALL })
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: ALL })
+const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts/options')
+const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options')
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options')
 
 const workOrders = ref([])
 const loadWorkOrders = async () => {

@@ -17,7 +17,7 @@ class InventoryDisposalController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $disposals = $this->disposalService->paginate((int) $request->integer('per_page', 15), [
+        $disposals = $this->disposalService->paginate($this->perPage($request), [
             'status' => $request->string('status')->value() ?: null,
             'warehouse_id' => $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null,
         ]);

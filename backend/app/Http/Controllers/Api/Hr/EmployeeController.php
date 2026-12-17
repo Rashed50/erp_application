@@ -19,7 +19,7 @@ class EmployeeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $employees = $this->employeeService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->only(['search', 'department', 'designation', 'status', 'employment_type']),
         );
 
@@ -35,16 +35,29 @@ class EmployeeController extends Controller
     }
 
     /**
-     * Departments, designations and fixed choice lists for forms and filters.
+     * Every employee matching the index filters, unpaginated and trimmed to
+     * the code, name and designation an employee picker shows.
      */
-    public function options(): JsonResponse
+    public function lookup(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->employeeService->lookup(
+            $request->only(['search', 'department', 'designation', 'status', 'employment_type']),
+        ));
+    }
+
+    /**
+     * Departments, designations and fixed choice lists for forms and filters.
+     * `with_next_code=1` adds the code a new employee would get, which reads
+     * every employee code, so only the employee form asks for it.
+     */
+    public function options(Request $request): JsonResponse
     {
         return ApiResponse::success([
             ...$this->employeeService->options(),
             'statuses' => Employee::STATUSES,
             'employment_types' => Employee::EMPLOYMENT_TYPES,
             'genders' => Employee::GENDERS,
-            'next_employee_code' => $this->employeeService->nextEmployeeCode(),
+            ...($request->boolean('with_next_code') ? ['next_employee_code' => $this->employeeService->nextEmployeeCode()] : []),
         ]);
     }
 

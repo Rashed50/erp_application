@@ -24,7 +24,7 @@ class SupplierTransactionController extends Controller
     {
         $transactions = $this->transactionService->listForSupplier(
             $supplier,
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('from_date')->value() ?: null,
             $request->string('to_date')->value() ?: null,
         );

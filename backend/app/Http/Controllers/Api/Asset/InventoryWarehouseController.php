@@ -19,7 +19,7 @@ class InventoryWarehouseController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $warehouses = $this->warehouseService->paginate((int) $request->integer('per_page', 15), [
+        $warehouses = $this->warehouseService->paginate($this->perPage($request), [
             'search' => $request->string('search')->value() ?: null,
             'status' => $request->filled('status') ? $request->boolean('status') : null,
             'warehouse_type' => $request->string('warehouse_type')->value() ?: null,

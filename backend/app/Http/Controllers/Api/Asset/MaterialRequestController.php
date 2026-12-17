@@ -19,7 +19,7 @@ class MaterialRequestController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $requests = $this->materialRequestService->paginate((int) $request->integer('per_page', 15), [
+        $requests = $this->materialRequestService->paginate($this->perPage($request), [
             'status' => $request->string('status')->value() ?: null,
             'warehouse_id' => $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null,
             'work_order_id' => $request->filled('work_order_id') ? $request->integer('work_order_id') : null,
@@ -36,6 +36,15 @@ class MaterialRequestController extends Controller
             'statuses' => MaterialRequest::STATUSES,
             'priorities' => MaterialRequest::PRIORITIES,
         ]);
+    }
+
+    /**
+     * Requests a purchase order can still be raised against, trimmed to what
+     * the purchase order form's request picker needs.
+     */
+    public function open(): JsonResponse
+    {
+        return ApiResponse::success($this->materialRequestService->openForOrdering());
     }
 
     public function show(MaterialRequest $materialRequest): JsonResponse

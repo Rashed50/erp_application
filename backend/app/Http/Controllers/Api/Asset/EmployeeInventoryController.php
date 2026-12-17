@@ -19,7 +19,7 @@ class EmployeeInventoryController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $records = $this->employeeInventoryService->paginate((int) $request->integer('per_page', 15), [
+        $records = $this->employeeInventoryService->paginate($this->perPage($request), [
             'employee_id' => $request->filled('employee_id') ? $request->integer('employee_id') : null,
             'status' => $request->string('status')->value() ?: null,
             'warehouse_id' => $request->filled('warehouse_id') ? $request->integer('warehouse_id') : null,

@@ -116,8 +116,7 @@ const items = ref([])
 const totalAmount = ref(0)
 const loading = ref(false)
 
-const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts', {
-    per_page: 500,
+const { items: transactionAccounts, fetchData: loadTransactionAccounts } = useFetch('/api/ledger-accounts/options', {
     account_type_id: 1, // Asset: withdrawals only move between cash/bank accounts.
     is_transaction: 1,
 })

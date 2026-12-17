@@ -1,5 +1,6 @@
 import { ref, reactive, watch } from 'vue'
 import axios from 'axios'
+import { MAX_PER_PAGE, fetchAllPages, fetchPages } from '@/helpers/fetchAllPages'
 
 // The API wraps list payloads as { <entityName>: [...], meta: {...} } — find
 // the array without hardcoding the entity name so this stays generic across endpoints.
@@ -44,10 +45,27 @@ export function usePaginatedFetch(url, initialFilters = {}, options = {}) {
         error.value = null
 
         try {
+            const showAll = pagination.perPage === 'All'
+            const size = showAll ? Infinity : Number(pagination.perPage)
+
+            // The API serves at most MAX_PER_PAGE rows a page, so "All" and the
+            // larger page sizes (multiples of it) are put together from API pages.
+            if (size > MAX_PER_PAGE) {
+                const pagesPerScreen = showAll ? Infinity : Math.ceil(size / MAX_PER_PAGE)
+                const firstPage = showAll ? 1 : (pagination.page - 1) * pagesPerScreen + 1
+                payload.value = await fetchPages(url, { ...filters }, { firstPage, pageCount: pagesPerScreen })
+                const meta = payload.value.meta ?? {}
+
+                items.value = unwrapListPayload(payload.value)
+                pagination.total = meta.total ?? items.value.length
+                pagination.lastPage = showAll ? 1 : Math.max(1, Math.ceil(pagination.total / size))
+                return
+            }
+
             const response = await axios.get(url, {
                 params: {
                     page: pagination.page,
-                    per_page: pagination.perPage === 'All' ? 1000000 : pagination.perPage,
+                    per_page: pagination.perPage,
                     ...filters,
                 },
             })
@@ -58,9 +76,7 @@ export function usePaginatedFetch(url, initialFilters = {}, options = {}) {
             items.value = unwrapListPayload(payload.value)
             pagination.total = meta.total ?? items.value.length
             pagination.lastPage = meta.last_page ?? 1
-            if (pagination.perPage !== 'All') {
-                pagination.page = meta.current_page ?? pagination.page
-            }
+            pagination.page = meta.current_page ?? pagination.page
         } catch (err) {
             error.value = err
         } finally {
@@ -70,13 +86,7 @@ export function usePaginatedFetch(url, initialFilters = {}, options = {}) {
 
     // Every row matching the current filters (all pages), e.g. for printing;
     // leaves the table's own page and items untouched.
-    const fetchAll = async () => {
-        const response = await axios.get(url, {
-            params: { page: 1, per_page: 1000000, ...filters },
-        })
-
-        return unwrapListPayload(response.data?.data ?? {})
-    }
+    const fetchAll = async () => unwrapListPayload(await fetchAllPages(url, { ...filters }))
 
     // pagination helpers
     const changePage = (page) => {

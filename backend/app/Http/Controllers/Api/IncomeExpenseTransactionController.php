@@ -19,7 +19,7 @@ class IncomeExpenseTransactionController extends Controller
     public function index(Request $request): JsonResponse
     {
         $transactions = $this->transactionService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('type')->value() ?: null,
             $request->string('from_date')->value() ?: null,
             $request->string('to_date')->value() ?: null,

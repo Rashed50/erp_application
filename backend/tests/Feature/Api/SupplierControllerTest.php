@@ -4,6 +4,8 @@ use App\Models\AccountTransaction;
 use App\Models\ChartOfAccount;
 use App\Models\Purchase;
 use App\Models\Supplier;
+use App\Models\SupplierTransaction;
+use App\Models\User;
 use App\Services\AccountReportService;
 use App\Services\LedgerPostingService;
 use Database\Seeders\ChartOfAccountSeeder;
@@ -53,6 +55,56 @@ describe('index', function () {
         $response = $this->actingAs($actor, 'sanctum')->getJson('/api/suppliers?active_status=');
 
         $response->assertOk()->assertJsonCount(2, 'data.suppliers');
+    });
+});
+
+describe('options', function () {
+    it('returns 401 when no token is provided', function () {
+        $this->getJson('/api/suppliers/options')->assertStatus(401);
+    });
+
+    it('returns 403 without the suppliers.view permission', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/suppliers/options')
+            ->assertForbidden();
+    });
+
+    it('returns every supplier, newest first, with only the id and name', function () {
+        $actor = adminUser();
+        Supplier::factory()->count(20)->create(['created_at' => now()->subDay()]);
+        $newest = Supplier::factory()->create(['name' => 'Acme Supplies']);
+
+        $this->actingAs($actor, 'sanctum')->getJson('/api/suppliers/options')
+            ->assertOk()
+            ->assertJsonCount(21, 'data')
+            ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => ['id', 'name']]])
+            ->assertJsonPath('data.0', ['id' => $newest->id, 'name' => 'Acme Supplies']);
+    });
+
+    it('adds what is owed to each supplier when asked for the balance', function () {
+        $actor = adminUser();
+        $supplier = Supplier::factory()->create(['opening_balance' => 1000]);
+        SupplierTransaction::factory()->for($supplier)->create(['credit' => 500]);
+
+        $this->actingAs($actor, 'sanctum')->getJson('/api/suppliers/options?with_balance=1')
+            ->assertOk()
+            ->assertExactJsonStructure(['success', 'message', 'code', 'data' => ['*' => ['id', 'name', 'current_balance']]])
+            ->assertJsonPath('data.0.current_balance', 1500);
+    });
+
+    it('applies the same filters as the index', function () {
+        $actor = adminUser();
+        $wanted = Supplier::factory()->create(['name' => 'Acme Supplies']);
+        Supplier::factory()->create(['name' => 'Globex Trading']);
+        Supplier::factory()->inactive()->create(['name' => 'Acme Dormant']);
+        Supplier::factory()->pending()->create(['name' => 'Acme Pending']);
+        Supplier::factory()->create(['name' => 'Acme Deleted'])->delete();
+
+        $this->actingAs($actor, 'sanctum')
+            ->getJson('/api/suppliers/options?search=Acme&active_status=1&approved=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $wanted->id);
     });
 });
 

@@ -271,7 +271,7 @@ const {
 })
 
 // customer dropdown for the filter
-const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers', { per_page: 100 })
+const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options')
 
 const { approve } = useApproval('/api/work-orders', () => fetchData())
 const { permanentDelete } = usePermanentDelete('/api/work-orders', () => fetchData())

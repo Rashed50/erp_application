@@ -21,7 +21,7 @@ class ChartOfAccountController extends Controller
     public function index(Request $request): JsonResponse
     {
         $accounts = $this->accountService->paginate(
-            (int) $request->integer('per_page', 15),
+            $this->perPage($request),
             $request->string('search')->value() ?: null,
             $request->filled('account_type_id') ? $request->integer('account_type_id') : null,
             $request->filled('parent_id') ? $request->integer('parent_id') : null,
@@ -40,6 +40,23 @@ class ChartOfAccountController extends Controller
                 'last_page' => $accounts->lastPage(),
             ],
         ]);
+    }
+
+    /**
+     * Every account matching the index filters, unpaginated and trimmed to
+     * the fields an account dropdown needs (no balances or audit details).
+     */
+    public function options(Request $request): JsonResponse
+    {
+        return ApiResponse::success($this->accountService->options(
+            $request->string('search')->value() ?: null,
+            $request->filled('account_type_id') ? $request->integer('account_type_id') : null,
+            $request->filled('parent_id') ? $request->integer('parent_id') : null,
+            $request->filled('active_status') ? $request->boolean('active_status') : null,
+            $request->filled('is_transaction') ? $request->boolean('is_transaction') : null,
+            $request->filled('is_closed') ? $request->boolean('is_closed') : null,
+            $request->filled('approved') ? $request->boolean('approved') : null,
+        ));
     }
 
     /**
