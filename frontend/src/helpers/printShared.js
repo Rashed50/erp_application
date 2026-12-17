@@ -178,9 +178,10 @@ export const sharedSheetStyles = `
     .footer-text {
         position: absolute; left: 24.93pt; top: 11.83pt; width: 558.09pt;
         display: flex; align-items: center; padding: 0 12pt;
-        font-family: 'BankGothicBT-Medium', 'BankGothicBT', 'Bank Gothic', 'URW Gothic',
+        font-family: 'Microgramma Extended', 'Microgramma Extd', 'MicrogrammaExtd', 'Microgramma',
+            'BankGothicBT-Medium', 'BankGothicBT', 'Bank Gothic', 'URW Gothic',
             'Liberation Sans', sans-serif;
-        font-size: 14pt; font-weight: 600; letter-spacing: 0.4pt;
+        font-size: 14pt; font-weight: 700; letter-spacing: 0.4pt;
         color: ${BLUE}; text-transform: uppercase; white-space: nowrap;
     }
     .footer-text .footer-email { flex: 1 1 0; text-align: left; }
