@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { nextTick } from 'vue'
 import Swal from 'sweetalert2'
 import { toast } from 'vue3-toastify'
 import { t } from '@/i18n'
@@ -23,7 +24,16 @@ export function useApproval(baseUrl, onApproved) {
             const resp = await axios.post(`${baseUrl}/${item.id}/approve`)
             if (resp.data.success) {
                 toast.success(resp.data.message)
-                onApproved()
+
+                // The list shows a single loading row while refetching, which
+                // collapses the table height and makes the browser jump to the
+                // top. Restore the scroll position once the rows are back.
+                const savedScrollY = window.scrollY
+                await onApproved?.()
+                await nextTick()
+                if (window.scrollY !== savedScrollY) {
+                    window.scrollTo({ top: savedScrollY, left: 0, behavior: 'instant' })
+                }
             }
         } catch (e) {
             // Already approved (422) or missing the approve permission (403).
