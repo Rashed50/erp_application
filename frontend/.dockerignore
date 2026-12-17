@@ -6,3 +6,6 @@ dist-output
 *.log
 Dockerfile
 docker-compose.yml
+public/build
+public/build.zip
+public/*.tar
