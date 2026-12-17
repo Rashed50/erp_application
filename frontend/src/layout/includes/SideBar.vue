@@ -697,8 +697,18 @@ const isAccountReportActive = (report) => {
     return hasOwnLink ? current === report : report === 'cash_transactions'
 }
 
-// drawer state
-const drawer = ref(null)
+// drawer state — remember the user's choice across refreshes/navigation;
+// default open on desktop and closed on mobile widths.
+const SIDEBAR_STORAGE_KEY = 'sidebar_open'
+const hiddenRoutes = ['admin_prescription', 'admin_profile']
+const storedSidebarState = localStorage.getItem(SIDEBAR_STORAGE_KEY)
+const drawer = ref(
+    storedSidebarState !== null
+        ? storedSidebarState === 'true'
+        : window.matchMedia('(min-width: 1280px)').matches
+)
+const drawerBeforeHiddenRoute = ref(null)
+const isHiddenRoute = computed(() => hiddenRoutes.includes(route.name))
 const { static_image_path } = usePaths();
 
 const auth = useAuthStore()
@@ -722,14 +732,23 @@ const logoutAccount = async () => {
     }
 }
 
+watch(drawer, (open) => {
+    if (!isHiddenRoute.value && open !== null) {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(!!open))
+    }
+})
+
 watch(
     () => route.name,
     (newRoute) => {
-        const hiddenRoutes = ['admin_prescription', 'admin_profile'];
         if (hiddenRoutes.includes(newRoute)) {
-            drawer.value = false;
-        } else {
-            drawer.value = true;
+            if (drawerBeforeHiddenRoute.value === null) {
+                drawerBeforeHiddenRoute.value = drawer.value
+            }
+            drawer.value = false
+        } else if (drawerBeforeHiddenRoute.value !== null) {
+            drawer.value = drawerBeforeHiddenRoute.value
+            drawerBeforeHiddenRoute.value = null
         }
     },
     { immediate: true }
