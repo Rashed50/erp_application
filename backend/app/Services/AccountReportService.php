@@ -1003,7 +1003,7 @@ class AccountReportService
      * @param  array<int, int>  $supplierIds
      * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
      */
-    public function purchaseRegister(array $supplierIds, ?string $fromDate, ?string $toDate): array
+    public function purchaseRegister(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null): array
     {
         $rows = Purchase::query()
             ->approved()
@@ -1011,6 +1011,7 @@ class AccountReportService
             ->withLineTotals()
             ->withSum(['payments as paid_amount' => fn ($query) => $query->approved()], 'bill_amount')
             ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
+            ->when($workOrderId, fn ($query) => $query->where('work_order_id', $workOrderId))
             ->when($fromDate, fn ($query) => $query->whereDate('purchase_date', '>=', $fromDate))
             ->when($toDate, fn ($query) => $query->whereDate('purchase_date', '<=', $toDate))
             ->orderBy('purchase_date')
@@ -1051,13 +1052,16 @@ class AccountReportService
      * @param  array<int, int>  $supplierIds
      * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
      */
-    public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate): array
+    public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null, ?int $productId = null, bool $customOnly = false): array
     {
         $rows = PurchaseItem::query()
-            ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name'])
+            ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name,short_name'])
+            ->when($productId, fn ($query) => $query->where('product_id', $productId))
+            ->when($customOnly && ! $productId, fn ($query) => $query->whereNull('product_id'))
             ->whereHas('purchase', fn ($query) => $query
                 ->approved()
                 ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
+                ->when($workOrderId, fn ($query) => $query->where('work_order_id', $workOrderId))
                 ->when($fromDate, fn ($query) => $query->whereDate('purchase_date', '>=', $fromDate))
                 ->when($toDate, fn ($query) => $query->whereDate('purchase_date', '<=', $toDate)))
             ->get()
@@ -1075,7 +1079,7 @@ class AccountReportService
                 'item_name' => $item->item_name,
                 'description' => $item->description,
                 'qty' => (float) $item->qty,
-                'unit_name' => $item->unit?->name,
+                'unit_name' => $item->unit?->short_name ?? $item->unit?->name,
                 'unit_price' => (float) $item->unit_price,
                 'discount' => (float) $item->discount,
                 'vat' => (float) $item->vat,

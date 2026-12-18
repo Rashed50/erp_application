@@ -71,7 +71,8 @@
                             item-value="id" multiple chips closable-chips density="compact" variant="outlined"
                             hide-details :placeholder="$t('All Accounts')" />
                     </div>
-                    <div class="col-md-4" v-if="has('suppliers')">
+                    <div class="w-100" v-if="has('suppliers') && has('workOrder')"></div>
+                    <div :class="has('product') ? 'col-md-3' : 'col-md-4'" v-if="has('suppliers')">
                         <label>{{ $t('Suppliers:') }}</label>
                         <v-autocomplete v-model="filters.supplier_ids" :items="suppliers" item-title="name"
                             item-value="id" multiple chips closable-chips density="compact" variant="outlined"
@@ -92,12 +93,23 @@
                             </option>
                         </select>
                     </div>
-                    <div class="col-md-3" v-if="has('workOrder')">
+                    <div :class="has('product') ? 'col-md-3' : (has('suppliers') ? 'col-md-4' : 'col-md-3')" v-if="has('workOrder')">
                         <label>{{ $t('Work Order:') }}</label>
                         <select class="form-select" v-model="filters.work_order_id">
-                            <option value="">{{ $t('Select a work order') }}</option>
+                            <option value="">
+                                {{ $t((report.required || []).includes('work_order_id') ? 'Select a work order' : 'All Work Orders') }}
+                            </option>
                             <option v-for="workOrder in workOrders" :key="workOrder.id" :value="workOrder.id">
                                 {{ workOrder.work_order_no }} - {{ workOrder.work_title }}
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-3" v-if="has('product')">
+                        <label>{{ $t('Product:') }}</label>
+                        <select class="form-select" v-model="filters.product_id">
+                            <option value="">{{ $t('All Products') }}</option>
+                            <option v-for="product in products" :key="product.id" :value="product.id">
+                                {{ product.name }}
                             </option>
                         </select>
                     </div>
@@ -464,7 +476,7 @@ const reports = {
     purchase_register: {
         title: 'Purchase Report (Invoice Wise)',
         endpoint: `${BASE}/purchases`,
-        filters: ['suppliers', 'fromDate', 'toDate'],
+        filters: ['suppliers', 'workOrder', 'fromDate', 'toDate'],
         columns: () => [
             column('purchase_date', 'Purchase Date'),
             column('invoice_number', 'Invoice No'),
@@ -482,7 +494,7 @@ const reports = {
     purchase_items: {
         title: 'Purchase Report (Product Details)',
         endpoint: `${BASE}/purchase-items`,
-        filters: ['suppliers', 'fromDate', 'toDate'],
+        filters: ['suppliers', 'workOrder', 'product', 'fromDate', 'toDate'],
         columns: () => [
             column('purchase_date', 'Purchase Date'),
             column('invoice_number', 'Invoice No'),
@@ -680,6 +692,7 @@ const filters = reactive({
     customer_ids: [],
     customer_id: '',
     work_order_id: '',
+    product_id: '',
     statement_balance: '',
     opening_stock: '',
     closing_stock: '',
@@ -700,6 +713,7 @@ const note = computed(() => (data.value && report.value.note ? report.value.note
 const { items: accounts, fetchData: loadAccounts } = useFetch('/api/ledger-accounts/options')
 const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options')
 const { items: customers, fetchData: loadCustomers } = useFetch('/api/customers/options')
+const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const workOrders = ref([])
 const loadWorkOrders = async () => {
@@ -734,6 +748,7 @@ const params = () => {
     if (current.filters.includes('account') && filters.account_id) result.account_id = filters.account_id
     if (current.filters.includes('customer') && filters.customer_id) result.customer_id = filters.customer_id
     if (current.filters.includes('workOrder') && filters.work_order_id) result.work_order_id = filters.work_order_id
+    if (current.filters.includes('product') && filters.product_id) result.product_id = filters.product_id
     if (current.filters.includes('period')) result.period = filters.period
     if (current.filters.includes('accountType') && filters.account_type_id) result.account_type_id = filters.account_type_id
     if (current.filters.includes('workOrderStatus') && filters.status) result.status = filters.status
@@ -823,6 +838,7 @@ onMounted(() => {
     loadAccounts()
     loadSuppliers()
     loadCustomers()
+    loadProducts()
     loadWorkOrders()
     run()
 })

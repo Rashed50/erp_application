@@ -37,7 +37,21 @@
                     </div>
 
                     <!-- Data Table START -->
-                    <v-table class="custom-bordered">
+                    <v-table class="custom-bordered purchases-table">
+                        <colgroup>
+                            <col style="width: 3%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 14%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 5%;" />
+                            <col style="width: 9%;" />
+                            <col style="width: 9%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 12%;" />
+                            <col style="width: 9%;" />
+                            <col style="width: 7%;" />
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th class="text-left">#</th>
@@ -263,3 +277,30 @@ onMounted(() => {
 })
 
 </script>
+
+<style scoped>
+.purchases-table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 12px;
+}
+
+.purchases-table :deep(th),
+.purchases-table :deep(td) {
+    padding: 6px 6px !important;
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    vertical-align: middle;
+}
+
+.purchases-table :deep(th) {
+    line-height: 1.25;
+}
+
+.purchases-table :deep(td .text-nowrap),
+.purchases-table :deep(td small) {
+    white-space: normal !important;
+}
+</style>

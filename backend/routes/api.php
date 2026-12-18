@@ -242,7 +242,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Same permission as the index it replaces in the product dropdowns.
     Route::get('/products/options', [ProductController::class, 'options'])
         ->name('products.options')
-        ->middleware('permission:products.view');
+        ->middleware('permission:products.view|account-reports.view');
 
     Route::apiResource('products', ProductController::class)
         ->middlewareFor(['index', 'show'], 'permission:products.view')
