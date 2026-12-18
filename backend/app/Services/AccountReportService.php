@@ -1052,11 +1052,12 @@ class AccountReportService
      * @param  array<int, int>  $supplierIds
      * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
      */
-    public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null, ?int $productId = null): array
+    public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null, ?int $productId = null, bool $customOnly = false): array
     {
         $rows = PurchaseItem::query()
             ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name,short_name'])
             ->when($productId, fn ($query) => $query->where('product_id', $productId))
+            ->when($customOnly && ! $productId, fn ($query) => $query->whereNull('product_id'))
             ->whereHas('purchase', fn ($query) => $query
                 ->approved()
                 ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))

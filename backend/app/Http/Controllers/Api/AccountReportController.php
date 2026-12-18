@@ -339,6 +339,7 @@ class AccountReportController extends Controller
             ...$this->supplierRangeRules(),
             'work_order_id' => ['nullable', 'integer', Rule::exists('work_orders', 'id')],
             'product_id' => ['nullable', 'integer', Rule::exists('products', 'id')],
+            'custom_only' => ['nullable', 'boolean'],
         ]);
 
         [$fromDate, $toDate] = $this->dateRange($request);
@@ -349,6 +350,7 @@ class AccountReportController extends Controller
             $toDate,
             $request->filled('work_order_id') ? $request->integer('work_order_id') : null,
             $request->filled('product_id') ? $request->integer('product_id') : null,
+            $request->boolean('custom_only'),
         ));
     }
 

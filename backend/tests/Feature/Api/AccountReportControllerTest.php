@@ -758,6 +758,29 @@ describe('purchase and sales reports', function () {
             ->assertStatus(422)
             ->assertJsonStructure(['data' => ['product_id']]);
     });
+
+    it('filters the purchase item details to custom items', function () {
+        $product = Product::factory()->create(['name' => 'Cement']);
+        Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['product_id' => $product->id, 'item_name' => 'Cement', 'qty' => 1, 'unit_price' => 1000, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-01']);
+        $custom = Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['product_id' => null, 'item_name' => 'Custom Labour', 'qty' => 2, 'unit_price' => 500, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-02']);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchase-items?custom_only=1&from_date=2026-06-01&to_date=2026-06-30')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.invoice_number', $custom->invoice_number)
+            ->assertJsonPath('data.rows.0.item_name', 'Custom Labour')
+            ->assertJsonPath('data.totals.total_amount', 1000);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchase-items?custom_only=not-a-boolean')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['custom_only']]);
+    });
 });
 
 describe('bank reconciliation', function () {
