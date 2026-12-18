@@ -111,8 +111,7 @@
                         <table class="table table-bordered align-middle">
                             <thead>
                                 <tr>
-                                    <!-- <th style="width: 180px;" >{{ $t('Product') }}</th> -->
-                                    <th  >{{ $t('Item Name') }}</th>
+                                    <th>{{ $t('Product Name') }}</th>
                                     <th style="width: 100px;">{{ $t('Qty') }}</th>
                                     <th style="width: 180px;">{{ $t('Unit') }}</th>
                                     <th style="width: 150px;">{{ $t('Unit Price') }}</th>
@@ -123,20 +122,15 @@
                             <tbody>
                                 <template v-for="(item, index) in form.items" :key="index">
                                     <tr>
-                                        <!-- <td>
-                                            <select class="form-control" hidden v-model="item.product_id"
+                                        <td>
+                                            <select class="form-select" v-model="item.product_id"
                                                 @change="onProductChange(item)">
-                                                <option value="">{{ $t('Custom item') }}</option>
+                                                <option :value="SELECT_PRODUCT" disabled>{{ $t('Select Product') }}</option>
+                                                <option value="">{{ $t('Custom Item') }}</option>
                                                 <option v-for="product in products" :key="product.id" :value="product.id">
                                                     {{ product.code }} - {{ product.name }}
                                                 </option>
                                             </select>
-                                        </td> -->
-                                        <td>
-                                            <input type="text" class="form-select" v-model="item.item_name" required />
-                                            <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
-                                                {{ errors[`items.${index}.item_name`] }}
-                                            </div>
                                         </td>
                                         <td>
                                             <input type="number" min="0.01" step="0.01" class="form-control"
@@ -174,7 +168,16 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td></td>
+                                        <td>
+                                            <template v-if="item.product_id === ''">
+                                                <input type="text" class="form-control form-control-sm"
+                                                    :id="`item-name-${index}`" :aria-label="$t('Item Name:')"
+                                                    v-model="item.item_name" required />
+                                                <div v-if="errors[`items.${index}.item_name`]" class="error-msg">
+                                                    {{ errors[`items.${index}.item_name`] }}
+                                                </div>
+                                            </template>
+                                        </td>
                                         <td colspan="4">
                                             <div class="d-flex align-items-center gap-2">
                                                 <label class="mb-0 small text-nowrap"
@@ -385,8 +388,10 @@ const signatureByOptions = [
 
 
 
+const SELECT_PRODUCT = '__select_product__';
+
 const emptyItem = () => ({
-    product_id: '',
+    product_id: SELECT_PRODUCT,
     item_name: '',
     description: '',
     qty: 1,
@@ -464,8 +469,12 @@ const clearTerms = () => {
 };
 
 const onProductChange = (item) => {
-    const product = products.value.find((p) => p.id === item.product_id);
-    if (product) item.item_name = product.name;
+    const product = products.value.find((p) => String(p.id) === String(item.product_id));
+    if (product) {
+        item.item_name = product.name;
+    } else {
+        item.item_name = '';
+    }
 };
 
 const onFileChange = (event) => {
@@ -580,6 +589,11 @@ const handleSubmit = async () => {
     if (isSubmitting.value) return;
 
     errors.value = {};
+
+    if (form.items.some((item) => item.product_id === SELECT_PRODUCT)) {
+        errors.value = { items: t('Please select a product for every item.') };
+        return;
+    }
 
     if (totals.value.discountAmount > totals.value.totalAmount) {
         errors.value = { discount_amount: t('The discount cannot be greater than the total amount.') };

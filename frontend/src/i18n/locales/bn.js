@@ -524,6 +524,7 @@ export default {
         'Unit Price': 'একক মূল্য',
         'Line Total': 'লাইন মোট',
         'Custom item': 'কাস্টম আইটেম',
+        'Custom Item': 'কাস্টম আইটেম',
         '+ Add Item': '+ আইটেম যোগ করুন',
         'Net Total': 'নিট মোট',
         'Paid Amount': 'পরিশোধিত পরিমাণ',

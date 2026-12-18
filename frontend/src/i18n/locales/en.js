@@ -245,5 +245,6 @@ export default {
         'Please select a product for every item.': 'Please select a product for every item.',
         'Discount (%)': 'Discount (%)',
         'VAT (%)': 'VAT (%)',
+        'Custom Item': 'Custom Item',
     },
 }

@@ -33,7 +33,7 @@
                             <td>
                                 <select class="form-select" v-model="item.product_id" @change="onProductChange(item)">
                                     <option :value="SELECT_PRODUCT" disabled>{{ $t('Select Product') }}</option>
-                                    <option value="">{{ $t('Custom item') }}</option>
+                                    <option value="">{{ $t('Custom Item') }}</option>
                                     <option v-for="product in products" :key="product.id" :value="product.id">
                                         {{ product.code }} - {{ product.name }}
                                     </option>
@@ -91,7 +91,7 @@
                     <tr v-for="(item, index) in items" :key="index">
                         <td>
                             <select class="form-control" v-model="item.product_id" @change="onProductChange(item)">
-                                <option value="">{{ $t('Custom item') }}</option>
+                                <option value="">{{ $t('Custom Item') }}</option>
                                 <option v-for="product in products" :key="product.id" :value="product.id">
                                     {{ product.code }} - {{ product.name }}
                                 </option>
