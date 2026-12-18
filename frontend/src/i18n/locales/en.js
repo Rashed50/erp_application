@@ -239,5 +239,11 @@ export default {
         'Sale': 'Sale',
         'Print': 'Print',
         'Quotation T&C': 'Quotation T&C',
+        'Product Name': 'Product Name',
+        'Item Name:': 'Item Name:',
+        'Select Product': 'Select Product',
+        'Please select a product for every item.': 'Please select a product for every item.',
+        'Discount (%)': 'Discount (%)',
+        'VAT (%)': 'VAT (%)',
     },
 }

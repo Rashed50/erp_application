@@ -84,16 +84,17 @@
                                         <textarea id="notes" class="form-control" rows="2" v-model="form.notes"></textarea>
                                     </div>
                                 </div>
-
-                                <div class="col-md-6">
-                                    <AttachmentInput v-model="form.attachment" :error="errors.attachment" />
-                                </div>
                             </div>
 
                             <hr>
 
                             <InvoiceLineItems v-model:items="form.items" v-model:overall-discount="form.overall_discount"
-                                v-model:overall-vat="form.overall_vat" :products="products" :errors="errors" />
+                                v-model:overall-vat="form.overall_vat" :products="products" :errors="errors"
+                                product-name-layout>
+                                <template #bottom-left>
+                                    <AttachmentInput v-model="form.attachment" :error="errors.attachment" />
+                                </template>
+                            </InvoiceLineItems>
 
                             <div class="row">
                                 <div class="col-md-12">
@@ -115,11 +116,12 @@
 import Breadcrumb from '@/components/common/Breadcrumb.vue';
 import AttachmentInput from '@/components/common/AttachmentInput.vue';
 import EmployeeSelect from '@/components/common/EmployeeSelect.vue';
-import InvoiceLineItems, { emptyInvoiceItem } from '@/components/common/InvoiceLineItems.vue';
+import InvoiceLineItems, { emptyInvoiceItem, SELECT_PRODUCT } from '@/components/common/InvoiceLineItems.vue';
 import WorkOrderOptionSelect from '@/components/common/WorkOrderOptionSelect.vue';
 import { useFetch } from '@/composables/useFetch';
 import { useStoreForm } from '@/composables/useStoreForm';
 import { setToast } from "@/helpers/toast";
+import { t } from '@/i18n';
 import { useRouter } from 'vue-router';
 
 const router = useRouter();
@@ -137,7 +139,7 @@ const { form, errors, isSubmitting, submit } = useStoreForm({
     purchased_by_id: '',
     overall_discount: 0,
     overall_vat: 0,
-    items: [emptyInvoiceItem()],
+    items: [{ ...emptyInvoiceItem(), product_id: SELECT_PRODUCT }],
 })
 
 const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/options', { approved: 1 })
@@ -146,6 +148,11 @@ const { items: suppliers, fetchData: loadSuppliers } = useFetch('/api/suppliers/
 const { items: products, fetchData: loadProducts } = useFetch('/api/products/options', { active_status: 1 })
 
 const handleSubmit = async () => {
+    if (form.items.some((item) => item.product_id === SELECT_PRODUCT)) {
+        errors.items = t('Please select a product for every item.')
+        return
+    }
+
     const resp = await submit('/api/purchases', 'post')
 
     if (resp && resp.success) {

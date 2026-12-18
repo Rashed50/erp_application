@@ -514,6 +514,12 @@ export default {
         'Subtotal':'সাব মোট',
          
         'Item Name': 'আইটেমের নাম',
+        'Product Name': 'পণ্যের নাম',
+        'Item Name:': 'আইটেমের নাম:',
+        'Select Product': 'পণ্য নির্বাচন করুন',
+        'Please select a product for every item.': 'প্রতিটি আইটেমের জন্য একটি পণ্য নির্বাচন করুন।',
+        'Discount (%)': 'ছাড় (%)',
+        'VAT (%)': 'ভ্যাট (%)',
         'Qty': 'পরিমাণ',
         'Unit Price': 'একক মূল্য',
         'Line Total': 'লাইন মোট',
