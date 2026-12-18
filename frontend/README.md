@@ -82,3 +82,11 @@ or a root directory build.zip
 docker build --target export-stage --output type=tar,dest=./build.zip .
 
 ```
+
+
+## Arch Linux
+Output outside `public/` so Vite does not copy the archive into the next build.
+```
+docker buildx build --target export-stage --output type=tar,dest=./dist-output/build.tar .
+```
+`dist-output/` is ignored by Docker and Git.

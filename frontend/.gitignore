@@ -44,3 +44,9 @@ __screenshots__/
 
 test-results/
 playwright-report/
+
+# Build archives
+/dist-output/
+/public/build/
+/public/build.zip
+/public/*.tar
