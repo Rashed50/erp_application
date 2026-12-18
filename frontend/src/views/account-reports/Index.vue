@@ -485,7 +485,7 @@ const reports = {
     purchase_items: {
         title: 'Purchase Report (Product Details)',
         endpoint: `${BASE}/purchase-items`,
-        filters: ['suppliers', 'fromDate', 'toDate'],
+        filters: ['suppliers', 'workOrder', 'fromDate', 'toDate'],
         columns: () => [
             column('purchase_date', 'Purchase Date'),
             column('invoice_number', 'Invoice No'),

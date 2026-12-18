@@ -709,6 +709,30 @@ describe('purchase and sales reports', function () {
             ->assertStatus(422)
             ->assertJsonStructure(['data' => ['supplier_ids.0']]);
     });
+
+    it('filters the purchase item details by work order', function () {
+        $firstWorkOrder = WorkOrder::factory()->create();
+        $secondWorkOrder = WorkOrder::factory()->create();
+        $matching = Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['item_name' => 'Cement', 'qty' => 2, 'unit_price' => 500, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-01', 'work_order_id' => $firstWorkOrder->id]);
+        Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['item_name' => 'Rod', 'qty' => 1, 'unit_price' => 1000, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-02', 'work_order_id' => $secondWorkOrder->id]);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/purchase-items?work_order_id={$firstWorkOrder->id}&from_date=2026-06-01&to_date=2026-06-30")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.invoice_number', $matching->invoice_number)
+            ->assertJsonPath('data.rows.0.item_name', 'Cement')
+            ->assertJsonPath('data.totals.total_amount', 1000);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchase-items?work_order_id=999999')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['work_order_id']]);
+    });
 });
 
 describe('bank reconciliation', function () {
