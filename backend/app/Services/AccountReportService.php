@@ -1055,7 +1055,7 @@ class AccountReportService
     public function purchaseItemDetails(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null): array
     {
         $rows = PurchaseItem::query()
-            ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name'])
+            ->with(['purchase:id,supplier_id,invoice_number,purchase_date', 'purchase.supplier:id,name', 'product:id,name', 'unit:id,name,short_name'])
             ->whereHas('purchase', fn ($query) => $query
                 ->approved()
                 ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
@@ -1077,7 +1077,7 @@ class AccountReportService
                 'item_name' => $item->item_name,
                 'description' => $item->description,
                 'qty' => (float) $item->qty,
-                'unit_name' => $item->unit?->name,
+                'unit_name' => $item->unit?->short_name ?? $item->unit?->name,
                 'unit_price' => (float) $item->unit_price,
                 'discount' => (float) $item->discount,
                 'vat' => (float) $item->vat,
