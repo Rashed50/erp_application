@@ -1003,7 +1003,7 @@ class AccountReportService
      * @param  array<int, int>  $supplierIds
      * @return array{from_date: ?string, to_date: ?string, rows: array<int, array<string, mixed>>, totals: array<string, float>}
      */
-    public function purchaseRegister(array $supplierIds, ?string $fromDate, ?string $toDate): array
+    public function purchaseRegister(array $supplierIds, ?string $fromDate, ?string $toDate, ?int $workOrderId = null): array
     {
         $rows = Purchase::query()
             ->approved()
@@ -1011,6 +1011,7 @@ class AccountReportService
             ->withLineTotals()
             ->withSum(['payments as paid_amount' => fn ($query) => $query->approved()], 'bill_amount')
             ->when($supplierIds, fn ($query) => $query->whereIn('supplier_id', $supplierIds))
+            ->when($workOrderId, fn ($query) => $query->where('work_order_id', $workOrderId))
             ->when($fromDate, fn ($query) => $query->whereDate('purchase_date', '>=', $fromDate))
             ->when($toDate, fn ($query) => $query->whereDate('purchase_date', '<=', $toDate))
             ->orderBy('purchase_date')

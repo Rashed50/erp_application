@@ -318,11 +318,18 @@ class AccountReportController extends Controller
 
     public function purchaseRegister(Request $request): JsonResponse
     {
-        $request->validate($this->supplierRangeRules());
+        $request->validate([
+            ...$this->supplierRangeRules(),
+            'work_order_id' => ['nullable', 'integer', Rule::exists('work_orders', 'id')],
+        ]);
+
+        [$fromDate, $toDate] = $this->dateRange($request);
 
         return ApiResponse::success($this->reportService->purchaseRegister(
             $this->ids($request, 'supplier_ids'),
-            ...$this->dateRange($request),
+            $fromDate,
+            $toDate,
+            $request->filled('work_order_id') ? $request->integer('work_order_id') : null,
         ));
     }
 

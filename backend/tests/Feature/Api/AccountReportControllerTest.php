@@ -659,6 +659,32 @@ describe('purchase and sales reports', function () {
             ->assertJsonPath('data.totals.due_amount', 1100);
     });
 
+    it('filters the purchase register by work order', function () {
+        $firstWorkOrder = WorkOrder::factory()->create();
+        $secondWorkOrder = WorkOrder::factory()->create();
+        $matching = Purchase::factory()->withTotal(1000)->create([
+            'purchase_date' => '2026-06-01',
+            'work_order_id' => $firstWorkOrder->id,
+        ]);
+        Purchase::factory()->withTotal(500)->create([
+            'purchase_date' => '2026-06-05',
+            'work_order_id' => $secondWorkOrder->id,
+        ]);
+        Purchase::factory()->withTotal(300)->create(['purchase_date' => '2026-06-06']);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/purchases?work_order_id={$firstWorkOrder->id}&from_date=2026-06-01&to_date=2026-06-30")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.invoice_number', $matching->invoice_number)
+            ->assertJsonPath('data.totals.net_total', 1000);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchases?work_order_id=999999')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['work_order_id']]);
+    });
+
     it("lists the line items of the chosen suppliers' approved purchases", function () {
         $supplier = Supplier::factory()->create();
         $purchase = Purchase::factory()->for($supplier)

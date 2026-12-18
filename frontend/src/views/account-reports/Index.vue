@@ -71,6 +71,7 @@
                             item-value="id" multiple chips closable-chips density="compact" variant="outlined"
                             hide-details :placeholder="$t('All Accounts')" />
                     </div>
+                    <div class="w-100" v-if="has('suppliers') && has('workOrder')"></div>
                     <div class="col-md-4" v-if="has('suppliers')">
                         <label>{{ $t('Suppliers:') }}</label>
                         <v-autocomplete v-model="filters.supplier_ids" :items="suppliers" item-title="name"
@@ -92,10 +93,12 @@
                             </option>
                         </select>
                     </div>
-                    <div class="col-md-3" v-if="has('workOrder')">
+                    <div :class="has('suppliers') ? 'col-md-4' : 'col-md-3'" v-if="has('workOrder')">
                         <label>{{ $t('Work Order:') }}</label>
                         <select class="form-select" v-model="filters.work_order_id">
-                            <option value="">{{ $t('Select a work order') }}</option>
+                            <option value="">
+                                {{ $t((report.required || []).includes('work_order_id') ? 'Select a work order' : 'All Work Orders') }}
+                            </option>
                             <option v-for="workOrder in workOrders" :key="workOrder.id" :value="workOrder.id">
                                 {{ workOrder.work_order_no }} - {{ workOrder.work_title }}
                             </option>
@@ -464,7 +467,7 @@ const reports = {
     purchase_register: {
         title: 'Purchase Report (Invoice Wise)',
         endpoint: `${BASE}/purchases`,
-        filters: ['suppliers', 'fromDate', 'toDate'],
+        filters: ['suppliers', 'workOrder', 'fromDate', 'toDate'],
         columns: () => [
             column('purchase_date', 'Purchase Date'),
             column('invoice_number', 'Invoice No'),
