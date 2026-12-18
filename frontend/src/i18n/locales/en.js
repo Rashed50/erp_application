@@ -248,5 +248,6 @@ export default {
         'Custom Item': 'Custom Item',
         'Product:': 'Product:',
         'All Products': 'All Products',
+        'Custom Items': 'Custom Items',
     },
 }

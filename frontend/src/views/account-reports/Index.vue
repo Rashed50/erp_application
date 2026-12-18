@@ -108,6 +108,7 @@
                         <label>{{ $t('Product:') }}</label>
                         <select class="form-select" v-model="filters.product_id">
                             <option value="">{{ $t('All Products') }}</option>
+                            <option value="custom">{{ $t('Custom Items') }}</option>
                             <option v-for="product in products" :key="product.id" :value="product.id">
                                 {{ product.name }}
                             </option>
@@ -748,7 +749,10 @@ const params = () => {
     if (current.filters.includes('account') && filters.account_id) result.account_id = filters.account_id
     if (current.filters.includes('customer') && filters.customer_id) result.customer_id = filters.customer_id
     if (current.filters.includes('workOrder') && filters.work_order_id) result.work_order_id = filters.work_order_id
-    if (current.filters.includes('product') && filters.product_id) result.product_id = filters.product_id
+    if (current.filters.includes('product')) {
+        if (filters.product_id === 'custom') result.custom_only = 1
+        else if (filters.product_id) result.product_id = filters.product_id
+    }
     if (current.filters.includes('period')) result.period = filters.period
     if (current.filters.includes('accountType') && filters.account_type_id) result.account_type_id = filters.account_type_id
     if (current.filters.includes('workOrderStatus') && filters.status) result.status = filters.status
