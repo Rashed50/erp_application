@@ -246,5 +246,7 @@ export default {
         'Discount (%)': 'Discount (%)',
         'VAT (%)': 'VAT (%)',
         'Custom Item': 'Custom Item',
+        'Product:': 'Product:',
+        'All Products': 'All Products',
     },
 }

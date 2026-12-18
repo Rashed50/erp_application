@@ -525,6 +525,8 @@ export default {
         'Line Total': 'লাইন মোট',
         'Custom item': 'কাস্টম আইটেম',
         'Custom Item': 'কাস্টম আইটেম',
+        'Product:': 'পণ্য:',
+        'All Products': 'সকল পণ্য',
         '+ Add Item': '+ আইটেম যোগ করুন',
         'Net Total': 'নিট মোট',
         'Paid Amount': 'পরিশোধিত পরিমাণ',

@@ -6,6 +6,7 @@ use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\CustomerTransaction;
 use App\Models\IncomeExpenseTransaction;
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Sale;
@@ -732,6 +733,30 @@ describe('purchase and sales reports', function () {
             ->getJson('/api/accounting/reports/purchase-items?work_order_id=999999')
             ->assertStatus(422)
             ->assertJsonStructure(['data' => ['work_order_id']]);
+    });
+
+    it('filters the purchase item details by product', function () {
+        $product = Product::factory()->create(['name' => 'Cement']);
+        $otherProduct = Product::factory()->create(['name' => 'Rod']);
+        $matching = Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['product_id' => $product->id, 'item_name' => 'Cement', 'qty' => 2, 'unit_price' => 500, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-01']);
+        Purchase::factory()
+            ->has(PurchaseItem::factory()->state(['product_id' => $otherProduct->id, 'item_name' => 'Rod', 'qty' => 1, 'unit_price' => 1000, 'discount' => 0, 'vat' => 0]), 'items')
+            ->create(['purchase_date' => '2026-06-02']);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson("/api/accounting/reports/purchase-items?product_id={$product->id}&from_date=2026-06-01&to_date=2026-06-30")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.rows')
+            ->assertJsonPath('data.rows.0.invoice_number', $matching->invoice_number)
+            ->assertJsonPath('data.rows.0.item_name', 'Cement')
+            ->assertJsonPath('data.totals.total_amount', 1000);
+
+        $this->actingAs($this->actor, 'sanctum')
+            ->getJson('/api/accounting/reports/purchase-items?product_id=999999')
+            ->assertStatus(422)
+            ->assertJsonStructure(['data' => ['product_id']]);
     });
 });
 
