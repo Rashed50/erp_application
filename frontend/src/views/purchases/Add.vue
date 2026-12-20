@@ -26,8 +26,9 @@
                                     <div class="form-group mb-3">
                                         <label for="purchase_type">{{ $t('Purchase Type:') }}</label>
                                         <select id="purchase_type" class="form-control" v-model="form.purchase_type" required>
-                                            <option value="product">{{ $t('Product') }}</option>
-                                            <option value="service">{{ $t('Service') }}</option>
+                                            <option value="asset_item">{{ $t('asset_item') }}</option>
+                                            <option value="non_asset_item">{{ $t('non_asset_item') }}</option>
+                                            <option value="service">{{ $t('service') }}</option>
                                         </select>
                                         <div v-if="errors.purchase_type" class="error-msg">{{ errors.purchase_type }}</div>
                                     </div>
@@ -127,7 +128,7 @@ const router = useRouter();
 
 const { form, errors, isSubmitting, submit } = useStoreForm({
     supplier_id: '',
-    purchase_type: 'product',
+    purchase_type: 'asset_item',
     invoice_number: '',
     issue_date: new Date().toISOString().slice(0, 10),
     purchase_date: new Date().toISOString().slice(0, 10),

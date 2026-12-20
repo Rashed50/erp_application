@@ -218,7 +218,7 @@ class DemoDataSeeder extends Seeder
         foreach ($purchases as $index => [$supplierIndex, $productIndex, $qty, $unitPrice, $paidAmount]) {
             $purchase = $purchaseService->create([
                 'supplier_id' => $suppliers[$supplierIndex]->id,
-                'purchase_type' => 'product',
+                'purchase_type' => 'asset_item',
                 'invoice_number' => 'DEMO-PINV-00'.($index + 1),
                 'description' => 'Demo purchase',
                 'issue_date' => now()->subDays(12 - $index)->toDateString(),

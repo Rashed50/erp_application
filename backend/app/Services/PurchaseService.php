@@ -69,9 +69,9 @@ class PurchaseService
      * here from `items` rather than trusted from the request. It waits for
      * approval: its journal entry and the "Purchase" entry on the supplier's
      * subsidiary ledger are posted by approve(). As on the payroll module's bill form, the debit and credit
-     * accounts can be chosen; the debit defaults to Inventory/Stock for a
-     * product purchase and Purchase for a service one, the credit to
-     * Accounts Payable.
+     * accounts can be chosen; the debit defaults to Inventory/Stock for an
+     * asset item purchase and Purchase (expense) for a non-asset item or
+     * service purchase, the credit to Accounts Payable.
      *
      * @param  array{supplier_id: int, work_order_id?: ?int, purchased_by_id?: ?int, purchase_type: string, invoice_number: string, description?: ?string, issue_date: string, purchase_date: string, notes?: ?string, debit_account_id?: ?int, credit_account_id?: ?int, overall_discount?: ?float, overall_vat?: ?float, attachment?: ?UploadedFile, items: array<int, array{item_name: string, description?: ?string, qty: float, unit_id?: ?int, unit_price: float, discount?: ?float, vat?: ?float}>}  $data
      */
@@ -247,12 +247,13 @@ class PurchaseService
     }
 
     /**
-     * The payroll bill form preselects Inventory/Stock for a product purchase
-     * and the first expense account (Purchase) for a service purchase.
+     * The payroll bill form preselects Inventory/Stock for an asset item
+     * purchase and the first expense account (Purchase) for a non-asset item
+     * or service purchase.
      */
     private function defaultDebitAccountId(string $purchaseType): ?int
     {
-        $accountNumber = $purchaseType === 'product' ? LedgerPostingService::INVENTORY_NUMBER : LedgerPostingService::PURCHASE_NUMBER;
+        $accountNumber = $purchaseType === 'asset_item' ? LedgerPostingService::INVENTORY_NUMBER : LedgerPostingService::PURCHASE_NUMBER;
 
         return $this->ledgerPostingService->predefinedAccount($accountNumber)?->id;
     }

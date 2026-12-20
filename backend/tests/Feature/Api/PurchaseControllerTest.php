@@ -18,7 +18,7 @@ function purchasePayload(int $supplierId, array $overrides = []): array
 {
     return array_merge([
         'supplier_id' => $supplierId,
-        'purchase_type' => 'product',
+        'purchase_type' => 'asset_item',
         'invoice_number' => 'PINV-'.fake()->unique()->numerify('#####'),
         'description' => 'Office supplies',
         'issue_date' => now()->toDateString(),
@@ -417,7 +417,7 @@ describe('chart of account posting', function () {
         $this->payable = ChartOfAccount::query()->where('account_number', '2010')->first();
     });
 
-    it('debits Inventory/Stock for a product purchase and credits Accounts Payable with the net total', function () {
+    it('debits Inventory/Stock for an asset item purchase and credits Accounts Payable with the net total', function () {
         $supplier = Supplier::factory()->create();
 
         $purchaseId = $this->actingAs(adminUser(), 'sanctum')
@@ -432,6 +432,16 @@ describe('chart of account posting', function () {
             ->and((float) $this->payable->fresh()->balance)->toBe(88.0)
             ->and($purchase->journalEntry->source->is($purchase))->toBeTrue()
             ->and($purchase->ledgerTransaction->account_transaction_id)->toBe($purchase->journalEntry->id);
+    });
+
+    it('debits Purchase for a non-asset item purchase instead of Inventory/Stock', function () {
+        $this->actingAs(adminUser(), 'sanctum')
+            ->postJson('/api/purchases', purchasePayload(Supplier::factory()->create()->id, ['purchase_type' => 'non_asset_item']))
+            ->assertStatus(201);
+        approvePending();
+
+        expect((float) $this->purchaseAccount->fresh()->balance)->toBe(88.0)
+            ->and((float) $this->inventory->fresh()->balance)->toBe(0.0);
     });
 
     it('debits Purchase for a service purchase', function () {

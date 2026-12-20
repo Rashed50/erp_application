@@ -419,6 +419,8 @@ export default {
         'Income': 'আয়',
         'product': 'পণ্য',
         'service': 'সেবা',
+        'asset_item': 'অ্যাসেট আইটেম',
+        'non_asset_item': 'নন-অ্যাসেট আইটেম',
         'Product': 'পণ্য',
         'Service': 'সেবা',
 

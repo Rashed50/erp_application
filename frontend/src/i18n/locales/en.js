@@ -141,6 +141,9 @@ export default {
     // Plain phrases used by views. English is also the fallback, but keeping
     // these entries here mirrors the Bangla phrase table.
     phrases: {
+        'asset_item': 'Asset Item',
+        'non_asset_item': 'Non-Asset Item',
+        'service': 'Service',
         'Concern Companies': 'Concern Companies',
         'Add Concern Company': 'Add Concern Company',
         'Edit Concern Company': 'Edit Concern Company',
