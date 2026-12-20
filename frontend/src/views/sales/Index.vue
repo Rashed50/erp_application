@@ -222,7 +222,6 @@ const handlePrintInvoice = async (item) => {
             partyLabel: 'Customer:',
             partyName: sale.customer_name,
             meta: [
-                { label: 'Invoice No:', value: sale.invoice_number },
                 { label: 'Issue Date:', value: sale.issue_date },
                 { label: 'Due Date:', value: sale.due_date },
             ],

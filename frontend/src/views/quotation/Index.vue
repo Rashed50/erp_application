@@ -249,12 +249,19 @@ const handlePrintInvoice = async (item) => {
     }
 };
 
+// Local calendar date (YYYY-MM-DD), not UTC, so the challan date is right
+// around midnight in Bangladesh time.
+const localToday = () => {
+    const now = new Date()
+    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+
 // Shape a quotation like a challan sheet. Nothing is stored: the delivery
 // document is printed from the quotation and references its number.
 const toChallanSheet = (quotation) => ({
     customer_name: quotation.customer_name,
     customer_address: quotation.customer_address,
-    issue_date: new Date().toISOString().slice(0, 10),
+    issue_date: localToday(),
     subject: quotation.description,
     signature_by: quotation.signature_by,
     concern_company_name: quotation.concern_company_name,

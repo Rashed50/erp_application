@@ -512,7 +512,7 @@ const print = async () => {
             { key: 'net_salary', label: t('Net'), align: 'right', format: money },
             { key: 'paid_amount', label: t('Paid'), align: 'right', format: money },
             { key: 'due_amount', label: t('Due'), align: 'right', format: money },
-            { key: 'status', label: t('Status') },
+            { key: 'status', label: t('Status'), format: (value) => t(value) },
             { key: 'created_by_name', label: t('Created By') },
             { key: 'created_at', label: t('Created At'), format: formatDateTime },
         ],
