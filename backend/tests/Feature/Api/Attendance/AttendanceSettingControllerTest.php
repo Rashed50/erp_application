@@ -99,3 +99,36 @@ describe('update', function () {
         ]);
     });
 });
+
+describe('working hours', function () {
+    it('returns the default shift times to any authenticated user', function () {
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/attendance/working-hours')
+            ->assertOk()
+            ->assertJsonPath('data.default_shift_start', '08:00')
+            ->assertJsonPath('data.default_shift_end', '18:00')
+            ->assertJsonPath('data.default_break_minutes', 60);
+    });
+
+    it('reflects updated working settings', function () {
+        $admin = adminUser();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/attendance/settings', [
+                'default_shift_start' => '08:30',
+                'default_shift_end' => '17:30',
+                'default_break_minutes' => 45,
+                'standard_work_hours' => 8.5,
+                'overtime_threshold_hours' => 8.5,
+                'weekend_days' => ['Friday', 'Saturday'],
+            ])
+            ->assertOk();
+
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->getJson('/api/attendance/working-hours')
+            ->assertOk()
+            ->assertJsonPath('data.default_shift_start', '08:30')
+            ->assertJsonPath('data.default_shift_end', '17:30')
+            ->assertJsonPath('data.default_break_minutes', 45);
+    });
+});

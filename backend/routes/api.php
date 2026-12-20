@@ -71,6 +71,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->prefix('attendance')->group(function () {
     Route::get('/get-employees-for-attendance-in', [AttendanceController::class, 'getEmployeesForAttendanceIN']);
     Route::get('/get-employees-for-attendance-out', [AttendanceController::class, 'getEmployeesForAttendanceOUT']);
+    Route::get('/working-hours', [AttendanceSettingController::class, 'workingHours'])->name('attendance.working-hours');
 
     Route::post('/check-in', [AttendanceController::class, 'checkIn'])->middleware('permission:attendance.check_in');
     Route::post('/check-out/preview', [AttendanceController::class, 'previewCheckOut'])->middleware('permission:attendance.check_out');

@@ -237,7 +237,7 @@ describe('store', function () {
 });
 
 describe('store opening balance', function () {
-    it('posts an asset opening balance as a journal entry against Owner equity', function () {
+    it('posts an asset opening balance as a journal entry against Capital', function () {
         $this->seed(ChartOfAccountSeeder::class);
         $actor = adminUser();
 
@@ -250,14 +250,14 @@ describe('store opening balance', function () {
 
         $account = ChartOfAccount::find($response->json('data.id'));
         $entry = AccountTransaction::query()->whereMorphedTo('source', $account)->sole();
-        $equity = ChartOfAccount::where('account_number', '3000')->first();
+        $capital = ChartOfAccount::where('account_number', '3010')->first();
 
         expect($entry->general_particular)->toBe('Initial Ledger account setup')
             ->and((float) $entry->total_amount)->toBe(500.0)
-            ->and($equity->balance)->toBe(500.0);
+            ->and($capital->balance)->toBe(500.0);
     });
 
-    it('posts a liability opening balance as a credit to the account and a debit to Owner equity', function () {
+    it('posts a liability opening balance as a credit to the account and a debit to Capital', function () {
         $this->seed(ChartOfAccountSeeder::class);
         $actor = adminUser();
 
@@ -269,13 +269,13 @@ describe('store opening balance', function () {
         approvePending();
 
         $account = ChartOfAccount::find($response->json('data.id'));
-        $equity = ChartOfAccount::where('account_number', '3000')->first();
+        $capital = ChartOfAccount::where('account_number', '3010')->first();
         $entry = AccountTransaction::query()->whereMorphedTo('source', $account)->with('details')->sole();
 
         expect($entry->details)->toHaveCount(2)
-            ->and((float) $entry->details->firstWhere('chart_of_account_id', $equity->id)->debit)->toBe(20000.0)
+            ->and((float) $entry->details->firstWhere('chart_of_account_id', $capital->id)->debit)->toBe(20000.0)
             ->and((float) $entry->details->firstWhere('chart_of_account_id', $account->id)->credit)->toBe(20000.0)
-            ->and($equity->balance)->toBe(-20000.0);
+            ->and($capital->balance)->toBe(-20000.0);
 
         $reports = app(AccountReportService::class);
         $trialBalance = $reports->trialBalance(today()->toDateString(), today()->toDateString(), 'as_of_date');
@@ -287,7 +287,7 @@ describe('store opening balance', function () {
             ->and($balanceSheet['is_balanced'])->toBeTrue();
     });
 
-    it('posts each account type opening balance on its normal side', function (int $accountTypeId, float $expectedEquityBalance) {
+    it('posts each account type opening balance on its normal side', function (int $accountTypeId, float $expectedCapitalBalance) {
         $this->seed(ChartOfAccountSeeder::class);
         $actor = adminUser();
 
@@ -300,7 +300,7 @@ describe('store opening balance', function () {
         $entry = AccountTransaction::query()->whereMorphedTo('source', ChartOfAccount::find($response->json('data.id')))->with('details')->sole();
 
         expect((float) $entry->details->sum('debit'))->toBe((float) $entry->details->sum('credit'))
-            ->and(ChartOfAccount::where('account_number', '3000')->first()->balance)->toBe($expectedEquityBalance);
+            ->and(ChartOfAccount::where('account_number', '3010')->first()->balance)->toBe($expectedCapitalBalance);
     })->with([
         'asset' => [AccountType::ASSET, 750.0],
         'expense' => [AccountType::EXPENSE, 750.0],
@@ -309,7 +309,7 @@ describe('store opening balance', function () {
         'revenue' => [AccountType::REVENUE, -750.0],
     ]);
 
-    it('skips the opening entry when Owner equity has not been seeded', function () {
+    it('skips the opening entry when Capital has not been seeded', function () {
         $actor = adminUser();
 
         $response = $this->actingAs($actor, 'sanctum')
@@ -496,7 +496,7 @@ describe('destroy', function () {
         expect($entries)->toHaveCount(2)
             ->and($entries->last()->reversal_of_id)->toBe($entries->first()->id)
             ->and($account->balance)->toBe(0.0)
-            ->and(ChartOfAccount::where('account_number', '3000')->first()->balance)->toBe(0.0);
+            ->and(ChartOfAccount::where('account_number', '3010')->first()->balance)->toBe(0.0);
     });
 
     it('rejects deleting an account with journal lines beyond its opening balance', function () {
@@ -532,7 +532,7 @@ describe('seeder', function () {
 
         $cash = ChartOfAccount::where('account_number', '1010')->first();
 
-        expect(ChartOfAccount::count())->toBe(31)
+        expect(ChartOfAccount::count())->toBe(32)
             ->and($cash->parent->account_number)->toBe('1000')
             ->and($cash->sibling_level)->toBe(1)
             ->and($cash->is_transaction)->toBeTrue()

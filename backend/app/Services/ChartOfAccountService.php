@@ -102,8 +102,7 @@ class ChartOfAccountService
 
     /**
      * Create an account. A positive opening balance is posted as a balanced
-     * journal entry against the Owner's Equity group account (see
-     * postOpeningBalance()).
+     * journal entry against Capital (3010) (see postOpeningBalance()).
      *
      * @param  array{name: string, account_number?: ?string, account_type_id?: ?int, parent_id?: ?int, opening_date?: ?string, opening_balance?: ?float, is_transaction?: ?bool, active_status?: ?bool}  $data
      */
@@ -198,38 +197,37 @@ class ChartOfAccountService
 
     /**
      * Post the opening balance on the account's normal side against the
-     * Owner's Equity group account, which serves as opening balance equity:
+     * Capital account (3010), which serves as opening balance equity:
      *
-     * - assets and expenses (normal debit): debit the account, credit equity
-     * - liabilities, equity and revenue (normal credit): debit equity, credit the account
+     * - assets and expenses (normal debit): debit the account, credit Capital
+     * - liabilities, equity and revenue (normal credit): debit Capital, credit the account
      *
-     * Skipped when the Owner's Equity group account has not been seeded, as
-     * the payroll module skips it when the account is missing, or when the
-     * new account is that group account itself.
+     * Skipped when the Capital account has not been seeded, or when the new
+     * account is Capital itself.
      */
     private function postOpeningBalance(ChartOfAccount $account): void
     {
         $amount = (float) $account->opening_balance;
-        $equity = $this->ledgerPostingService->rootAccount(AccountType::OWNER_EQUITY);
+        $capital = $this->ledgerPostingService->predefinedAccount(LedgerPostingService::CAPITAL_NUMBER);
 
-        if ($amount <= 0 || ! $equity || $equity->is($account)) {
+        if ($amount <= 0 || ! $capital || $capital->is($account)) {
             return;
         }
 
         $accountLine = ['account_id' => $account->id];
-        $equityLine = ['account_id' => $equity->id];
+        $capitalLine = ['account_id' => $capital->id];
 
         if (AccountType::find($account->account_type_id)->increasesOnDebit()) {
             $accountLine += ['debit' => $amount, 'particular' => "{$amount} amt dr from {$account->name}"];
-            $equityLine += ['credit' => $amount, 'particular' => "{$amount} amt cr from {$equity->name}"];
+            $capitalLine += ['credit' => $amount, 'particular' => "{$amount} amt cr from {$capital->name}"];
         } else {
             $accountLine += ['credit' => $amount, 'particular' => "{$amount} amt cr from {$account->name}"];
-            $equityLine += ['debit' => $amount, 'particular' => "{$amount} amt dr from {$equity->name}"];
+            $capitalLine += ['debit' => $amount, 'particular' => "{$amount} amt dr from {$capital->name}"];
         }
 
         $this->ledgerPostingService->post($account, [
             'date' => $account->opening_date->toDateString(),
             'general_particular' => 'Initial Ledger account setup',
-        ], [$accountLine, $equityLine]);
+        ], [$accountLine, $capitalLine]);
     }
 }

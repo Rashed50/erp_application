@@ -1,6 +1,7 @@
 import { imagePlaceholder } from '@/helpers/imagePlaceholder'
 import { amountInWords } from '@/helpers/amountInWords'
 import { formatDateTime } from '@/helpers/formatDateTime'
+import { BLUE } from '@/helpers/printShared'
 import { intlLocale, t } from '@/i18n'
 import { useSettingStore } from '@/stores/settings'
 
@@ -254,6 +255,7 @@ export function usePrintable() {
                 .title-box h5 {
                     font-size: 18px;
                     margin: 0 0 6px;
+                    color: ${BLUE};
                 }
 
                 .title-box p {
@@ -415,26 +417,30 @@ export function usePrintable() {
             <thead>
                 <tr>
                     ${columns.map(col =>
-                        `<th style="text-align:${col.align || 'left'}">${col.label}</th>`
+                        `<th style="text-align:${col.align || 'left'}">${escapeHtml(col.label ?? '')}</th>`
                     ).join('')}
                 </tr>
             </thead>
         `
 
         /* ---------- TABLE BODY ---------- */
+        const cellHtml = (col, row, index) => {
+            const value = col.key === 'index'
+                ? index + 1
+                : col.format
+                    ? col.format(row[col.key], row)
+                    : formatCellValue(row[col.key])
+
+            return escapeHtml(value ?? '')
+        }
+
         const tableBody = `
             <tbody>
                 ${items.map((row, i) => `
                     <tr${row.__emphasis ? ' style="font-weight:bold"' : ''}>
                         ${columns.map(col => `
                             <td style="text-align:${col.align || 'left'}">
-                                ${
-                                    col.key === 'index'
-                                        ? i + 1
-                                        : col.format
-                                            ? col.format(row[col.key], row)
-                                            : formatCellValue(row[col.key])
-                                }
+                                ${cellHtml(col, row, i)}
                             </td>
                         `).join('')}
                     </tr>
@@ -448,7 +454,7 @@ export function usePrintable() {
                 <tfoot>
                     <tr>
                         ${columns.map(col =>
-                            `<th style="text-align:${col.align || 'left'}">${totalRow[col.key] ?? ''}</th>`
+                            `<th style="text-align:${col.align || 'left'}">${escapeHtml(totalRow[col.key] ?? '')}</th>`
                         ).join('')}
                     </tr>
                 </tfoot>
@@ -487,7 +493,7 @@ export function usePrintable() {
     // print date right; BILL title; To / PO / Sub; item table; totals with the
     // amount in words; signatures; and a computer-generated note with the
     // company email and contact number.
-    const printBillInvoice = ({ title, partyName, partyAddress, billNo, reference, subject, items, totals, previousAdvance, notes, signatures, entryNote = '' }) => {
+    const printBillInvoice = ({ title, partyName, partyAddress, billNo, reference, subject, items, totals, previousAdvance, notes, signatures, entryNote = '', meta = [] }) => {
         const company = settings.company ?? {}
         const gross = Number(totals.total_amount) || 0
         const discount = Number(totals.discount_amount) || 0
@@ -501,6 +507,9 @@ export function usePrintable() {
         const infoHtml = `
             <div class="bill-info">
                 <p><strong>${escapeHtml(t('Bill No:'))}</strong> ${escapeHtml(billNo)}</p>
+                ${meta.filter((row) => row?.value).map((row) =>
+                    `<p><strong>${escapeHtml(t(row.label))}</strong> ${escapeHtml(row.value)}</p>`
+                ).join('')}
                 <p style="margin-top:10px"><strong>${escapeHtml(t('To'))}</strong></p>
                 <p class="to-name">${escapeHtml(partyName)}</p>
                 ${partyAddress ? `<p>${escapeHtml(partyAddress)}</p>` : ''}
@@ -620,7 +629,7 @@ export function usePrintable() {
         const entryNote = entryNoteFor(createdBy, createdAt)
 
         if (variant === 'bill') {
-            return printBillInvoice({ title, partyName, partyAddress, billNo, reference, subject, items, totals, previousAdvance, notes, signatures, entryNote })
+            return printBillInvoice({ title, partyName, partyAddress, billNo, reference, subject, items, totals, previousAdvance, notes, signatures, entryNote, meta })
         }
 
         const infoHtml = `

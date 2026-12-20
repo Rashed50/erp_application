@@ -36,7 +36,6 @@ return [
 
     'max_age' => 86400, // 24 hours, 0 means no caching
 
-
     'supports_credentials' => false,
 
 ];

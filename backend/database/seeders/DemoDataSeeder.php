@@ -36,10 +36,6 @@ class DemoDataSeeder extends Seeder
         // that got the accounting demo before the HR module existed.
         $this->call(HrDemoDataSeeder::class);
 
-        // Sample quotations (items, sub-company, terms); idempotent, needs the
-        // demo customers and sub-companies to exist.
-        $this->call(QuotationSampleSeeder::class);
-
         if (Customer::query()->where('email', 'demo.customer1@example.com')->exists()) {
             $this->command?->warn('Demo data already exists, skipping.');
 
@@ -64,7 +60,8 @@ class DemoDataSeeder extends Seeder
             $this->seedSales($customers, $products, $cash);
             $this->seedPurchases($suppliers, $products, $cash);
 
-            app(FundTransferService::class)->create([
+            $fundTransferService = app(FundTransferService::class);
+            $transfer = $fundTransferService->create([
                 'credit_account_id' => $cash,
                 'debit_account_id' => $bank,
                 'receipt_no' => 'DEMO-FT-001',
@@ -75,10 +72,11 @@ class DemoDataSeeder extends Seeder
                 'vat' => 0,
                 'remarks' => 'Demo cash deposit to bank',
             ]);
+            $fundTransferService->approve($transfer);
 
             $incomeExpenseService = app(IncomeExpenseTransactionService::class);
             foreach ([['5040', 1200, 'Electricity bill'], ['5050', 450, 'Office stationery'], ['5070', 800, 'Truck rent']] as $index => [$accountNumber, $amount, $description]) {
-                $incomeExpenseService->create([
+                $transaction = $incomeExpenseService->create([
                     'type' => 'expense',
                     'income_expense_account_id' => $this->account($accountNumber),
                     'payment_account_id' => $cash,
@@ -87,8 +85,13 @@ class DemoDataSeeder extends Seeder
                     'reference_no' => 'DEMO-EXP-00'.($index + 1),
                     'description' => $description,
                 ]);
+                $incomeExpenseService->approve($transaction);
             }
         });
+
+        // Sample quotations (items, sub-company, terms); idempotent, runs after
+        // the demo customers exist.
+        $this->call(QuotationSampleSeeder::class);
 
         Auth::logout();
     }
@@ -184,6 +187,8 @@ class DemoDataSeeder extends Seeder
                 ])->all(),
             ]);
 
+            $saleService->approve($sale);
+
             if ($paidAmount > 0) {
                 $saleService->recordPayment($sale, [
                     'payment_account_id' => $cashAccountId,
@@ -213,7 +218,7 @@ class DemoDataSeeder extends Seeder
         foreach ($purchases as $index => [$supplierIndex, $productIndex, $qty, $unitPrice, $paidAmount]) {
             $purchase = $purchaseService->create([
                 'supplier_id' => $suppliers[$supplierIndex]->id,
-                'purchase_type' => 'product',
+                'purchase_type' => 'asset_item',
                 'invoice_number' => 'DEMO-PINV-00'.($index + 1),
                 'description' => 'Demo purchase',
                 'issue_date' => now()->subDays(12 - $index)->toDateString(),
@@ -221,8 +226,10 @@ class DemoDataSeeder extends Seeder
                 'items' => [['product_id' => $products[$productIndex]->id, 'item_name' => $products[$productIndex]->name, 'qty' => $qty, 'unit_price' => $unitPrice, 'discount' => 0, 'vat' => 0]],
             ]);
 
+            $purchaseService->approve($purchase);
+
             if ($paidAmount > 0) {
-                $paymentService->create([
+                $payment = $paymentService->create([
                     'supplier_id' => $purchase->supplier_id,
                     'purchase_id' => $purchase->id,
                     'payment_account_id' => $cashAccountId,
@@ -231,6 +238,7 @@ class DemoDataSeeder extends Seeder
                     'bank_charge' => 0,
                     'remarks' => 'Demo supplier payment',
                 ]);
+                $paymentService->approve($payment);
             }
         }
     }

@@ -1,9 +1,9 @@
 <?php
 
-use App\Models\AccountType;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\Supplier;
+use App\Services\LedgerPostingService;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +19,7 @@ return new class extends Migration
      *   each such entry gets its reversal entry, dated today.
      * - Ledger accounts created with an opening balance that was never
      *   posted (every non-asset account) get their opening entry, dated on
-     *   the account's opening date.
+     *   the account's opening date, balanced against Capital (3010).
      *
      * Both steps skip what is already done, so this is safe to re-run.
      */
@@ -70,14 +70,12 @@ return new class extends Migration
 
     private function postMissingOpeningEntries(): void
     {
-        $equity = DB::table('chart_of_accounts')
-            ->where('account_type_id', AccountType::OWNER_EQUITY)
-            ->whereNull('parent_id')
+        $capital = DB::table('chart_of_accounts')
+            ->where('account_number', LedgerPostingService::CAPITAL_NUMBER)
             ->whereNull('deleted_at')
-            ->orderBy('id')
             ->first();
 
-        if (! $equity) {
+        if (! $capital) {
             return;
         }
 
@@ -85,7 +83,7 @@ return new class extends Migration
             ->join('account_types', 'account_types.id', '=', 'chart_of_accounts.account_type_id')
             ->whereNull('chart_of_accounts.deleted_at')
             ->where('chart_of_accounts.opening_balance', '>', 0)
-            ->where('chart_of_accounts.id', '!=', $equity->id)
+            ->where('chart_of_accounts.id', '!=', $capital->id)
             ->whereNotExists(fn ($query) => $query->from('account_transactions')
                 ->where('account_transactions.source_type', (new ChartOfAccount)->getMorphClass())
                 ->whereColumn('account_transactions.source_id', 'chart_of_accounts.id'))
@@ -108,10 +106,10 @@ return new class extends Migration
                     'particular' => $onDebit ? "{$amount} amt dr from {$account->name}" : "{$amount} amt cr from {$account->name}",
                 ],
                 [
-                    'chart_of_account_id' => $equity->id,
+                    'chart_of_account_id' => $capital->id,
                     'debit' => $onDebit ? 0 : $amount,
                     'credit' => $onDebit ? $amount : 0,
-                    'particular' => $onDebit ? "{$amount} amt cr from {$equity->name}" : "{$amount} amt dr from {$equity->name}",
+                    'particular' => $onDebit ? "{$amount} amt cr from {$capital->name}" : "{$amount} amt dr from {$capital->name}",
                 ],
             ]);
         }

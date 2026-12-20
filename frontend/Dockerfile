@@ -67,6 +67,22 @@ RUN printf '%s\n' \
 '    root /usr/share/nginx/html;' \
 '    index index.html;' \
 '' \
+'    gzip on;' \
+'    gzip_vary on;' \
+'    gzip_min_length 1024;' \
+'    gzip_types text/plain text/css application/json application/javascript application/xml image/svg+xml;' \
+'' \
+'    # Vite content-hashed bundles can be cached forever.' \
+'    location /assets/ {' \
+'        add_header Cache-Control "public, max-age=31536000, immutable";' \
+'        try_files $uri =404;' \
+'    }' \
+'' \
+'    # Always revalidate the HTML entry so new deployments are picked up.' \
+'    location = /index.html {' \
+'        add_header Cache-Control "no-cache";' \
+'    }' \
+'' \
 '    location / {' \
 '        try_files $uri $uri/ /index.html;' \
 '    }' \

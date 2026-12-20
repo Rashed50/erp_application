@@ -12,7 +12,7 @@ beforeEach(function () {
 
     $this->migration = require database_path('migrations/2026_11_15_160142_backfill_opening_balance_journal_entries.php');
     $this->payable = ChartOfAccount::query()->where('account_number', LedgerPostingService::ACCOUNTS_PAYABLE_NUMBER)->first();
-    $this->equity = ChartOfAccount::query()->where('account_number', '3000')->first();
+    $this->capital = ChartOfAccount::query()->where('account_number', LedgerPostingService::CAPITAL_NUMBER)->first();
 });
 
 it('reverses the opening entry of a supplier deleted before deletion reversed it', function () {
@@ -32,7 +32,7 @@ it('reverses the opening entry of a supplier deleted before deletion reversed it
         ->and($assets->balance)->toBe(0.0);
 });
 
-it('posts the missing opening entry of a liability account, once', function () {
+it('posts the missing opening entry of a liability account against Capital, once', function () {
     $account = ChartOfAccount::factory()->liability()->create(['opening_balance' => 20000, 'opening_date' => '2026-01-01']);
 
     $this->migration->up();
@@ -41,7 +41,7 @@ it('posts the missing opening entry of a liability account, once', function () {
     $entry = AccountTransaction::query()->whereMorphedTo('source', $account)->with('details')->sole();
 
     expect($entry->date->toDateString())->toBe('2026-01-01')
-        ->and((float) $entry->details->firstWhere('chart_of_account_id', $this->equity->id)->debit)->toBe(20000.0)
+        ->and((float) $entry->details->firstWhere('chart_of_account_id', $this->capital->id)->debit)->toBe(20000.0)
         ->and($account->balance)->toBe(20000.0)
         ->and(app(AccountReportService::class)->balanceSheet()['is_balanced'])->toBeTrue();
 });

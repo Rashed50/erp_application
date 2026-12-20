@@ -21,7 +21,7 @@ class PurchaseFactory extends Factory
     {
         return [
             'supplier_id' => Supplier::factory(),
-            'purchase_type' => 'product',
+            'purchase_type' => 'asset_item',
             'invoice_number' => fake()->unique()->bothify('PINV-#####'),
             'description' => fake()->sentence(),
             'issue_date' => fake()->date(),

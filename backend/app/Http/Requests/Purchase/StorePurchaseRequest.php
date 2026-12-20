@@ -38,7 +38,7 @@ class StorePurchaseRequest extends FormRequest
             'supplier_id' => ['required', Rule::exists('suppliers', 'id'), new Approved(Supplier::class)],
             'work_order_id' => ['nullable', 'integer', Rule::exists('work_orders', 'id')->withoutTrashed(), new Approved(WorkOrder::class)],
             'purchased_by_id' => ['nullable', 'integer', Rule::exists('employee_info', 'id')->withoutTrashed()],
-            'purchase_type' => ['required', 'string', Rule::in(['product', 'service'])],
+            'purchase_type' => ['required', 'string', Rule::in(['asset_item', 'non_asset_item', 'service'])],
             'invoice_number' => ['required', 'string', 'max:255', Rule::unique('purchases', 'invoice_number')],
             'description' => ['nullable', 'string'],
             'issue_date' => ['required', 'date'],

@@ -38,7 +38,7 @@ class UpdatePurchaseRequest extends FormRequest
         return [
             'work_order_id' => ['sometimes', 'nullable', 'integer', Rule::exists('work_orders', 'id')->withoutTrashed(), new Approved(WorkOrder::class)],
             'purchased_by_id' => ['sometimes', 'nullable', 'integer', Rule::exists('employee_info', 'id')->withoutTrashed()],
-            'purchase_type' => ['sometimes', 'required', 'string', Rule::in(['product', 'service'])],
+            'purchase_type' => ['sometimes', 'required', 'string', Rule::in(['asset_item', 'non_asset_item', 'service'])],
             'invoice_number' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('purchases', 'invoice_number')->ignore($this->route('purchase'))],
             'description' => ['sometimes', 'nullable', 'string'],
             'issue_date' => ['sometimes', 'required', 'date'],
