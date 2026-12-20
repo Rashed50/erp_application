@@ -532,7 +532,7 @@ describe('seeder', function () {
 
         $cash = ChartOfAccount::where('account_number', '1010')->first();
 
-        expect(ChartOfAccount::count())->toBe(31)
+        expect(ChartOfAccount::count())->toBe(32)
             ->and($cash->parent->account_number)->toBe('1000')
             ->and($cash->sibling_level)->toBe(1)
             ->and($cash->is_transaction)->toBeTrue()
