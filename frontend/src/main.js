@@ -17,6 +17,7 @@ import App from './App.vue'
 import router from './router/index'
 import i18n from './i18n'
 import { registerImageFallback } from './helpers/imagePlaceholder'
+import { setFavicon } from './helpers/favicon'
 import axios from 'axios'
 import { updateGlobalOptions } from 'vue3-toastify'
 import { touchSession, useAuthStore } from './stores/auth'
@@ -42,6 +43,14 @@ app.use(vuetify)
 app.use(i18n)
 
 registerImageFallback()
+
+// Use the company logo in the browser tab; the endpoint is public so this also
+// works on the login page. Failures keep the default favicon.
+axios.get('/api/branding')
+  .then(({ data }) => {
+    if (data.success) setFavicon(data.data?.logo_url)
+  })
+  .catch(() => {})
 
 // Every answered request restarts the backend's idle clock, so mirror it here.
 // A 401 means the login timed out (or was revoked): sign out and return to the
