@@ -1,5 +1,5 @@
 <template lang="html">
-    <Breadcrumb title="All Work Orders" buttonText="Add Work Order" :buttonLink="{ name: 'admin_work_order_add' }"
+    <Breadcrumb title="Work Orders" buttonText="Add Work Order" :buttonLink="{ name: 'admin_work_order_add' }"
         buttonIcon="fa-solid fa-plus" />
 
     <div class="main-content-wrapper mt-4">
@@ -9,9 +9,8 @@
             <v-card style="padding: 5px; margin-top: 15px;">
                 <div class="row">
                     <div class="col-md-12 mb-2">
-                        <div class="row align-items-center">
-                            <div class="col-md-2"></div>
-                            <div class="col-md-3">
+                        <div class="row align-items-center g-2">
+                            <div class="col-md-6 col-lg-2">
                                 <select class="form-select" v-model="filters.customer_id">
                                     <option value="">{{ $t('All Customers') }}</option>
                                     <option v-for="customer in customers" :key="customer.id" :value="customer.id">
@@ -19,7 +18,7 @@
                                     </option>
                                 </select>
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-6 col-lg-2">
                                 <select class="form-select" v-model="filters.status">
                                     <option value="">{{ $t('All Status') }}</option>
                                     <option v-for="status in WORK_ORDER_STATUSES" :key="status" :value="status">
@@ -27,10 +26,11 @@
                                     </option>
                                 </select>
                             </div>
-                            <div class="col-md-4">
-                                <div class="search-wrapper d-flex align-center gap-2">
+                            <div class="col-12 col-lg-8">
+                                <div class="search-wrapper d-flex align-center gap-2 flex-wrap">
                                     <v-text-field variant="outlined" density="compact" :placeholder="$t('Search...')"
-                                        v-model="filters.search" hide-details class="flex-grow-1"></v-text-field>
+                                        v-model="filters.search" hide-details class="flex-grow-1"
+                                        style="min-width: 180px;" @keyup.enter="fetchData"></v-text-field>
                                     <v-btn type="button" @click="fetchData" class="text-none text-white"
                                         color="blue-darken-3" rounded="0" variant="flat" min-width="100">
                                         {{ $t('Search') }}
@@ -50,12 +50,28 @@
                     </div>
 
                     <!-- Data Table START -->
-                    <v-table class="custom-bordered">
+                    <v-table class="custom-bordered work-orders-table">
+                        <colgroup>
+                            <col style="width: 3%;" />
+                            <col style="width: 7%;" />
+                            <col style="width: 7%;" />
+                            <col style="width: 10%;" />
+                            <col style="width: 7%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 8%;" />
+                            <col style="width: 9%;" />
+                            <col style="width: 9%;" />
+                            <col style="width: 6%;" />
+                            <col style="width: 7%;" />
+                            <col style="width: 6%;" />
+                            <col style="width: 5%;" />
+                        </colgroup>
                         <thead>
                             <tr>
                                 <th class="text-left">#</th>
-                                <th class="text-left">{{ $t('Work Order No') }}</th>
-                                <th class="text-left">{{ $t('Work Title') }}</th>
+                                <th class="text-left">{{ $t('Order No') }}</th>
+                                <th class="text-left">{{ $t('Title') }}</th>
                                 <th class="text-left">{{ $t('Customer') }}</th>
                                 <th class="text-left">{{ $t('Issue Date') }}</th>
                                 <th class="text-left">{{ $t('Deliver Date') }}</th>
@@ -107,7 +123,14 @@
                                 <td class="text-center">
                                     <span :class="statusBadgeClass(item.status)">{{ $t(item.status) }}</span>
                                 </td>
-                                <td><CreatedInfo :name="item.created_by_name" :at="item.created_at" /></td>
+                                <td>
+                                    <div class="created-by-cell">
+                                        <span class="created-by-name">
+                                            {{ item.created_by_name || '-' }}
+                                        </span>
+                                        <small>{{ formatDateTime(item.created_at) }}</small>
+                                    </div>
+                                </td>
                                 <td class="text-center">
                                     <ApprovalBadge :approved-by="item.approved_by" :approved-at="item.approved_at"
                                         :approved-by-name="item.approved_by_name" />
@@ -236,7 +259,6 @@
 </template>
 <script setup>
 import { formatDateTime } from '@/helpers/formatDateTime';
-import CreatedInfo from '@/components/common/CreatedInfo.vue';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import { toast } from 'vue3-toastify';
@@ -366,3 +388,49 @@ onMounted(() => {
 })
 
 </script>
+<style scoped>
+.work-orders-table :deep(table) {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.work-orders-table :deep(th),
+.work-orders-table :deep(td) {
+    vertical-align: middle;
+    font-size: 12px !important;
+    padding: 5px 5px !important;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.work-orders-table :deep(th) {
+    line-height: 1.2;
+}
+
+.work-orders-table :deep(td .badge) {
+    font-size: 10px;
+    padding: 2px 5px;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+/* Show the full Created By name (wrapping if needed) with a smaller date below. */
+.created-by-name {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.2;
+}
+
+.created-by-cell small {
+    display: block;
+    font-size: 9px;
+    line-height: 1.2;
+    white-space: normal !important;
+}
+
+.work-orders-table :deep(.table-action-button) {
+    width: 34px;
+    height: 26px;
+}
+</style>

@@ -456,6 +456,7 @@ export default {
         '{count} payments': '{count}টি পেমেন্ট',
         'Work Order No': 'ওয়ার্ক অর্ডার নং',
         'Work Order No:': 'ওয়ার্ক অর্ডার নং:',
+        'Order No': 'অর্ডার নং',
         'Work Title': 'কাজের শিরোনাম',
         'Work Title:': 'কাজের শিরোনাম:',
         'Deliver Date': 'ডেলিভারির তারিখ',
