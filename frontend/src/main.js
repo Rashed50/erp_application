@@ -10,14 +10,13 @@ import './assets/main.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import App from './App.vue'
 import router from './router/index'
 import i18n from './i18n'
 import { registerImageFallback } from './helpers/imagePlaceholder'
 import { setFavicon } from './helpers/favicon'
+import { readCachedCompany } from './helpers/brandingCache'
 import axios from 'axios'
 import { updateGlobalOptions } from 'vue3-toastify'
 import { touchSession, useAuthStore } from './stores/auth'
@@ -28,8 +27,6 @@ import { touchSession, useAuthStore } from './stores/auth'
 updateGlobalOptions({ position: 'bottom-right' })
 
 const vuetify = createVuetify({
-  components,
-  directives,
   theme: {
     defaultTheme: 'light',
   },
@@ -44,8 +41,12 @@ app.use(i18n)
 
 registerImageFallback()
 
-// Use the company logo in the browser tab; the endpoint is public so this also
-// works on the login page. Failures keep the default favicon.
+// Use the company logo in the browser tab; show the cached one immediately and
+// refresh from the public endpoint (works on the login page too). Failures keep
+// the current favicon.
+const cachedCompany = readCachedCompany()
+if (cachedCompany?.logo_url) setFavicon(cachedCompany.logo_url)
+
 axios.get('/api/branding')
   .then(({ data }) => {
     if (data.success) setFavicon(data.data?.logo_url)

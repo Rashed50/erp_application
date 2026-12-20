@@ -20,6 +20,25 @@ let checkTimer = null
 let isPinging = false
 let hasWarned = false
 
+const USER_CACHE_KEY = 'auth_user'
+
+function cacheUser(user) {
+    if (user) {
+        localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
+    } else {
+        localStorage.removeItem(USER_CACHE_KEY)
+    }
+}
+
+function readCachedUser() {
+    try {
+        const raw = localStorage.getItem(USER_CACHE_KEY)
+        return raw ? JSON.parse(raw) : null
+    } catch {
+        return null
+    }
+}
+
 // The backend already returns flat `roles` and `permissions` arrays of
 // name strings on the user object (see UserResource) — nothing to compute here.
 function setAuthToken(token, idleTimeoutMinutes = null) {
@@ -32,6 +51,7 @@ function setAuthToken(token, idleTimeoutMinutes = null) {
         localStorage.removeItem('auth_token')
         localStorage.removeItem('auth_idle_timeout')
         localStorage.removeItem('auth_last_request')
+        localStorage.removeItem(USER_CACHE_KEY)
         delete axios.defaults.headers.common['Authorization']
     }
 }
@@ -83,6 +103,7 @@ export const useAuthStore = defineStore('auth', {
                 if (res.data.success) {
                     setAuthToken(res.data.data.token, res.data.data.idle_timeout)
                     this.user = res.data.data.user
+                    cacheUser(this.user)
                     this.isAuthenticated = true
                     this.startIdleWatch()
                 }
@@ -157,8 +178,21 @@ export const useAuthStore = defineStore('auth', {
         async checkAuth() {
             if (!localStorage.getItem('auth_token') || msUntilIdleSignOut() <= 0) {
                 setAuthToken(null)
+                this.user = null
                 this.isAuthenticated = false
                 this.authChecked = true
+                return
+            }
+
+            // Restore the last known user synchronously so the shell renders
+            // without waiting for the network, then revalidate in the background.
+            const cachedUser = readCachedUser()
+            if (cachedUser) {
+                this.user = cachedUser
+                this.isAuthenticated = true
+                this.authChecked = true
+                this.startIdleWatch()
+                this.revalidateUser()
                 return
             }
 
@@ -166,6 +200,7 @@ export const useAuthStore = defineStore('auth', {
                 const res = await axios.get('/api/user')
                 if (res.data.success) {
                     this.user = res.data.data
+                    cacheUser(this.user)
                     this.isAuthenticated = true
                     this.startIdleWatch()
                 } else {
@@ -176,6 +211,23 @@ export const useAuthStore = defineStore('auth', {
                 this.isAuthenticated = false
             } finally {
                 this.authChecked = true
+            }
+        },
+
+        /**
+         * Refresh the cached user after a fast startup hydration. A 401 is
+         * handled by the axios interceptor (expireSession); network errors keep
+         * the cached session so the app stays usable.
+         */
+        async revalidateUser() {
+            try {
+                const res = await axios.get('/api/user')
+                if (res.data.success) {
+                    this.user = res.data.data
+                    cacheUser(this.user)
+                }
+            } catch {
+                // Handled above / keep cached user on network failure.
             }
         }
 
