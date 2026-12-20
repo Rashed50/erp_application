@@ -16,6 +16,23 @@ class AttendanceSettingController extends Controller
         return ApiResponse::success($this->payload($this->defaultSetting()));
     }
 
+    /**
+     * Read-only working hours for attendance screens that only need the
+     * default IN/OUT times, available without the settings.update permission.
+     */
+    public function workingHours(): JsonResponse
+    {
+        $settings = $this->defaultSetting();
+
+        return ApiResponse::success([
+            'default_shift_start' => $this->shortTime((string) $settings->default_shift_start),
+            'default_shift_end' => $this->shortTime((string) $settings->default_shift_end),
+            'default_break_minutes' => (int) $settings->default_break_minutes,
+            'standard_work_hours' => (float) $settings->standard_work_hours,
+            'overtime_threshold_hours' => (float) $settings->overtime_threshold_hours,
+        ]);
+    }
+
     public function update(UpdateAttendanceSettingRequest $request): JsonResponse
     {
         $data = $request->validated();

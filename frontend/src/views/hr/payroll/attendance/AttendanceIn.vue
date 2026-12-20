@@ -45,8 +45,7 @@
                 <div :class="showStatus ? 'col-md-3' : 'col-md-4'">
                     <div class="d-flex align-items-center gap-2">
                         <label class="mb-0 text-nowrap">{{ $t('IN Time:') }}</label>
-                        <input type="datetime-local" class="form-control punch-input"
-                            v-model="actionForm.first_punch_at" />
+                        <DateTimeWheelPicker v-model="actionForm.first_punch_at" class="punch-input" />
                     </div>
                 </div>
 
@@ -142,9 +141,11 @@ import axios from 'axios';
 import Swal from 'sweetalert2';
 import { toast } from 'vue3-toastify';
 import { t } from '@/i18n';
+import DateTimeWheelPicker from '@/components/common/DateTimeWheelPicker.vue';
 
 export default {
     name: 'AttendanceIn',
+    components: { DateTimeWheelPicker },
     emits: ['cancel'],
 
     data() {
@@ -160,9 +161,10 @@ export default {
             workOrderError: false,
 
             employeesList: [],
-            workOrders: [], 
+            workOrders: [],
             selectedEmployeeIds: [],
             searchedDate: '',
+            defaultInTime: '08:00',
 
             filters: {
                 date: today,
@@ -171,7 +173,7 @@ export default {
             },
 
             actionForm: {
-                first_punch_at: `${today}T09:00`,
+                first_punch_at: `${today}T08:00`,
                 status: 'present',
                 work_order_id: null // সিলেক্টেড ওয়ার্ক অর্ডার আইডি
             }
@@ -179,7 +181,8 @@ export default {
     },
 
     mounted() {
-        this.fetchWorkOrders(); 
+        this.fetchWorkOrders();
+        this.fetchWorkingHours();
     },
 
     computed: {
@@ -196,7 +199,7 @@ export default {
             if (date) {
                 const time = this.actionForm.first_punch_at
                     ? this.actionForm.first_punch_at.slice(11, 16)
-                    : '09:00';
+                    : this.defaultInTime;
                 this.actionForm.first_punch_at = `${date}T${time}`;
             }
             this.clearResults();
@@ -232,11 +235,27 @@ export default {
 
         async fetchWorkOrders() {
             try {
-                const response = await axios.get('/api/work-orders-list'); 
+                const response = await axios.get('/api/work-orders-list');
                 console.log('Work Orders API Response:', response.data);
                 this.workOrders = response.data?.data.work_orders || response.data || [];
             } catch (error) {
                 console.error('Failed to fetch work orders:', error);
+            }
+        },
+
+        async fetchWorkingHours() {
+            try {
+                const response = await axios.get('/api/attendance/working-hours');
+                const data = response.data?.data ?? response.data ?? {};
+                const start = data.default_shift_start;
+
+                if (start && /^\d{2}:\d{2}$/.test(start)) {
+                    this.defaultInTime = start;
+                    const date = this.actionForm.first_punch_at.slice(0, 10);
+                    this.actionForm.first_punch_at = `${date}T${start}`;
+                }
+            } catch (error) {
+                console.error('Failed to fetch working hours:', error);
             }
         },
 

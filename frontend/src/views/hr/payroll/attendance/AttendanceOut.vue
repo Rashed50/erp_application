@@ -46,7 +46,7 @@
                 <div class="col-md-4">
                     <div class="d-flex align-items-center gap-2">
                         <label class="mb-0 text-nowrap">{{ $t('OUT Time:') }}</label>
-                        <input type="datetime-local" class="form-control" v-model="actionForm.last_punch_at" />
+                        <DateTimeWheelPicker v-model="actionForm.last_punch_at" class="punch-input" />
                     </div>
                 </div>
 
@@ -203,9 +203,11 @@
 import axios from 'axios';
 import { toast } from 'vue3-toastify';
 import { t } from '@/i18n';
+import DateTimeWheelPicker from '@/components/common/DateTimeWheelPicker.vue';
 
 export default {
     name: 'AttendanceOut',
+    components: { DateTimeWheelPicker },
     emits: ['cancel'],
 
     data() {
@@ -218,6 +220,7 @@ export default {
             employeesList: [],
             selectedEmployeeIds: [],
             searchedDate: '',
+            defaultOutTime: '18:00',
 
             // Pre-save preview modal for holiday/Friday overtime.
             previewDialog: false,
@@ -236,6 +239,10 @@ export default {
                 status: 'present'
             }
         };
+    },
+
+    mounted() {
+        this.fetchWorkingHours();
     },
 
     computed: {
@@ -258,7 +265,7 @@ export default {
             if (date) {
                 const time = this.actionForm.last_punch_at
                     ? this.actionForm.last_punch_at.slice(11, 16)
-                    : '18:00';
+                    : this.defaultOutTime;
 
                 this.actionForm.last_punch_at = `${date}T${time}`;
             }
@@ -281,6 +288,22 @@ export default {
             return new Date(
                 now.getTime() - now.getTimezoneOffset() * 60000
             ).toISOString().slice(0, 10);
+        },
+
+        async fetchWorkingHours() {
+            try {
+                const response = await axios.get('/api/attendance/working-hours');
+                const data = response.data?.data ?? response.data ?? {};
+                const end = data.default_shift_end;
+
+                if (end && /^\d{2}:\d{2}$/.test(end)) {
+                    this.defaultOutTime = end;
+                    const date = this.actionForm.last_punch_at.slice(0, 10);
+                    this.actionForm.last_punch_at = `${date}T${end}`;
+                }
+            } catch (error) {
+                console.error('Failed to fetch working hours:', error);
+            }
         },
 
         statusClass(status) {
@@ -482,3 +505,10 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.punch-input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+</style>
