@@ -10,6 +10,7 @@ use App\Models\SalaryHistory;
 use App\Models\User;
 use App\Services\EmployeeService;
 use App\Services\EmployeeWorkService;
+use App\Services\LedgerPostingService;
 use App\Services\PayrollService;
 use App\Services\SalaryDetailService;
 use Carbon\CarbonImmutable;
@@ -238,6 +239,7 @@ class HrDemoDataSeeder extends Seeder
     {
         $payrollService = app(PayrollService::class);
         $cashAccountId = $this->cashInHandAccountId();
+        $this->postOpeningCash($months->first());
 
         foreach ($months as $monthIndex => $month) {
             $payrollService->generate($month->format('Y-m'));
@@ -252,6 +254,32 @@ class HrDemoDataSeeder extends Seeder
                 $payrollService->markPaid($ids, $cashAccountId, $month->endOfMonth()->toDateString());
             }
         }
+    }
+
+    /**
+     * Fund Cash in Hand before the demo salary payments: debit Cash in Hand,
+     * credit Capital, for the opening cash balance.
+     */
+    private function postOpeningCash(CarbonImmutable $date): void
+    {
+        $ledgerPostingService = app(LedgerPostingService::class);
+        $cash = $ledgerPostingService->predefinedAccount('1010');
+        $capital = $ledgerPostingService->predefinedAccount(LedgerPostingService::CAPITAL_NUMBER);
+
+        if (! $cash || ! $capital) {
+            return;
+        }
+
+        $amount = 2000000.0;
+        $date = $date->startOfMonth()->toDateString();
+
+        $ledgerPostingService->post(null, [
+            'date' => $date,
+            'general_particular' => 'Opening Cash balance',
+        ], [
+            ['account_id' => $cash->id, 'debit' => $amount, 'particular' => "{$amount} amt dr from {$cash->name}"],
+            ['account_id' => $capital->id, 'credit' => $amount, 'particular' => "{$amount} amt cr from {$capital->name}"],
+        ]);
     }
 
     /**
