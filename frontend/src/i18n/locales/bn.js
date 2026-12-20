@@ -1541,6 +1541,27 @@ export default {
         'Expense By:': 'ব্যয়কারী:',
         'Expense / Received By': 'ব্যয়কারী / গ্রহণকারী',
 
+        // Settings > Attendance Settings > Working Setting
+        'Office Hours': 'অফিস সময়',
+        'Office Start Time': 'অফিস শুরুর সময়',
+        'Office End Time': 'অফিস শেষের সময়',
+        'Break Minutes': 'বিরতি (মিনিট)',
+        'Only deducted when the employee works 5 hours or more.': 'কর্মচারী ৫ ঘণ্টা বা তার বেশি কাজ করলে কেবল তখনই কাটা হবে।',
+        'Standard Work Hours': 'মানসম্মত কর্মঘণ্টা',
+        'Overtime Threshold (Hours)': 'ওভারটাইম সীমা (ঘণ্টা)',
+        'Late Grace Minutes': 'দেরির ছাড় (মিনিট)',
+        'Early Leave Grace Minutes': 'আগে চলে যাওয়ার ছাড় (মিনিট)',
+        'Weekly Off Days': 'সাপ্তাহিক ছুটির দিন',
+        'Monday': 'সোমবার',
+        'Tuesday': 'মঙ্গলবার',
+        'Wednesday': 'বুধবার',
+        'Thursday': 'বৃহস্পতিবার',
+        'Saturday': 'শনিবার',
+        'Sunday': 'রবিবার',
+        'Failed to load attendance settings.': 'উপস্থিতি সেটিংস লোড করা যায়নি।',
+        'Attendance settings updated successfully.': 'উপস্থিতি সেটিংস সফলভাবে আপডেট হয়েছে।',
+        'Failed to update attendance settings.': 'উপস্থিতি সেটিংস আপডেট করা যায়নি।',
+
         // Settings > Attendance Settings > Set Holidays
         'Attendance Settings': 'উপস্থিতি সেটিংস',
         'Set Holidays': 'ছুটির দিন নির্ধারণ',
