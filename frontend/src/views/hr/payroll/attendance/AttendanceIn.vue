@@ -41,7 +41,7 @@
         <v-card v-if="hasSearched" style="padding: 15px; margin-top: 15px;">
 
             <!-- Work Order & Status & IN Time Selection Row -->
-            <div v-if="employeesList.length" class="row g-3 align-items-center mb-3">
+            <div v-if="employeesList.length" class="row g-3 align-items-start mb-3">
                 <div :class="showStatus ? 'col-md-3' : 'col-md-4'">
                     <div class="d-flex align-items-center gap-2">
                         <label class="mb-0 text-nowrap">{{ $t('IN Time:') }}</label>
@@ -77,7 +77,7 @@
                 </div>
 
                 <!-- Total & Submit Button -->
-                <div class="col-md-3 d-flex justify-content-end align-items-center gap-3">
+                <div class="col-md-3 d-flex justify-content-end align-items-center align-self-start gap-3">
                     <v-btn class="text-none text-white" color="green-darken-3" rounded="0" variant="flat" size="small"
                         :disabled="!selectedEmployeeIds.length" :loading="submitting" @click="submitBatchIn">
                         <i class="fa-solid fa-check me-1"></i> {{ $t('Submit') }} ({{ selectedEmployeeIds.length }})

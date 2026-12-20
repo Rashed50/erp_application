@@ -45,7 +45,7 @@ export default {
             activeTab: 1, // 1 = List/Search, 2 = IN, 3 = OUT, 4 = Process
 
             tabs: [
-                { id: 1, label: 'Search', icon: 'fa-search', color: 'blue-darken-3' },
+                { id: 1, label: 'Home', icon: 'fa-house', color: 'blue-darken-3' },
                 { id: 2, label: 'IN', icon: 'fa-plus', color: 'green-darken-3' },
                 { id: 3, label: 'Out', icon: 'fa-minus', color: 'red-darken-3' },
                 { id: 4, label: 'Process', icon: 'fa-gears', color: 'orange-darken-3' }
