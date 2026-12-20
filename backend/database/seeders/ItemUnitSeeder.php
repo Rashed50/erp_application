@@ -4,9 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\InventoryUnit;
 use App\Models\User;
- 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class ItemUnitSeeder extends Seeder
 {
@@ -14,59 +12,38 @@ class ItemUnitSeeder extends Seeder
     {
         $userId = User::query()->value('id') ?? 1;
 
+        $units = [
+            ['Box', 'BOX'],
+            ['Cube Meter', 'CBM'],
+            ['job', 'JOB'],
+            ['Kilogram', 'KG'],
+            ['Lam Sam', 'LS'],
+            ['Metter', 'MTR'],
+            ['Piece', 'PCS'],
+            ['Running Feet', 'RFT'],
+            ['SET', 'SET'],
+            ['square Feet', 'SFT'],
+            ['Square Meter', 'SQM'],
+            ['TON', 'TON'],
+        ];
 
+        foreach ($units as [$name, $shortName]) {
+            $exists = InventoryUnit::query()
+                ->where('name', $name)
+                ->orWhere('short_name', $shortName)
+                ->exists();
 
-            $unit = InventoryUnit::firstOrCreate(
-                ['id' =>  1],
-                [
-                    'name'    => 'Piece',
-                    'short_name' => 'PCS',
-                    'status'        => 1,
-                    'created_by'  => $userId,
-                    'updated_by'  => null,
-                ]
-            );
-            $unit = InventoryUnit::firstOrCreate(
-                ['id' =>  2],
-                [
-                    'name'    => 'Square Meter',
-                    'short_name' => 'SQM',
-                    'status'        => 1,
-                    'created_by'  => $userId,
-                    'updated_by'  => null,
-                ]
-            );
+            if ($exists) {
+                continue;
+            }
 
-
-            $unit = InventoryUnit::firstOrCreate(
-                ['id' =>  3],
-                [
-                    'name'    => 'Cube Meter',
-                    'short_name' => 'CBM',
-                    'status'        => 1,
-                    'created_by'  => $userId,
-                    'updated_by'  => null,
-                ]
-            );
-            $unit = InventoryUnit::firstOrCreate(
-                ['id' =>  4],
-                [
-                    'name'    => 'Box',
-                    'short_name' => 'BOX',
-                    'status'        => 1,
-                    'created_by'  => $userId,
-                    'updated_by'  => null,
-                ]
-            );
-            $unit = InventoryUnit::firstOrCreate(
-                ['id' =>  5],
-                [
-                    'name'    => 'Lam Sam',
-                    'short_name' => 'LS',
-                    'status'        => 1,
-                    'created_by'  => $userId,
-                    'updated_by'  => null,
-                ]
-            );
+            InventoryUnit::create([
+                'name' => $name,
+                'short_name' => $shortName,
+                'status' => 1,
+                'created_by' => $userId,
+                'updated_by' => null,
+            ]);
+        }
     }
 }
