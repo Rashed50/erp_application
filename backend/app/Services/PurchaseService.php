@@ -167,10 +167,11 @@ class PurchaseService
     public function approve(Purchase $purchase): Purchase
     {
         return DB::transaction(function () use ($purchase) {
+            $purchase = Purchase::query()->lockForUpdate()->findOrFail($purchase->id);
             $this->approvalService->approve($purchase);
 
             // Rewrite the journal entry in place, or post it now.
-            if ($entry = $this->ledgerPostingService->entryFor($purchase)) {
+            if ($entry = $this->ledgerPostingService->activeEntryFor($purchase)) {
                 $this->ledgerPostingService->repost($entry, $this->journalHeader($purchase), $this->journalLines($purchase));
             } else {
                 $entry = $this->postToLedger($purchase);
@@ -267,10 +268,10 @@ class PurchaseService
      * predefined accounts have not been seeded), so purchases still work
      * before the chart is set up, as they do in the payroll module.
      */
-    private function postToLedger(Purchase $purchase): ?AccountTransaction
+    private function postToLedger(Purchase $purchase): AccountTransaction
     {
         if (! $purchase->debit_account_id || ! $purchase->credit_account_id) {
-            return null;
+            throw new \LogicException('Both posting accounts are required before this document can be approved.');
         }
 
         return $this->ledgerPostingService->post($purchase, $this->journalHeader($purchase), $this->journalLines($purchase));

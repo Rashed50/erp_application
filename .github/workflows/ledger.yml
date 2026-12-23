@@ -1,0 +1,96 @@
+name: Ledger checks
+
+on:
+  pull_request:
+    paths:
+      - 'backend/app/Services/**'
+      - 'backend/app/Models/**'
+      - 'backend/tests/Feature/Ledger*'
+      - 'backend/tests/Feature/LedgerAuditTest.php'
+      - 'backend/tests/Feature/AccountingApprovalTest.php'
+      - 'backend/tests/Feature/Api/ApprovalAndSoftDeleteTest.php'
+      - 'backend/database/migrations/**'
+      - 'backend/composer.lock'
+      - '.github/workflows/ledger.yml'
+  push:
+    paths:
+      - 'backend/app/Services/LedgerPostingService.php'
+      - 'backend/app/Console/Commands/AuditLedger.php'
+      - 'backend/tests/Feature/Ledger*'
+      - 'backend/tests/Feature/LedgerAuditTest.php'
+      - 'backend/tests/Feature/AccountingApprovalTest.php'
+      - '.github/workflows/ledger.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ledger-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, pdo_sqlite, sqlite3, bcmath
+          coverage: none
+          tools: composer:v2
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Formatting
+        run: vendor/bin/pint --test --format agent app/Services/LedgerPostingService.php app/Services/ApprovalService.php app/Services/SaleService.php app/Services/PurchaseService.php app/Console/Commands/AuditLedger.php tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php
+      - name: Ledger tests
+        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php
+
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: ledger_test
+          MYSQL_ROOT_PASSWORD: ledger-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pledger-test-only"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: ledger_test
+      DB_USERNAME: root
+      DB_PASSWORD: ledger-test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, pdo_mysql, bcmath
+          coverage: none
+          tools: composer:v2
+      - name: Install locked dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+      - name: Ledger tests on MySQL
+        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php

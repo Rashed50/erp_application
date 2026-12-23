@@ -74,7 +74,7 @@ class IncomeExpenseTransactionService
         return DB::transaction(function () use ($transaction) {
             $this->approvalService->approve($transaction);
 
-            if ($entry = $this->ledgerPostingService->entryFor($transaction)) {
+            if ($entry = $this->ledgerPostingService->activeEntryFor($transaction)) {
                 $this->ledgerPostingService->repost($entry, $this->journalHeader($transaction), $this->journalLines($transaction));
             } else {
                 $this->post($transaction);
