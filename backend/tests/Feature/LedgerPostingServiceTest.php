@@ -57,7 +57,7 @@ it('cancels every entry a record posted without destroying its history', functio
     expect(AccountTransaction::count())->toBe(4)
         ->and(AccountTransaction::whereNotNull('reversal_of_id')->count())->toBe(2)
         ->and($this->bank->balance)->toBe(0.0)
-        ->and($this->ledger->entryFor($supplier))->toBeNull();
+        ->and($this->ledger->activeEntryFor($supplier))->toBeNull();
 });
 
 it('cancels a record\'s entries with mirror-image reversal entries, only once', function () {
@@ -80,7 +80,9 @@ it('cancels a record\'s entries with mirror-image reversal entries, only once', 
 });
 
 it('posts a supplier opening balance against the Assets group account', function () {
-    $supplier = app(SupplierService::class)->create(['name' => 'Opening Supplier', 'opening_balance' => 700]);
+    $suppliers = app(SupplierService::class);
+    $supplier = $suppliers->create(['name' => 'Opening Supplier', 'opening_balance' => 700]);
+    $suppliers->approve($supplier);
 
     $entry = $this->ledger->entryFor($supplier);
     $assets = ChartOfAccount::query()->where('account_number', '1000')->first();
