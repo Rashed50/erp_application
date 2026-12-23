@@ -33,10 +33,9 @@ it('books an approved sale as a receivable and revenue', function () {
 });
 
 it('books an approved purchase as an expense and a payable', function () {
-    $purchase = Purchase::factory()->pending()->create([
+    $purchase = Purchase::factory()->pending()->withTotal(80)->create([
         'debit_account_id' => $this->accounts['5010'],
         'credit_account_id' => $this->accounts['2010'],
-        'net_total' => 80,
     ]);
 
     app(PurchaseService::class)->approve($purchase);
