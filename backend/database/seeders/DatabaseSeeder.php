@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB; // Add this import
 
 class DatabaseSeeder extends Seeder
@@ -24,6 +23,7 @@ class DatabaseSeeder extends Seeder
             $this->call(PermissionSeeder::class);
             $this->call(RoleSeeder::class);
             $this->call(SuperAdminSeeder::class);
+            $this->call(ProductionUserSeeder::class);
             $this->call(ChartOfAccountSeeder::class);
 
             $this->call(DivisionSeeder::class);

@@ -25,6 +25,11 @@ class ProductionUserSeeder extends Seeder
             ['OPERATOR_TWO_NAME', null, 'OPERATOR_TWO_EMAIL', 'OPERATOR_TWO_PASSWORD', 'Operator', true],
         ];
 
+        $configured = collect($users)->contains(fn (array $row) => filled(env($row[2])) || filled(env($row[3])));
+        if (! $configured && ! app()->environment('production')) {
+            return;
+        }
+
         $prepared = [];
         foreach ($users as [$nameKey, $defaultName, $emailKey, $passwordKey, $role, $nameRequired]) {
             $name = env($nameKey, $defaultName);

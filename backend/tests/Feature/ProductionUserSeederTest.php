@@ -90,3 +90,9 @@ it('synchronises role permissions on rerun', function () {
 
     expect(Role::findByName('Operator', 'web')->hasPermissionTo('sales.approve'))->toBeFalse();
 });
+
+it('skips cleanly outside production when no provisioning values are set', function () {
+    $this->seed(ProductionUserSeeder::class);
+
+    expect(User::count())->toBe(0);
+});
