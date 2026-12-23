@@ -247,7 +247,7 @@ class PayrollService
     private function recordPayment(SalaryHistory $salary, array $data): void
     {
         // Salaries approved before approval booked the expense are booked now.
-        if (! $this->ledgerPostingService->entryFor($salary)) {
+        if (! $this->ledgerPostingService->activeEntryFor($salary)) {
             $this->accrue($salary);
         }
 
@@ -295,8 +295,8 @@ class PayrollService
      * Salary Payable until it is paid. Absence, unpaid leave and other
      * deductions were never earned, so they are not part of the expense.
      *
-     * Skipped while the predefined accounts are not seeded, as sales and
-     * purchases are; the first payment books it then.
+     * Refused when the predefined accounts are not available; a payment must
+     * never be posted against a payable that was never recognised.
      */
     private function accrue(SalaryHistory $salary): void
     {
@@ -308,8 +308,12 @@ class PayrollService
             LedgerPostingService::SALARY_PAYABLE_NUMBER,
         ]);
 
-        if ($netSalary + $advanceDeduction <= 0 || ! $accounts) {
+        if ($netSalary + $advanceDeduction <= 0) {
             return;
+        }
+
+        if (! $accounts) {
+            throw new \LogicException('Salary expense, employee advance and salary payable accounts are required before a salary can be approved or paid.');
         }
 
         $month = $salary->salary_month->format('F Y');

@@ -7,6 +7,7 @@ on:
       - 'backend/app/Models/**'
       - 'backend/tests/Feature/Ledger*'
       - 'backend/tests/Feature/LedgerAuditTest.php'
+      - 'backend/tests/Feature/AccountingApprovalTest.php'
       - 'backend/tests/Feature/Api/ApprovalAndSoftDeleteTest.php'
       - 'backend/database/migrations/**'
       - 'backend/composer.lock'
@@ -17,6 +18,7 @@ on:
       - 'backend/app/Console/Commands/AuditLedger.php'
       - 'backend/tests/Feature/Ledger*'
       - 'backend/tests/Feature/LedgerAuditTest.php'
+      - 'backend/tests/Feature/AccountingApprovalTest.php'
       - '.github/workflows/ledger.yml'
 
 permissions:
@@ -47,9 +49,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
       - name: Formatting
-        run: vendor/bin/pint --test --format agent app/Services/LedgerPostingService.php app/Services/ApprovalService.php app/Services/SaleService.php app/Services/PurchaseService.php app/Console/Commands/AuditLedger.php tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php
+        run: vendor/bin/pint --test --format agent app/Services/LedgerPostingService.php app/Services/ApprovalService.php app/Services/SaleService.php app/Services/PurchaseService.php app/Console/Commands/AuditLedger.php tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php
       - name: Ledger tests
-        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php
+        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php
 
   mysql:
     runs-on: ubuntu-latest
@@ -91,4 +93,4 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
       - name: Ledger tests on MySQL
-        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php
+        run: php artisan test --compact tests/Feature/LedgerPostingServiceTest.php tests/Feature/LedgerAuditTest.php tests/Feature/AccountingApprovalTest.php
