@@ -104,6 +104,12 @@ class LedgerPostingService
         return DB::transaction(function () use ($entry, $header, $lines) {
             $lines = $this->balancedLines($lines);
 
+            $entry = AccountTransaction::query()->lockForUpdate()->findOrFail($entry->id);
+
+            if ($entry->reversal_of_id !== null || $entry->reversal()->exists()) {
+                throw new LogicException('A posted entry that has a reversal cannot be rewritten. Reverse the document and post it again.');
+            }
+
             $entry->update($header);
             $entry->details()->delete();
             $entry->details()->createMany($lines);
@@ -117,7 +123,12 @@ class LedgerPostingService
      */
     public function entryFor(Model $source): ?AccountTransaction
     {
-        return AccountTransaction::query()->whereMorphedTo('source', $source)->whereNull('reversal_of_id')->latest('id')->first();
+        return AccountTransaction::query()
+            ->whereMorphedTo('source', $source)
+            ->whereNull('reversal_of_id')
+            ->whereDoesntHave('reversal')
+            ->latest('id')
+            ->first();
     }
 
     /**
@@ -156,12 +167,7 @@ class LedgerPostingService
      */
     public function reverse(Model $source): void
     {
-        DB::transaction(function () use ($source) {
-            AccountTransaction::query()->whereMorphedTo('source', $source)->each(function (AccountTransaction $entry) {
-                $entry->details()->delete();
-                $entry->delete();
-            });
-        });
+        $this->postReversal($source, 'Reversal of the document');
     }
 
     /**
@@ -170,24 +176,66 @@ class LedgerPostingService
      */
     private function balancedLines(array $lines): array
     {
-        $lines = collect($lines)
-            ->map(fn (array $line) => [
+        $balanced = [];
+
+        foreach ($lines as $line) {
+            $debit = $this->toMinorUnits($line['debit'] ?? 0);
+            $credit = $this->toMinorUnits($line['credit'] ?? 0);
+
+            if ($debit === 0 && $credit === 0) {
+                continue;
+            }
+
+            if ($debit < 0 || $credit < 0) {
+                throw new LogicException('A journal line cannot have a negative debit or credit.');
+            }
+
+            if ($debit > 0 && $credit > 0) {
+                throw new LogicException('A journal line must be either a debit or a credit, not both.');
+            }
+
+            $balanced[] = [
                 'chart_of_account_id' => $line['account_id'],
-                'debit' => round((float) ($line['debit'] ?? 0), 2),
-                'credit' => round((float) ($line['credit'] ?? 0), 2),
+                'debit' => $this->fromMinorUnits($debit),
+                'credit' => $this->fromMinorUnits($credit),
                 'particular' => $line['particular'] ?? null,
-            ])
-            ->reject(fn (array $line) => $line['debit'] == 0 && $line['credit'] == 0)
-            ->values()
-            ->all();
-
-        $debit = round(array_sum(array_column($lines, 'debit')), 2);
-        $credit = round(array_sum(array_column($lines, 'credit')), 2);
-
-        if ($lines === [] || $debit !== $credit) {
-            throw new LogicException("A journal entry must balance: debits {$debit}, credits {$credit}.");
+            ];
         }
 
-        return $lines;
+        $debit = array_sum(array_map(fn (array $line): int => $this->toMinorUnits($line['debit']), $balanced));
+        $credit = array_sum(array_map(fn (array $line): int => $this->toMinorUnits($line['credit']), $balanced));
+
+        if ($balanced === [] || $debit !== $credit) {
+            throw new LogicException('A journal entry must balance: debits '.$this->fromMinorUnits($debit).', credits '.$this->fromMinorUnits($credit).'.');
+        }
+
+        return $balanced;
+    }
+
+    /**
+     * Convert a decimal amount to exact minor units at the ledger's two
+     * decimal places, so equality checks never depend on float rounding.
+     */
+    private function toMinorUnits(int|float|string $amount): int
+    {
+        if (! is_numeric($amount)) {
+            throw new LogicException('A journal amount must be numeric.');
+        }
+
+        $value = (float) $amount;
+
+        if (abs(round($value, 2) - $value) > 0.0000001) {
+            throw new LogicException('A journal amount cannot have fractions smaller than one paisa.');
+        }
+
+        return (int) round($value * 100);
+    }
+
+    private function fromMinorUnits(int $amount): string
+    {
+        $sign = $amount < 0 ? '-' : '';
+        $amount = abs($amount);
+
+        return sprintf('%s%d.%02d', $sign, intdiv($amount, 100), $amount % 100);
     }
 }

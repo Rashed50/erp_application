@@ -16,6 +16,12 @@ class ApprovalService
      */
     public function approve(Model $model): Model
     {
+        if ($model->isApproved()) {
+            throw ValidationException::withMessages([
+                'approval' => __('This record is already approved.'),
+            ]);
+        }
+
         $model->forceFill([
             'approved_by' => Auth::id(),
             'approved_at' => now(),

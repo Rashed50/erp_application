@@ -3,9 +3,11 @@
 use App\Models\AccountTransaction;
 use App\Models\ChartOfAccount;
 use App\Models\Supplier;
+use App\Services\ApprovalService;
 use App\Services\LedgerPostingService;
 use App\Services\SupplierService;
 use Database\Seeders\ChartOfAccountSeeder;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     $this->seed(ChartOfAccountSeeder::class);
@@ -44,7 +46,7 @@ it('skips zero-amount lines', function () {
     expect($entry->details)->toHaveCount(2);
 });
 
-it('removes every entry a record posted', function () {
+it('cancels every entry a record posted without destroying its history', function () {
     $supplier = Supplier::factory()->create();
     $lines = [['account_id' => $this->bank->id, 'debit' => 10], ['account_id' => $this->cash->id, 'credit' => 10]];
     $this->ledger->post($supplier, ['date' => '2026-03-01'], $lines);
@@ -52,8 +54,10 @@ it('removes every entry a record posted', function () {
 
     $this->ledger->reverse($supplier);
 
-    expect(AccountTransaction::count())->toBe(0)
-        ->and($this->bank->balance)->toBe(0.0);
+    expect(AccountTransaction::count())->toBe(4)
+        ->and(AccountTransaction::whereNotNull('reversal_of_id')->count())->toBe(2)
+        ->and($this->bank->balance)->toBe(0.0)
+        ->and($this->ledger->entryFor($supplier))->toBeNull();
 });
 
 it('cancels a record\'s entries with mirror-image reversal entries, only once', function () {
@@ -86,3 +90,46 @@ it('posts a supplier opening balance against the Assets group account', function
         ->and($assets->balance)->toBe(700.0)
         ->and($payable->balance)->toBe(700.0);
 });
+
+it('refuses negative amounts and lines that are both a debit and a credit', function (array $lines) {
+    $this->ledger->post(null, ['date' => '2026-03-01'], $lines);
+})->with([
+    'negative debit' => [[
+        ['account_id' => 1, 'debit' => -10],
+        ['account_id' => 2, 'credit' => -10],
+    ]],
+    'both sides' => [[
+        ['account_id' => 1, 'debit' => 10, 'credit' => 10],
+        ['account_id' => 2, 'credit' => 0],
+    ]],
+])->throws(LogicException::class);
+
+it('keeps sub-cent amounts out of the ledger', function () {
+    $this->ledger->post(null, ['date' => '2026-03-01'], [
+        ['account_id' => $this->bank->id, 'debit' => 10.004],
+        ['account_id' => $this->cash->id, 'credit' => 10.00],
+    ]);
+})->throws(LogicException::class);
+
+it('refuses to rewrite an entry after it has been reversed', function () {
+    $supplier = Supplier::factory()->create();
+    $original = $this->ledger->post($supplier, ['date' => '2026-03-01'], [
+        ['account_id' => $this->bank->id, 'debit' => 10],
+        ['account_id' => $this->cash->id, 'credit' => 10],
+    ]);
+    $this->ledger->postReversal($supplier, 'Cancelled', '2026-03-02');
+
+    $this->ledger->repost($original, ['date' => '2026-03-01'], [
+        ['account_id' => $this->bank->id, 'debit' => 20],
+        ['account_id' => $this->cash->id, 'credit' => 20],
+    ]);
+})->throws(LogicException::class);
+
+it('refuses to approve the same record twice', function () {
+    $supplier = Supplier::factory()->pending()->create();
+    $approval = app(ApprovalService::class);
+
+    $approval->approve($supplier);
+
+    $approval->approve($supplier);
+})->throws(ValidationException::class);

@@ -155,6 +155,7 @@ class SaleService
     public function approve(Sale $sale): Sale
     {
         return DB::transaction(function () use ($sale) {
+            $sale = Sale::query()->lockForUpdate()->findOrFail($sale->id);
             $this->approvalService->approve($sale);
 
             // Rewrite the journal entry in place, or post it now.
@@ -315,10 +316,10 @@ class SaleService
      * predefined accounts have not been seeded), so sales still work before
      * the chart is set up, as they do in the payroll module.
      */
-    private function postToLedger(Sale $sale): ?AccountTransaction
+    private function postToLedger(Sale $sale): AccountTransaction
     {
         if (! $sale->debit_account_id || ! $sale->credit_account_id) {
-            return null;
+            throw new \LogicException('Both posting accounts are required before this document can be approved.');
         }
 
         return $this->ledgerPostingService->post($sale, $this->journalHeader($sale), $this->journalLines($sale));
