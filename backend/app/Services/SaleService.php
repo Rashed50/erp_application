@@ -159,7 +159,7 @@ class SaleService
             $this->approvalService->approve($sale);
 
             // Rewrite the journal entry in place, or post it now.
-            if ($entry = $this->ledgerPostingService->entryFor($sale)) {
+            if ($entry = $this->ledgerPostingService->activeEntryFor($sale)) {
                 $this->ledgerPostingService->repost($entry, $this->journalHeader($sale), $this->journalLines($sale));
             } else {
                 $entry = $this->postToLedger($sale);

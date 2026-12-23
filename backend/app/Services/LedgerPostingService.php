@@ -123,6 +123,15 @@ class LedgerPostingService
      */
     public function entryFor(Model $source): ?AccountTransaction
     {
+        return AccountTransaction::query()->whereMorphedTo('source', $source)->whereNull('reversal_of_id')->latest('id')->first();
+    }
+
+    /**
+     * The entry currently on the books for a record: its latest posting only
+     * while that posting has not been cancelled by a reversal.
+     */
+    public function activeEntryFor(Model $source): ?AccountTransaction
+    {
         return AccountTransaction::query()
             ->whereMorphedTo('source', $source)
             ->whereNull('reversal_of_id')

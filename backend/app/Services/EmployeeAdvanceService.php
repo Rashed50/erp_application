@@ -122,7 +122,7 @@ class EmployeeAdvanceService
             $advance->save();
 
             // Rewrite the journal entry in place so it always matches the advance.
-            if ($entry = $this->ledgerPostingService->entryFor($advance)) {
+            if ($entry = $this->ledgerPostingService->activeEntryFor($advance)) {
                 $this->ledgerPostingService->repost($entry, $this->advanceJournalHeader($advance), $this->advanceJournalLines($advance));
             } else {
                 $this->ledgerPostingService->post($advance, $this->advanceJournalHeader($advance), $this->advanceJournalLines($advance));
