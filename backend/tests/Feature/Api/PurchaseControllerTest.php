@@ -362,6 +362,30 @@ describe('payments', function () {
             ->assertJsonStructure(['data' => ['payment_account_id']]);
     });
 
+    it('keeps a non-asset purchase in Purchase after recording a payment', function () {
+        $actor = adminUser();
+        $supplier = Supplier::factory()->create(['opening_balance' => 0]);
+        $inventory = ChartOfAccount::query()->where('account_number', '1040')->first();
+        $purchaseAccount = ChartOfAccount::query()->where('account_number', '5010')->first();
+
+        $purchase = $this->actingAs($actor, 'sanctum')
+            ->postJson('/api/purchases', purchasePayload($supplier->id, ['purchase_type' => 'non_asset_item']))
+            ->assertStatus(201)
+            ->json('data');
+        approvePending();
+
+        $this->actingAs($actor, 'sanctum')
+            ->postJson("/api/purchases/{$purchase['id']}/payments", [
+                'payment_account_id' => $this->cash->id,
+                'amount' => 88,
+                'payment_date' => now()->toDateString(),
+            ])
+            ->assertStatus(201);
+
+        expect((float) $purchaseAccount->fresh()->balance)->toBe(88.0)
+            ->and((float) $inventory->fresh()->balance)->toBe(0.0);
+    });
+
     it('saves the payment as a supplier payment and posts it to the chart of accounts', function () {
         $actor = adminUser();
         $purchase = $this->actingAs($actor, 'sanctum')
@@ -452,6 +476,76 @@ describe('chart of account posting', function () {
 
         expect((float) $this->purchaseAccount->fresh()->balance)->toBe(88.0)
             ->and((float) $this->inventory->fresh()->balance)->toBe(0.0);
+    });
+
+    it('moves the posting from Inventory/Stock to Purchase when the type changes to non-asset item', function () {
+        $actor = adminUser();
+        $supplier = Supplier::factory()->create();
+
+        $purchaseId = $this->actingAs($actor, 'sanctum')
+            ->postJson('/api/purchases', purchasePayload($supplier->id))
+            ->assertStatus(201)
+            ->json('data.id');
+        approvePending();
+
+        expect((float) $this->inventory->fresh()->balance)->toBe(88.0);
+
+        $this->actingAs($actor, 'sanctum')
+            ->putJson("/api/purchases/{$purchaseId}", ['purchase_type' => 'non_asset_item'])
+            ->assertOk()
+            ->assertJsonPath('data.purchase_type', 'non_asset_item');
+        approvePending();
+
+        expect((float) $this->inventory->fresh()->balance)->toBe(0.0)
+            ->and((float) $this->purchaseAccount->fresh()->balance)->toBe(88.0)
+            ->and((float) $this->payable->fresh()->balance)->toBe(88.0);
+    });
+
+    it('moves the posting to Inventory/Stock when the type changes to asset item', function () {
+        $actor = adminUser();
+        $supplier = Supplier::factory()->create();
+
+        $purchaseId = $this->actingAs($actor, 'sanctum')
+            ->postJson('/api/purchases', purchasePayload($supplier->id, ['purchase_type' => 'non_asset_item']))
+            ->assertStatus(201)
+            ->json('data.id');
+        approvePending();
+
+        expect((float) $this->purchaseAccount->fresh()->balance)->toBe(88.0);
+
+        $this->actingAs($actor, 'sanctum')
+            ->putJson("/api/purchases/{$purchaseId}", ['purchase_type' => 'asset_item'])
+            ->assertOk()
+            ->assertJsonPath('data.purchase_type', 'asset_item');
+        approvePending();
+
+        expect((float) $this->inventory->fresh()->balance)->toBe(88.0)
+            ->and((float) $this->purchaseAccount->fresh()->balance)->toBe(0.0)
+            ->and((float) $this->payable->fresh()->balance)->toBe(88.0);
+    });
+
+    it('keeps an explicitly supplied debit account when the purchase type changes', function () {
+        $actor = adminUser();
+        $supplier = Supplier::factory()->create();
+        $repairs = ChartOfAccount::query()->where('account_number', '5060')->first();
+
+        $purchaseId = $this->actingAs($actor, 'sanctum')
+            ->postJson('/api/purchases', purchasePayload($supplier->id))
+            ->assertStatus(201)
+            ->json('data.id');
+        approvePending();
+
+        $this->actingAs($actor, 'sanctum')
+            ->putJson("/api/purchases/{$purchaseId}", [
+                'purchase_type' => 'non_asset_item',
+                'debit_account_id' => $repairs->id,
+            ])
+            ->assertOk();
+        approvePending();
+
+        expect((float) $repairs->fresh()->balance)->toBe(88.0)
+            ->and((float) $this->inventory->fresh()->balance)->toBe(0.0)
+            ->and((float) $this->purchaseAccount->fresh()->balance)->toBe(0.0);
     });
 
     it('posts to the debit and credit accounts chosen on the purchase', function () {

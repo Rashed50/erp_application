@@ -121,6 +121,7 @@ class PurchaseService
     {
         return DB::transaction(function () use ($purchase, $data) {
             $totals = $this->recalculatedTotals($purchase, $data);
+            $previousPurchaseType = $purchase->purchase_type;
 
             if ($totals && $totals['net_total'] < $purchase->paid_amount) {
                 throw ValidationException::withMessages([
@@ -135,7 +136,13 @@ class PurchaseService
 
             $this->attachmentService->sync($purchase, $data, 'purchases');
 
-            $purchase->debit_account_id ??= $this->defaultDebitAccountId($purchase->purchase_type);
+            // A purchase type change takes its default debit account (Inventory/Stock
+            // for asset items, Purchase for non-asset items and services) unless the
+            // request chose one explicitly.
+            if (! isset($data['debit_account_id']) && ($purchase->debit_account_id === null || $purchase->purchase_type !== $previousPurchaseType)) {
+                $purchase->debit_account_id = $this->defaultDebitAccountId($purchase->purchase_type);
+            }
+
             $purchase->credit_account_id ??= $this->ledgerPostingService->predefinedAccount(LedgerPostingService::ACCOUNTS_PAYABLE_NUMBER)?->id;
 
             if ($totals) {

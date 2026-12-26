@@ -3,32 +3,34 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 class SuperAdminSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Run the database seeds.
-     *
-     * Credentials are read from the environment so real credentials are never
-     * committed to source control. Override SUPER_ADMIN_EMAIL/SUPER_ADMIN_PASSWORD
-     * in .env before seeding a non-local environment.
-     */
     public function run(): void
     {
-        $user = User::updateOrCreate(
-            ['email' => env('SUPER_ADMIN_EMAIL', 'superadmin@example.com')],
-            [
-                'name' => env('SUPER_ADMIN_NAME', 'Super Admin'),
-                'password' => Hash::make(env('SUPER_ADMIN_PASSWORD', 'password')),
-                'email_verified_at' => now(),
-            ],
-        );
+        $email = env('SUPER_ADMIN_EMAIL');
+        $password = env('SUPER_ADMIN_PASSWORD');
 
+        if (! $email || ! $password) {
+            if (app()->environment(['local', 'testing'])) {
+                $email ??= 'superadmin@example.com';
+                $password ??= 'password';
+            } else {
+                throw new \RuntimeException('Set SUPER_ADMIN_EMAIL and SUPER_ADMIN_PASSWORD before seeding this environment.');
+            }
+        }
+
+        $user = User::query()->firstOrNew(['email' => $email]);
+        $user->name = env('SUPER_ADMIN_NAME', 'Super Admin');
+        $user->email_verified_at ??= now();
+
+        if (! $user->exists || filter_var(env('SUPER_ADMIN_ROTATE_PASSWORD', false), FILTER_VALIDATE_BOOL)) {
+            $user->password = Hash::make($password);
+        }
+
+        $user->save();
         $user->syncRoles(['Super Admin']);
     }
 }
